@@ -2,7 +2,7 @@
 
 Throwaway prototypes for judging how aiming and walking feel. Only the numbers in `tuning.cfg` outlive them.
 
-Open the project in Godot and press F5, or run `godot --path .` from the repository root.
+Run `godot --path . res://feel_tests/menu.tscn` from the repository root, or open `menu.tscn` in Godot and press F6.
 
 | | Mouse and keyboard | Gamepad |
 |---|---|---|

@@ -1,0 +1,16 @@
+type = "object"
+required = ["game", "title", "start", "protagonist"]
+additionalProperties = false
+
+[properties]
+game = { type = "string" }
+title = { "$ref" = "#/definitions/text" }
+start = { type = "string", x-names = "graph" }
+protagonist = { type = "string", x-names = "character" }
+screens = { type = "object", additionalProperties = { type = "string", x-file = true } }
+
+[properties.progress]
+type = "object"
+additionalProperties = false
+properties.shared = { type = "array", items = { type = "string", enum = ["clues", "gifts", "coins", "bonds", "skills", "level"] } }
+properties.per_protagonist = { type = "array", items = { type = "string", enum = ["clues", "gifts", "coins", "bonds", "skills", "level"] } }

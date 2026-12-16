@@ -1,0 +1,15 @@
+type = "object"
+additionalProperties = false
+
+[properties]
+font = { type = "object", additionalProperties = { type = "string", x-file = true } }
+style = { type = "object", additionalProperties = { "$ref" = "#/definitions/style" } }
+motion = { type = "object", additionalProperties = { "$ref" = "#/definitions/motion" } }
+
+[properties.timing]
+type = "object"
+additionalProperties = false
+properties.average_line = { type = "number", minimum = 0 }
+properties.average_syllables = { type = "number", minimum = 1 }
+properties.length_effect = { type = "number", minimum = 0 }
+properties.shortest = { type = "number", minimum = 0 }

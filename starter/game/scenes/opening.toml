@@ -1,0 +1,21 @@
+scene = "opening"
+lines = [
+	{ text = "Rain on the station roof." },
+	{ sam.default = "I was never here. You understand?" },
+	{ robin.think = "There is a [big]ticket[/big] by their shoe." },
+	{ give = "torn_ticket" },
+	{ choice = ["ask", "leave"] },
+]
+
+[branch.ask]
+pick = "Ask about the ticket"
+lines = [
+	{ sam.surprised = "Then help me. Please." },
+	{ outcome = "trust" },
+]
+
+[branch.leave]
+pick = "Say nothing"
+lines = [
+	{ robin.default = "I understand." },
+]

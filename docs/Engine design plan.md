@@ -101,7 +101,7 @@ Each graph file has a `start` and a set of segments. A segment is a `[segment.na
 | `on.<outcome>` | Which segment follows that outcome |
 | `next` | Where to go for any outcome without its own `on` |
 | `do` | Effects applied on entry |
-| `when` | A condition; works on routes and on almost any list item in any file |
+| `when` | A condition; works on routes and on almost any list item in any file. A segment whose condition fails is skipped and follows `next`. |
 | `pov` | Play this segment as another character |
 
 A route is a segment name, or a small table with `to`, an optional `when`, and any effects. A list of routes is tried in order. An `end` segment finishes the graph, and its name is the outcome that the graph above it sees.
@@ -321,7 +321,8 @@ Rules for every file:
 - **Spacing has no meaning.** Tabs, spaces and blank lines are up to you, so Godot's text editor cannot break a file.
 - **Settings for the whole file go at the top**, above the first `[section]`. TOML gives everything below a section header to that section. The checks point it out when a line ends up in the wrong one.
 - **Files stay flat.** Things get names and refer to each other instead of being nested.
-- **References are names, not paths.** A name is looked up in the file's own folder first, then in the shared folders.
+- **References are names, not paths.** A name is looked up in the file's own folder first, then in each folder above it. Two equally near matches are a mistake.
+- **The first setting says what a file is**, such as `scene = "opening"`, and gives its name. Campaigns and trials are known by their file's name instead.
 - **Conditions can only read state.** They are short texts that use `flag.x`, `has.x`, `bond.x`, `visited.x`, `chapter` and `time.night`, with `and`, `or`, `not` and comparisons.
 - **Effects are one short list** used everywhere: `give`, `take`, `set`, `bond`, `coins`, `status`, `unlock` and `protagonist`.
 
@@ -477,7 +478,7 @@ Examining something, talking to someone or entering a room can also end the segm
 
 ### Dialogue scenes
 
-Each entry in `lines` is either a spoken line or a command. A spoken line is `{ character.pose = "text" }`, with optional `voice`, `camera` or `sound` settings beside it. A choice lists branches by name, and each branch holds its own text and lines. Branches can offer more choices, so long conversations never turn into deep nesting.
+Each entry in `lines` is either a spoken line or a command. A spoken line is `{ character.pose = "text" }`, or `{ character = "text" }` for the default pose, with optional `voice`, `camera` or `sound` settings beside it. `{ text = "..." }` is narration, and `{ outcome = "name" }` ends the scene with that outcome. A choice lists branches by name, and each branch holds its own text and lines. Branches can offer more choices, so long conversations never turn into deep nesting.
 
 ```toml
 # game/chapters/ch1/scenes/library_clock.toml
@@ -740,7 +741,7 @@ per_protagonist = ["bonds", "skills", "level"]    # each one has their own
 
 [screens]                                     # menus and HUD are Godot scenes too
 title = "screens/title.tscn"
-dialogue = "screens/dialogue.tscn"
+scene = "screens/dialogue.tscn"                # any segment type can have its own screen
 ```
 
 **Saves.** A save holds the position in each nested graph, the state, and the snapshot from the start of the current segment. If a game update changes a scene under an old save, the engine resumes from the start of that segment. A separate small file keeps what belongs to the player and not to one save: settings, dialogue already read, and endings reached. Bonus modes can unlock from it later.
@@ -824,6 +825,14 @@ The owner called these a good base on 16 December 2026. Phase 3 starts from them
 | Field of view | 42° | Dialogue speed | 45 letters/s |
 | Shot travel | 0.16 s | | |
 | Extra room around a phrase | 0 m | | |
+
+### What phase 1 settled
+
+- **Definitions are written in TOML** with JSON Schema's own keywords, in `formats/` and in each type's `segment.toml`. The engine checks against them directly, and `cli/write_schemas.gd` turns them into JSON files for VS Code.
+- **A type's `rules.gd`** tells the checks and the route bot what its other files mean, so the core still names no type.
+- **An exploration's clues** must be listed in `must_find` or `may_find`, and something in its world must give each one. The checks report both mistakes.
+- **Saves return to the start of a segment**, not to a line within it.
+- **The route bot** merges routes as planned. A trial with a million routes takes about a second.
 
 ## 11. Risks
 

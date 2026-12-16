@@ -1,0 +1,7 @@
+scene = "cover_story"
+lines = [
+	{ wren.default = "The log shows a chime at nine. Mira is telling the truth." },
+	{ mira.surprised = "I... yes. Thank you." },
+	{ wren.think = "I just lied for her. I hope I know why." },
+	{ cass.angry = "That's not what that log says. Read it out. [shout]All of it.[/shout]" },
+]

@@ -1,0 +1,13 @@
+debate = "jonas_objects"
+time_limit = 180
+ammo = ["library_key", "chime_log"]
+
+[[statement]]
+wren.think = "Mira was in the library. [a]Nobody else could have got in[/a]."
+weak.a = { library_key = "solved" }
+
+[[statement]]
+cass.smug = "Wren's right, for once."
+
+[[statement]]
+mira.sad = "I was only there until eight."

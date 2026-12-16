@@ -1,0 +1,29 @@
+# campaign.toml
+campaign = "main"
+start = "ch1"
+
+[segment.ch1]
+graph = "ch1"                                 # runs another graph file as one segment
+on.case_closed = "ch2"
+on.accomplice_spared = "ch2_quiet"
+on.wrong_verdict = "bad_ending"
+
+[segment.ch2]
+do.protagonist = "jonas"                      # permanent change of player character
+graph = "ch2"
+next = "finale"
+
+[segment.ch2_quiet]
+graph = "ch2_quiet"
+next = "finale"
+
+[segment.bad_ending]
+scene = "bad_ending"
+next = "over"
+
+[segment.finale]
+scene = "finale"
+next = "over"
+
+[segment.over]
+end = "game_over"

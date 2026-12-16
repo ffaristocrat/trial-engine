@@ -1,0 +1,6 @@
+scene = "bond_1"
+lines = [
+	{ mira.default = "You put it back in the right place." },
+	{ wren.smile = "You noticed." },
+	{ bond.mira = 1 },
+]

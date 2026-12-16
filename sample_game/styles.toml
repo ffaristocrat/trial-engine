@@ -1,0 +1,18 @@
+[style.default]
+color = "white"
+target_color = "#ffbf26"
+outline = "black"
+
+[style.shout]
+size = 1.5
+
+[motion.default]
+use = "slide"
+angle = 6
+speed = 2.0
+
+[timing]
+average_line = 5.0
+average_syllables = 15
+length_effect = 0.8
+shortest = 2.0

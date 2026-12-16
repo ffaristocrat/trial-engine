@@ -1,0 +1,37 @@
+type = "object"
+required = ["debate", "ammo", "statement"]
+additionalProperties = false
+
+[properties]
+debate = { type = "string" }
+time_limit = { type = "number", minimum = 1 }
+lanes = { type = "integer", minimum = 1 }
+ammo = { type = "array", items = { type = "string", x-names = "clue" } }
+lies = { type = "object", x-key-names = "clue", additionalProperties = { "$ref" = "#/definitions/text" } }
+style = { "$ref" = "#/definitions/use_style" }
+motion = { "$ref" = "#/definitions/use_motion" }
+
+[properties.statement]
+type = "array"
+
+[properties.statement.items]
+type = "object"
+x-key-names = "character"
+additionalProperties = { "$ref" = "#/definitions/speech" }
+
+# What can be fired at each marked phrase is checked by the debate's own rules.
+[properties.statement.items.properties]
+noise = { "$ref" = "#/definitions/text" }
+weak = { type = "object", additionalProperties = { type = "object", additionalProperties = true } }
+support = { type = "object", additionalProperties = { type = "object", additionalProperties = true } }
+absorb = { type = "object", additionalProperties = { type = "string" } }
+bonus = { type = "object", additionalProperties = { type = "integer" } }
+when = { "$ref" = "#/definitions/condition" }
+lane = { type = "integer", minimum = 1 }
+loud = { type = "boolean" }
+hits = { type = "integer", minimum = 1 }
+time = { type = "number", minimum = 0 }
+camera = { type = "string" }
+voice = { type = "string" }
+style = { "$ref" = "#/definitions/use_style" }
+motion = { "$ref" = "#/definitions/use_motion" }

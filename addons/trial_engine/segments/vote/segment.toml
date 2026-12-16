@@ -1,0 +1,9 @@
+segment_type = "vote"
+about = "Everyone votes on who did it."
+can_fail = false
+required = ["answers"]
+value = { "$ref" = "#/definitions/text" }
+
+[keys]
+answers = { type = "object", x-key-names = "character", additionalProperties = { "$ref" = "#/definitions/answer" } }
+otherwise = { type = "string" }

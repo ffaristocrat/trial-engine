@@ -1,0 +1,4 @@
+segment_type = "scene"
+about = "Characters talk, and the player may choose what to say."
+scene = "scene.tscn"
+value = { type = "string", x-names = "scene" }

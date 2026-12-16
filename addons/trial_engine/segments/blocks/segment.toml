@@ -1,0 +1,5 @@
+segment_type = "blocks"
+about = "The player clears blocks to uncover a picture."
+outcomes = ["solved"]
+can_fail = true
+value = { type = "string" }                            # its file is designed together with the minigame

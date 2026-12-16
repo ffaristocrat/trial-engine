@@ -1,0 +1,146 @@
+# Parts shared by several kinds of file. See content/schema.gd for what the keys mean.
+
+[condition]
+type = "string"
+x-condition = true
+
+[text]
+type = "string"
+x-text = true
+
+[texts]
+anyOf = [{ "$ref" = "#/definitions/text" }, { type = "array", items = { "$ref" = "#/definitions/text" } }]
+
+[names]
+anyOf = [{ type = "string" }, { type = "array", items = { type = "string" } }]
+
+[items]
+anyOf = [{ type = "string", x-names = "item" }, { type = "array", items = { type = "string", x-names = "item" } }]
+
+[effects]
+type = "object"
+additionalProperties = false
+
+[effects.properties]
+give = { "$ref" = "#/definitions/items" }
+take = { "$ref" = "#/definitions/items" }
+set = { "$ref" = "#/definitions/names" }
+bond = { type = "object", x-key-names = "character", additionalProperties = { type = "integer" } }
+coins = { type = "integer" }
+status = { type = "object", x-key-names = "character", additionalProperties = { type = "string" } }
+unlock = { "$ref" = "#/definitions/names" }
+protagonist = { type = "string", x-names = "character" }
+
+[route]
+type = "object"
+include = ["effects"]
+required = ["to"]
+additionalProperties = false
+properties.to = { type = "string", x-names = "segment" }
+properties.when = { "$ref" = "#/definitions/condition" }
+
+[routes]
+anyOf = [
+	{ type = "string", x-names = "segment" },
+	{ "$ref" = "#/definitions/route" },
+	{ type = "array", items = { anyOf = [{ type = "string", x-names = "segment" }, { "$ref" = "#/definitions/route" }] } },
+]
+
+[answer]
+anyOf = [{ type = "string" }, { "$ref" = "#/definitions/conditional_answer" }]
+
+[conditional_answer]
+type = "object"
+required = ["outcome"]
+additionalProperties = false
+properties.outcome = { type = "string" }
+properties.when = { "$ref" = "#/definitions/condition" }
+
+# What a character says: "text", or a pose and the text.
+[speech]
+anyOf = [
+	{ "$ref" = "#/definitions/text" },
+	{ type = "object", additionalProperties = { "$ref" = "#/definitions/text" } },
+]
+
+[style]
+type = "object"
+additionalProperties = false
+
+[style.properties]
+use = { type = "string", x-names = "style" }
+font = { type = "string", x-names = "font" }
+size = { type = "number", minimum = 0 }
+color = { type = "string" }
+target_color = { type = "string" }
+outline = { type = "string" }
+strip = { type = "string" }
+
+[motion]
+type = "object"
+additionalProperties = false
+
+[motion.properties]
+use = { type = "string", x-names = "motion" }
+enter = { type = "string", enum = ["fade", "dash", "zoom", "spring", "spin", "drop"] }
+travel = { type = "string", enum = ["across", "drift", "grow", "none"] }
+exit = { type = "string", enum = ["fade", "dash", "zoom", "spring", "spin", "drop"] }
+from = { type = "string", enum = ["left", "right", "top", "bottom"] }
+angle = { type = "number" }
+speed = { type = "number" }
+drift = { type = "number" }
+enter_time = { type = "number", minimum = 0 }
+exit_time = { type = "number", minimum = 0 }
+bounce = { type = "number" }
+turns = { type = "number" }
+by_word = { type = "boolean" }
+word_delay = { type = "number", minimum = 0 }
+
+[use_style]
+anyOf = [{ type = "string", x-names = "style" }, { "$ref" = "#/definitions/style" }]
+
+[use_motion]
+anyOf = [{ type = "string", x-names = "motion" }, { "$ref" = "#/definitions/motion" }]
+
+# One entry in a dialogue scene: what someone says, or a command.
+[line]
+type = "object"
+include = ["effects"]
+x-key-names = "character"
+additionalProperties = { "$ref" = "#/definitions/speech" }
+
+[line.properties]
+text = { "$ref" = "#/definitions/text" }              # narration, with no speaker
+choice = { type = "array", items = { type = "string" } }
+outcome = { type = "string" }                         # ends the scene with this outcome
+when = { "$ref" = "#/definitions/condition" }
+voice = { type = "string" }
+camera = { type = "string" }
+target = { type = "string" }
+sound = { type = "string" }
+music = { type = "string" }
+wait = { type = "number", minimum = 0 }
+
+# Someone to talk to or something to examine. `outcome` ends the segment that uses the world.
+[world_thing]
+type = "object"
+additionalProperties = false
+
+[world_thing.properties]
+at = { type = "string" }
+pose = { type = "string" }
+talk = { type = "string", x-names = "scene" }
+scene = { type = "string", x-names = "scene" }
+play = { type = "string" }
+outcome = { type = "string" }
+when = { "$ref" = "#/definitions/condition" }
+knock = { "$ref" = "#/definitions/effects" }
+collect = { type = "boolean" }
+
+# A route the player picks. Without `text`, the topic is named after the segment it leads to.
+[topic]
+type = "object"
+include = ["route"]
+required = ["to"]
+additionalProperties = false
+properties.text = { "$ref" = "#/definitions/text" }

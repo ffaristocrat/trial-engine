@@ -1,0 +1,4 @@
+segment_type = "duel"
+about = "The player cuts down one opponent's argument."
+can_fail = true
+value = { type = "string", x-names = "duel" }

@@ -1,0 +1,23 @@
+[ships_log]
+name = "Ship's Log"
+text = "Forty years of weather, in tiny handwriting."
+tags = ["book"]
+price = 12
+
+[green_tea]
+name = "Green Tea"
+text = "Smells of cut grass."
+tags = ["tea"]
+price = 4
+machine = true
+
+[tin_whistle]
+name = "Tin Whistle"
+text = "Loud. Very loud."
+tags = ["noisy"]
+price = 3
+machine = true
+
+[pressed_flower]
+name = "Pressed Flower"
+text = "A gift from Mira, kept flat between two logbooks."

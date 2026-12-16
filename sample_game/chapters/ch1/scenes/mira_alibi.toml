@@ -1,0 +1,6 @@
+scene = "mira_alibi"
+lines = [
+	{ wren.default = "Where were you last night?" },
+	{ mira.sad = "Here, until late. I [size=1.2]heard the clock chime nine[/size]. He was still alive then, wasn't he?" },
+	{ wren.think = "She looked at the door before she answered." },
+]

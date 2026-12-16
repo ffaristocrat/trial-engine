@@ -1,0 +1,5 @@
+segment_type = "team_debate"
+about = "Two teams argue, and the player matches statements."
+outcomes = ["won"]
+can_fail = true
+value = { type = "string" }                            # its file is designed together with the minigame

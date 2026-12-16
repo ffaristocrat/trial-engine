@@ -1,0 +1,22 @@
+type = "object"
+
+[additionalProperties]
+type = "object"
+required = ["name"]
+additionalProperties = false
+properties.name = { "$ref" = "#/definitions/text" }
+properties.text = { "$ref" = "#/definitions/text" }
+properties.image = { type = "string", x-file = true }
+
+# Later versions of the clue. The last one whose condition holds is shown.
+[additionalProperties.properties.versions]
+type = "array"
+
+[additionalProperties.properties.versions.items]
+type = "object"
+required = ["when"]
+additionalProperties = false
+properties.name = { "$ref" = "#/definitions/text" }
+properties.text = { "$ref" = "#/definitions/text" }
+properties.image = { type = "string", x-file = true }
+properties.when = { "$ref" = "#/definitions/condition" }

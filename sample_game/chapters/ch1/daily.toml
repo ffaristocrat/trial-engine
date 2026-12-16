@@ -1,0 +1,7 @@
+world = "daily"
+
+[room.library]
+cast.mira = { at = "window_seat", talk = "mira_daily" }
+
+[room.hall_2f]
+cast.jonas = { at = "stairs", talk = "jonas_daily" }

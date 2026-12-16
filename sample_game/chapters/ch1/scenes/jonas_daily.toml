@@ -1,0 +1,6 @@
+scene = "jonas_daily"
+lines = [
+	{ jonas.default = "Every chime goes in the log. Eight o'clock, eight strokes. My father did it before me." },
+	{ wren.smile = "And if it misses one?" },
+	{ jonas.think = "It never has." },
+]

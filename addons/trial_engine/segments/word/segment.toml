@@ -1,0 +1,9 @@
+segment_type = "word"
+about = "A question answered by spelling a word."
+can_fail = true
+required = ["answers"]
+value = { "$ref" = "#/definitions/text" }
+
+[keys]
+answers = { type = "object", additionalProperties = { "$ref" = "#/definitions/answer" } }
+otherwise = { type = "string" }

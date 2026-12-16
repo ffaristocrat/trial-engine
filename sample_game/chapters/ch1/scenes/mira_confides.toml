@@ -1,0 +1,7 @@
+scene = "mira_confides"
+lines = [
+	{ cass.angry = "Fine. Have it your way." },
+	{ mira.sad = "Nobody has ever stood up for me like that. I have to tell you something." },
+	{ mira.sad = "I never heard it. I was paid to say so. I didn't know what it was for." },
+	{ wren.surprised = "Will you write that down?" },
+]

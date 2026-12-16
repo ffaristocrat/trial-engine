@@ -1,0 +1,3 @@
+segment_type = "graph"
+about = "Plays another graph. Its endings are this segment's outcomes."
+value = { type = "string", x-names = "graph" }

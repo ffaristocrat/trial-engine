@@ -1,0 +1,10 @@
+# What every segment may have, whatever its type.
+type = "object"
+additionalProperties = false
+
+[properties]
+next = { "$ref" = "#/definitions/routes" }
+on = { type = "object", additionalProperties = { "$ref" = "#/definitions/routes" } }
+do = { "$ref" = "#/definitions/effects" }
+when = { "$ref" = "#/definitions/condition" }
+pov = { type = "string", x-names = "character" }

@@ -1,0 +1,204 @@
+extends Segment
+## Plays a dialogue scene: lines one by one, commands in between, and choices.
+
+const Look := preload("../../ui/look.gd")
+const Markup := preload("../../stage/markup.gd")
+const Portraits := preload("../../stage/portraits.gd")
+const Sounds := preload("../../stage/sounds.gd")
+
+const LETTERS_PER_SECOND := 45.0
+const TEXT_SIZE := 26
+const MOST_ON_STAGE := 3
+
+var _ctx: SegmentContext
+var _data := {}
+var _todo: Array = []  # what is left to play; a branch goes in front
+var _letters := 0.0
+var _typing := false
+var _over := false
+var _on_stage: Array[String] = []
+var _pictures := {}  # character -> TextureRect
+var _portraits: Portraits
+var _sounds: Sounds
+var _stage := HBoxContainer.new()
+var _box := Look.panel()
+var _name := Look.label("", 22, Look.ACCENT)
+var _text := RichTextLabel.new()
+var _choices := Look.column(10)
+
+
+func begin(config: Dictionary, ctx: SegmentContext) -> void:
+	_ctx = ctx
+	_data = ctx.find("scene", config.scene)
+	_todo = _data.get("lines", []).duplicate()
+	_portraits = Portraits.new(ctx.content)
+	_sounds = Sounds.new(ctx.content)
+	add_child(_sounds)
+	_build()
+	_next()
+
+
+## What is on screen, for tests.
+func choices() -> Array:
+	return _choices.get_children().filter(func(child: Node) -> bool: return not child.is_queued_for_deletion())
+
+
+func advance() -> void:
+	if _over or choices().size() > 0:
+		return
+	if _typing:
+		_letters = INF
+		_show_letters()
+	else:
+		_next()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Look.is_advance(event):
+		get_viewport().set_input_as_handled()
+		advance()
+
+
+func _process(delta: float) -> void:
+	if _typing:
+		_letters += delta * LETTERS_PER_SECOND
+		_show_letters()
+
+
+func _show_letters() -> void:
+	_typing = _letters < _text.get_total_character_count()
+	_text.visible_characters = int(_letters) if _typing else -1
+
+
+func _next() -> void:
+	while _todo.size() > 0:
+		var line: Dictionary = _todo.pop_front()
+		if not _ctx.is_open(line):
+			continue
+		_ctx.apply(line)
+		if line.has("sound"):
+			_sounds.play(line.sound)
+		if line.has("music"):
+			_sounds.music(line.music)
+		if line.has("outcome"):
+			_finish(line.outcome)
+			return
+		if line.has("text"):
+			_say("", "", line.text)
+			return
+		for key: String in line:
+			if _ctx.content.find("character", key, _ctx.graph) != "":
+				var speech: Variant = line[key]
+				var pose: String = speech.keys()[0] if speech is Dictionary else "default"
+				_say(key, pose, speech[pose] if speech is Dictionary else speech)
+				if line.has("voice"):
+					_sounds.voice(key, line.voice)
+				return
+		if line.has("choice") and _offer(line.choice):
+			return
+		if line.has("wait"):
+			_box.visible = false
+			_over = true
+			await get_tree().create_timer(line.wait).timeout
+			_over = false
+	_finish("done")
+
+
+func _finish(outcome: String) -> void:
+	_over = true
+	finished.emit(outcome, {})
+
+
+func _say(character: String, pose: String, source: String) -> void:
+	_box.visible = true
+	_name.text = _ctx.content.get_named("character", character, _ctx.graph).get("name", "") if character != "" else ""
+	_name.visible = character != ""
+	var styles: Dictionary = _ctx.content.styles()
+	var spoken := Markup.to_bbcode(source, styles.get("style", {}), TEXT_SIZE, _fonts(styles))
+	_text.text = spoken if character != "" else "[i]%s[/i]" % spoken
+	_letters = 0.0
+	_typing = true
+	_text.visible_characters = 0
+	if character != "":
+		_put_on_stage(character, pose)
+	for other: String in _pictures:
+		_pictures[other].modulate = Color.WHITE if other == character else Color(0.45, 0.45, 0.55)
+
+
+func _fonts(styles: Dictionary) -> Dictionary:
+	var out := {}
+	for name: String in styles.get("font", {}):
+		var path: String = _ctx.content.asset(styles.font[name])
+		if path != "":
+			out[name] = path
+	return out
+
+
+## Whoever spoke longest ago makes room for someone new.
+func _put_on_stage(character: String, pose: String) -> void:
+	if not _pictures.has(character):
+		if _pictures.size() >= MOST_ON_STAGE:
+			var leaving: String = _on_stage.pop_front()
+			_pictures[leaving].queue_free()
+			_pictures.erase(leaving)
+		var rect := TextureRect.new()
+		rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+		rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		rect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_stage.add_child(rect)
+		_pictures[character] = rect
+	_on_stage.erase(character)
+	_on_stage.append(character)
+	_pictures[character].texture = _portraits.picture(character, pose)
+
+
+## Shows the branches whose conditions hold. False if there are none.
+func _offer(names: Array) -> bool:
+	var branches: Dictionary = _data.get("branch", {})
+	var open := names.filter(func(name: String) -> bool: return branches.has(name) and _ctx.is_open(branches[name]))
+	for name: String in open:
+		_choices.add_child(Look.button(Markup.parse(branches[name].pick).text, _choose.bind(name)))
+	if open.size() > 0:
+		Look.focus_first(_choices)
+	return open.size() > 0
+
+
+func _choose(name: String) -> void:
+	for button in _choices.get_children():
+		button.queue_free()
+	_todo = _data.branch[name].get("lines", []) + _todo
+	_next()
+
+
+func _build() -> void:
+	add_child(Look.backdrop())
+	_stage.alignment = BoxContainer.ALIGNMENT_CENTER
+	_stage.add_theme_constant_override("separation", 60)
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage.offset_top = 60
+	add_child(_stage)
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.anchor_left = 0.08
+	_box.anchor_right = 0.92
+	_box.anchor_top = 1.0
+	_box.anchor_bottom = 1.0
+	_box.offset_top = -200
+	_box.offset_bottom = -24
+	add_child(_box)
+	var lines := Look.column(6)
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.add_child(lines)
+	_text.bbcode_enabled = true
+	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_text.add_theme_font_size_override("normal_font_size", TEXT_SIZE)
+	_text.add_theme_font_size_override("italics_font_size", TEXT_SIZE)
+	lines.add_child(_name)
+	lines.add_child(_text)
+	var middle := CenterContainer.new()
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Look.fill(middle)
+	middle.offset_bottom = -200
+	add_child(middle)
+	middle.add_child(_choices)

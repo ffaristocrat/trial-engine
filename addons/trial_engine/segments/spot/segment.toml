@@ -1,0 +1,10 @@
+segment_type = "spot"
+about = "A question answered by pointing at a place in a picture."
+can_fail = true
+required = ["answers"]
+value = { "$ref" = "#/definitions/text" }
+
+[keys]
+answers = { type = "object", additionalProperties = { "$ref" = "#/definitions/answer" } }
+otherwise = { type = "string" }
+picture = { type = "string", x-file = true }

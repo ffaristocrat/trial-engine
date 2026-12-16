@@ -1,0 +1,8 @@
+character = "jonas"
+name = "Jonas Pike"
+title = "Night porter"
+color = "#5a7fb8"                               # stand-in art uses this
+seat = 7
+profile = [
+	{ text = "Keeps the halls, the keys and the chime log." },
+]

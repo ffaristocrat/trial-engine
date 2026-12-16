@@ -1,0 +1,8 @@
+character = "wren"
+name = "Wren Adair"
+title = "Scholarship student"
+color = "#c9a14a"                               # stand-in art uses this
+seat = 1
+profile = [
+	{ text = "Notices things. Wishes they didn't." },
+]

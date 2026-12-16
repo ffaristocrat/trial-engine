@@ -1,0 +1,5 @@
+scene = "bond_2"
+lines = [
+	{ mira.think = "A page is missing from last winter's log. Nobody cuts a page out by accident." },
+	{ bond.mira = 1 },
+]

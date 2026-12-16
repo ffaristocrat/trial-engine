@@ -1,0 +1,13 @@
+# skills.toml
+[steady_hands]                                # earned from Mira's bond events
+name = "Steady Hands"
+cost = 4
+change.debate.aim_sway = { times = 0.6 }
+
+[open_guard]
+name = "Open Guard"
+cost = 6
+price = { bond_points = 3 }
+excludes = ["steady_hands"]
+change.duel.free_aim = true
+change.duel.time_limit = { add = 15 }

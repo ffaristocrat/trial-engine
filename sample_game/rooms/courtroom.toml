@@ -1,0 +1,4 @@
+room = "courtroom"
+name = "Courtroom"
+scene = "courtroom.tscn"
+view = "fixed"

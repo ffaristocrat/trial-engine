@@ -1,0 +1,20 @@
+scene = "mira_daily"
+lines = [
+	{ mira.default = "You're new. New people put books back in the wrong place." },
+	{ choice = ["promise", "tease"] },
+	{ mira.default = "We'll see." },
+]
+
+[branch.promise]
+pick = "Promise to be careful"
+lines = [
+	{ wren.smile = "I'll put them back exactly where I found them." },
+	{ bond.mira = 1 },
+]
+
+[branch.tease]
+pick = "Ask what the right place is"
+lines = [
+	{ wren.think = "Who decides which place is right?" },
+	{ mira.surprised = "I do." },
+]

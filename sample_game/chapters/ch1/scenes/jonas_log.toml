@@ -1,0 +1,6 @@
+scene = "jonas_log"
+lines = [
+	{ jonas.sad = "The chime log. Take it. I can't look at it now." },
+	{ wren.think = "The last entry is for eight o'clock." },
+	{ give = "chime_log" },
+]

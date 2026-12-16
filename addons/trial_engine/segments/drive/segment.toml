@@ -1,0 +1,9 @@
+segment_type = "drive"
+about = "The player steers along a course, collects letters and picks an answer."
+can_fail = true
+required = ["answers"]
+value = { "$ref" = "#/definitions/text" }
+
+[keys]
+answers = { type = "object", additionalProperties = { "$ref" = "#/definitions/answer" } }
+otherwise = { type = "string" }

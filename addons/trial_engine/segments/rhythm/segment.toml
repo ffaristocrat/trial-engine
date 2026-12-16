@@ -1,0 +1,5 @@
+segment_type = "rhythm"
+about = "The player hits prompts in time to music."
+outcomes = ["won"]
+can_fail = true
+value = { type = "string" }                            # its file is designed together with the minigame

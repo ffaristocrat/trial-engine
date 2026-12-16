@@ -1,0 +1,65 @@
+type = "object"
+required = ["character", "name"]
+additionalProperties = false
+
+[properties]
+character = { type = "string" }
+name = { "$ref" = "#/definitions/text" }
+title = { "$ref" = "#/definitions/text" }
+color = { type = "string" }                           # used by stand-in art
+seat = { type = "integer" }
+voice = { type = "string" }
+style = { "$ref" = "#/definitions/use_style" }
+motion = { "$ref" = "#/definitions/use_motion" }
+
+[properties.profile]
+type = "array"
+
+[properties.profile.items]
+type = "object"
+required = ["text"]
+additionalProperties = false
+properties.text = { "$ref" = "#/definitions/text" }
+properties.when = { "$ref" = "#/definitions/condition" }
+
+[properties.sprites]
+type = "object"
+
+[properties.sprites.additionalProperties]
+anyOf = [
+	{ type = "string" },
+	{ type = "object", additionalProperties = false, properties = { dir = { type = "string" }, fallback = { type = "string" } } },
+]
+
+[properties.gifts]
+type = "object"
+additionalProperties = false
+properties.loves = { type = "array", items = { type = "string", x-names = "gift_or_tag" } }
+properties.likes = { type = "array", items = { type = "string", x-names = "gift_or_tag" } }
+properties.dislikes = { type = "array", items = { type = "string", x-names = "gift_or_tag" } }
+
+[properties.bond]
+type = "object"
+additionalProperties = false
+
+[properties.bond.properties.reward]
+type = "object"
+additionalProperties = false
+properties.skill = { type = "string", x-names = "skill" }
+properties.gift = { type = "string", x-names = "gift" }
+
+[properties.bond.properties.event]
+type = "array"
+
+[properties.bond.properties.event.items]
+type = "object"
+required = ["id", "scene"]
+additionalProperties = false
+properties.id = { type = "string" }
+properties.when = { "$ref" = "#/definitions/condition" }
+
+[properties.bond.properties.event.items.properties.scene]
+anyOf = [
+	{ type = "string", x-names = "scene" },
+	{ type = "object", x-key-names = "character", additionalProperties = { type = "string", x-names = "scene" } },
+]

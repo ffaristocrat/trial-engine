@@ -4,14 +4,16 @@
 
 ## Where things stand
 
-The design is finished and agreed. The project is set up, and both phase 0 feel tests are built. No engine code exists yet.
+Phase 1 of the plan is built: the engine reads a game's files, checks them and plays the sample case from start to every ending. Dialogue, choices, saves and movies are real. Every other segment type is a stand-in where you pick the outcome.
 
-**Next: the owner plays both feel tests with mouse and gamepad and tunes the numbers.** Phase 0 is done when they say both feel right. Then record the numbers (see "Second job") and start phase 1.
+**Next: phase 2, school life.** That covers rooms, movement, the map, investigation, free time, bonds, gifts, the handbook, live reload and the missing-asset list. Walking numbers are in the plan under "Numbers from phase 0".
+
+Start with `addons/trial_engine/README.md`, which says where everything is.
 
 | In `docs/` | What it is |
 |---|---|
 | `Engine design plan.md` | The agreed design: data files, architecture, segment types, build order |
-| `prototype/` | Tested code from the design session: a TOML reader, story checks and a sample case |
+| `prototype/` | Old code from the design session, replaced by the engine |
 | `.gdignore` | Tells Godot to skip this folder, so the prototype cannot clash with the engine |
 
 ## Ground rules
@@ -38,13 +40,31 @@ Section 9 of the plan lists the technical choices that follow from these, with r
 ## First job: set up the project (done)
 
 - The repository, `.gitignore`, MIT `LICENSE` and Godot project (Compatibility renderer) are in place. Godot is now 4.8, and the prototype's checks pass on it.
-- `addons/trial_engine/` and `sample_game/` hold only a note until phase 1.
 - `tools/check_names.py` is the banned-word check. It runs on every commit through `.githooks/`. Git does not copy that setting with a clone, so a new clone needs `git config core.hooksPath .githooks` once.
 - The word list was drafted without the owner's own list. To add more words, pipe them in one per line: `tools/check_names.py --add < words.txt`. Keep that text file outside the repository.
 
-## Second job: phase 0 (built, waiting for the owner)
+## Phase 1 (done)
 
-Both tests are in `feel_tests/`, whose `README.md` lists the controls. Press F5 in Godot to start. This code will be thrown away.
+Press F5 to play the sample case. The tests, from the repository root:
+
+```bash
+godot --headless --path . --fixed-fps 60 -s tests/engine_check.gd
+```
+
+It tests the reader, the checks (with 26 planted mistakes), the graph runner, saves and the packed file, then plays the sample case through its real screens until every segment has been seen.
+
+Tested by hand in throwaway copies, so not covered by that command: the plugin inside the real editor (checks on save, play from here, file colouring), the export step (a packed game ran without its TOML files), and `tools/new_game.sh`.
+
+**Not done or not tested**
+
+- A real web export. Godot 4.8's export templates are not installed.
+- The VS Code schemas, and `.taplo.toml`, have not been tried in VS Code.
+- Lines can name a `camera`, but nothing moves until there are rooms.
+- Duels and debates check their files, but `team_debate`, `rhythm`, `drive`, `blocks` and `reconstruct` have no file format yet. Each is designed with its minigame.
+
+## Phase 0 (a good base, gamepad still open)
+
+Both tests are in `feel_tests/`, whose `README.md` says how to start them and lists the controls. This code will be thrown away once phases 2 and 3 have taken over its ideas.
 
 - **Tuning:** every number that affects feel is in `feel_tests/tuning.gd` and can be changed while playing (Tab, or Back on a gamepad). Changes are saved to `feel_tests/tuning.cfg`.
 - **When the owner is happy:** commit `tuning.cfg` and update the numbers in the design plan, because phase 3 needs them.
@@ -62,8 +82,6 @@ godot --headless --path . --fixed-fps 60 -s tests/feel_tests_check.gd
 python3 tests/check_names_test.py
 ```
 
-Not done: no real gamepad test has been reported (the checks send simulated gamepad input), and neither has a web export, because Godot 4.8's export templates are not installed.
-
 ## Things worth knowing
 
 **Feel tests**
@@ -76,7 +94,7 @@ Not done: no real gamepad test has been reported (the checks send simulated game
 **Godot's editor**
 
 - `.toml` files already show up in the FileSystem dock and open in Godot's text editor. Do not register a resource loader for them, or a double-click will open them in the Inspector instead.
-- Plugins cannot open a text file at a given line in that editor. The story panel planned for phase 3 exists partly for this reason.
+- Plugins cannot open a text file at a given line in that editor. The text-editing story panel planned for phase 3 exists partly for this reason. Phase 1's Story panel only lists mistakes and segments.
 - Plugins can colour `.toml` files, using `EditorSyntaxHighlighter` and `ScriptEditor.register_syntax_highlighter()`.
 - A script that runs inside the editor needs `@tool`. Without it, its static variables are empty, which once made a test pass when it should have failed.
 - You can test editor behaviour without a display. Enable a small plugin that runs the test and quits, then run `godot --headless --editor --path <project>`. Give it a time limit, because a script error otherwise leaves it hanging.
@@ -92,26 +110,19 @@ Not done: no real gamepad test has been reported (the checks send simulated game
 
 - Godot plays only `.ogv` files without add-ons. The installed `ffmpeg` cannot create them, but Homebrew's `ffmpeg-full` can.
 
-## Running the prototype
+**Writing engine code**
 
-From the repository root:
+- A trial file has a `room` setting and a room file has a `scene` setting, so the order in which `content.gd` recognises files matters.
+- Godot can only unpack gzip, deflate and Brotli when it does not know the size beforehand. Zstandard fails.
+- In a script run with `-s`, an error does not stop the script. Read the whole output, not just the last line.
+- Blender can make test videos in `.ogv` format.
 
-```bash
-godot --headless --path docs/prototype -s run_checks.gd
-```
+## The old prototype
 
-It reads the 12 sample files, walks all 108 routes through the sample trial, then plants 15 mistakes and confirms that each one is caught.
-
-| File | How to use it in phase 1 |
-|---|---|
-| `toml_reader.gd` | A good starting point. It leaves out dates, and it matched Python's `tomllib` on every sample file. |
-| `conditions.gd` | Evaluates `when` conditions and lists the names they use |
-| `story_checks.gd` | Shows which checks matter. Rewrite it around one definition per segment type. |
-| `merge_routes.gd` | Shows how to keep route checking fast on long trials |
-| `sample/` | The start of the sample game. Many scenes it refers to do not exist yet, and the checks do not report that. |
+`docs/prototype/` was the design session's proof of concept. The engine has replaced all of it, so it can be deleted.
 
 ## Still open
 
-- The engine design has not been tested in a web browser.
+- Nothing has been tested in a web browser.
 - The sample game's art and sound need a licence of their own. CC0 was suggested but not decided.
 - The legal position needs a proper check before a public release. The owner has the notes.

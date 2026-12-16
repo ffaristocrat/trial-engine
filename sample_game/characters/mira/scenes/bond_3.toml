@@ -1,0 +1,6 @@
+scene = "bond_3"
+lines = [
+	{ text = "The greenhouse is warmer at night than the library is by day." },
+	{ mira.smile = "Don't tell anyone I come here." },
+	{ bond.mira = 1 },
+]

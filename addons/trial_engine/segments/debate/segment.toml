@@ -1,0 +1,4 @@
+segment_type = "debate"
+about = "The player fires clues at marked phrases while people argue."
+can_fail = true
+value = { type = "string", x-names = "debate" }

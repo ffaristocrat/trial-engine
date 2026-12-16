@@ -1,0 +1,8 @@
+segment_type = "free_time"
+about = "The player walks around, gives gifts and spends time with people."
+outcomes = ["done"]
+value = { type = "string", x-names = "world" }
+
+[keys]
+rooms = { type = "array", items = { type = "string", x-names = "room" } }
+slots = { type = "integer", minimum = 1 }

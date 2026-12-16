@@ -1,0 +1,16 @@
+segment_type = "choice"
+about = "A question answered by picking one of several texts."
+can_fail = true
+required = ["options"]
+value = { "$ref" = "#/definitions/text" }
+
+[keys.options]
+type = "array"
+
+[keys.options.items]
+type = "object"
+required = ["text", "outcome"]
+additionalProperties = false
+properties.text = { "$ref" = "#/definitions/text" }
+properties.outcome = { type = "string" }
+properties.when = { "$ref" = "#/definitions/condition" }

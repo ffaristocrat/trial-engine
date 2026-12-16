@@ -1,0 +1,6 @@
+scene = "quiet_morning"
+lines = [
+	{ text = "Mira's statement is read aloud once, and then put away." },
+	{ mira.smile = "They're letting me stay. Because you asked them to." },
+	{ wren.smile = "Because you told the truth. I only asked first." },
+]

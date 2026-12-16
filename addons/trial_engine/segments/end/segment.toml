@@ -1,0 +1,3 @@
+segment_type = "end"
+about = "Finishes the graph with this outcome."
+value = { type = "string" }

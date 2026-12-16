@@ -1,0 +1,11 @@
+chapter = "ch2"
+number = 2
+title = "An Empty Stand"
+start = "opening"
+
+[segment.opening]
+scene = "ch2_opening"
+next = "ends"
+
+[segment.ends]
+end = "done"

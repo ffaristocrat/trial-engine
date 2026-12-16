@@ -1,0 +1,6 @@
+scene = "ch2_quiet_opening"
+lines = [
+	{ text = "For a week, nothing happens. It is the best week of the year." },
+	{ mira.smile = "Help me find that missing page?" },
+	{ wren.smile = "I thought you'd never ask." },
+]

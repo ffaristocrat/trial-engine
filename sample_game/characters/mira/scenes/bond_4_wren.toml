@@ -1,0 +1,5 @@
+scene = "bond_4_wren"
+lines = [
+	{ mira.sad = "I saw who cut the page. I've been paying for it since." },
+	{ wren.default = "Not any more." },
+]

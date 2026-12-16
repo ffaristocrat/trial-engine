@@ -1,0 +1,14 @@
+# Campaigns, chapters and trials. The segments themselves are checked against their type's own definition.
+type = "object"
+required = ["start", "segment"]
+additionalProperties = false
+
+[properties]
+campaign = { type = "string" }
+chapter = { type = "string" }
+trial = { type = "string" }
+number = { type = "integer" }
+title = { "$ref" = "#/definitions/text" }
+room = { type = "string", x-names = "room" }
+start = { type = "string", x-names = "segment" }
+segment = { type = "object", additionalProperties = { type = "object", additionalProperties = true } }

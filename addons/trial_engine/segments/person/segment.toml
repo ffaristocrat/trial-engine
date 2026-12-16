@@ -1,0 +1,9 @@
+segment_type = "person"
+about = "A question answered with a person."
+can_fail = true
+required = ["answers"]
+value = { "$ref" = "#/definitions/text" }
+
+[keys]
+answers = { type = "object", x-key-names = "character", additionalProperties = { "$ref" = "#/definitions/answer" } }
+otherwise = { type = "string" }

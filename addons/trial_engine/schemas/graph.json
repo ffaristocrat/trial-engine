@@ -1,0 +1,1300 @@
+{
+	"$schema": "http://json-schema.org/draft-04/schema#",
+	"additionalProperties": false,
+	"definitions": {
+		"answer": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"$ref": "#/definitions/conditional_answer"
+				}
+			]
+		},
+		"condition": {
+			"type": "string"
+		},
+		"conditional_answer": {
+			"additionalProperties": false,
+			"properties": {
+				"outcome": {
+					"type": "string"
+				},
+				"when": {
+					"$ref": "#/definitions/condition"
+				}
+			},
+			"required": [
+				"outcome"
+			],
+			"type": "object"
+		},
+		"effects": {
+			"additionalProperties": false,
+			"properties": {
+				"bond": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
+				},
+				"coins": {
+					"type": "integer"
+				},
+				"give": {
+					"$ref": "#/definitions/items"
+				},
+				"protagonist": {
+					"type": "string"
+				},
+				"set": {
+					"$ref": "#/definitions/names"
+				},
+				"status": {
+					"additionalProperties": {
+						"type": "string"
+					},
+					"type": "object"
+				},
+				"take": {
+					"$ref": "#/definitions/items"
+				},
+				"unlock": {
+					"$ref": "#/definitions/names"
+				}
+			},
+			"type": "object"
+		},
+		"items": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"items": {
+						"type": "string"
+					},
+					"type": "array"
+				}
+			]
+		},
+		"line": {
+			"additionalProperties": {
+				"$ref": "#/definitions/speech"
+			},
+			"properties": {
+				"bond": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
+				},
+				"camera": {
+					"type": "string"
+				},
+				"choice": {
+					"items": {
+						"type": "string"
+					},
+					"type": "array"
+				},
+				"coins": {
+					"type": "integer"
+				},
+				"give": {
+					"$ref": "#/definitions/items"
+				},
+				"music": {
+					"type": "string"
+				},
+				"outcome": {
+					"type": "string"
+				},
+				"protagonist": {
+					"type": "string"
+				},
+				"set": {
+					"$ref": "#/definitions/names"
+				},
+				"sound": {
+					"type": "string"
+				},
+				"status": {
+					"additionalProperties": {
+						"type": "string"
+					},
+					"type": "object"
+				},
+				"take": {
+					"$ref": "#/definitions/items"
+				},
+				"target": {
+					"type": "string"
+				},
+				"text": {
+					"$ref": "#/definitions/text"
+				},
+				"unlock": {
+					"$ref": "#/definitions/names"
+				},
+				"voice": {
+					"type": "string"
+				},
+				"wait": {
+					"minimum": 0,
+					"type": "number"
+				},
+				"when": {
+					"$ref": "#/definitions/condition"
+				}
+			},
+			"type": "object"
+		},
+		"motion": {
+			"additionalProperties": false,
+			"properties": {
+				"angle": {
+					"type": "number"
+				},
+				"bounce": {
+					"type": "number"
+				},
+				"by_word": {
+					"type": "boolean"
+				},
+				"drift": {
+					"type": "number"
+				},
+				"enter": {
+					"enum": [
+						"fade",
+						"dash",
+						"zoom",
+						"spring",
+						"spin",
+						"drop"
+					],
+					"type": "string"
+				},
+				"enter_time": {
+					"minimum": 0,
+					"type": "number"
+				},
+				"exit": {
+					"enum": [
+						"fade",
+						"dash",
+						"zoom",
+						"spring",
+						"spin",
+						"drop"
+					],
+					"type": "string"
+				},
+				"exit_time": {
+					"minimum": 0,
+					"type": "number"
+				},
+				"from": {
+					"enum": [
+						"left",
+						"right",
+						"top",
+						"bottom"
+					],
+					"type": "string"
+				},
+				"speed": {
+					"type": "number"
+				},
+				"travel": {
+					"enum": [
+						"across",
+						"drift",
+						"grow",
+						"none"
+					],
+					"type": "string"
+				},
+				"turns": {
+					"type": "number"
+				},
+				"use": {
+					"type": "string"
+				},
+				"word_delay": {
+					"minimum": 0,
+					"type": "number"
+				}
+			},
+			"type": "object"
+		},
+		"names": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"items": {
+						"type": "string"
+					},
+					"type": "array"
+				}
+			]
+		},
+		"route": {
+			"additionalProperties": false,
+			"properties": {
+				"bond": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
+				},
+				"coins": {
+					"type": "integer"
+				},
+				"give": {
+					"$ref": "#/definitions/items"
+				},
+				"protagonist": {
+					"type": "string"
+				},
+				"set": {
+					"$ref": "#/definitions/names"
+				},
+				"status": {
+					"additionalProperties": {
+						"type": "string"
+					},
+					"type": "object"
+				},
+				"take": {
+					"$ref": "#/definitions/items"
+				},
+				"to": {
+					"type": "string"
+				},
+				"unlock": {
+					"$ref": "#/definitions/names"
+				},
+				"when": {
+					"$ref": "#/definitions/condition"
+				}
+			},
+			"required": [
+				"to"
+			],
+			"type": "object"
+		},
+		"routes": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"$ref": "#/definitions/route"
+				},
+				{
+					"items": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"$ref": "#/definitions/route"
+							}
+						]
+					},
+					"type": "array"
+				}
+			]
+		},
+		"speech": {
+			"anyOf": [
+				{
+					"$ref": "#/definitions/text"
+				},
+				{
+					"additionalProperties": {
+						"$ref": "#/definitions/text"
+					},
+					"type": "object"
+				}
+			]
+		},
+		"style": {
+			"additionalProperties": false,
+			"properties": {
+				"color": {
+					"type": "string"
+				},
+				"font": {
+					"type": "string"
+				},
+				"outline": {
+					"type": "string"
+				},
+				"size": {
+					"minimum": 0,
+					"type": "number"
+				},
+				"strip": {
+					"type": "string"
+				},
+				"target_color": {
+					"type": "string"
+				},
+				"use": {
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"text": {
+			"type": "string"
+		},
+		"texts": {
+			"anyOf": [
+				{
+					"$ref": "#/definitions/text"
+				},
+				{
+					"items": {
+						"$ref": "#/definitions/text"
+					},
+					"type": "array"
+				}
+			]
+		},
+		"topic": {
+			"additionalProperties": false,
+			"properties": {
+				"bond": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
+				},
+				"coins": {
+					"type": "integer"
+				},
+				"give": {
+					"$ref": "#/definitions/items"
+				},
+				"protagonist": {
+					"type": "string"
+				},
+				"set": {
+					"$ref": "#/definitions/names"
+				},
+				"status": {
+					"additionalProperties": {
+						"type": "string"
+					},
+					"type": "object"
+				},
+				"take": {
+					"$ref": "#/definitions/items"
+				},
+				"text": {
+					"$ref": "#/definitions/text"
+				},
+				"to": {
+					"type": "string"
+				},
+				"unlock": {
+					"$ref": "#/definitions/names"
+				},
+				"when": {
+					"$ref": "#/definitions/condition"
+				}
+			},
+			"required": [
+				"to"
+			],
+			"type": "object"
+		},
+		"use_motion": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"$ref": "#/definitions/motion"
+				}
+			]
+		},
+		"use_style": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"$ref": "#/definitions/style"
+				}
+			]
+		},
+		"world_thing": {
+			"additionalProperties": false,
+			"properties": {
+				"at": {
+					"type": "string"
+				},
+				"collect": {
+					"type": "boolean"
+				},
+				"knock": {
+					"$ref": "#/definitions/effects"
+				},
+				"outcome": {
+					"type": "string"
+				},
+				"play": {
+					"type": "string"
+				},
+				"pose": {
+					"type": "string"
+				},
+				"scene": {
+					"type": "string"
+				},
+				"talk": {
+					"type": "string"
+				},
+				"when": {
+					"$ref": "#/definitions/condition"
+				}
+			},
+			"type": "object"
+		}
+	},
+	"properties": {
+		"campaign": {
+			"type": "string"
+		},
+		"chapter": {
+			"type": "string"
+		},
+		"number": {
+			"type": "integer"
+		},
+		"room": {
+			"type": "string"
+		},
+		"segment": {
+			"additionalProperties": {
+				"anyOf": [
+					{
+						"additionalProperties": false,
+						"description": "The player clears blocks to uncover a picture.",
+						"properties": {
+							"blocks": {
+								"type": "string"
+							},
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"blocks"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "A question answered by picking one of several texts.",
+						"properties": {
+							"choice": {
+								"$ref": "#/definitions/text"
+							},
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"options": {
+								"items": {
+									"additionalProperties": false,
+									"properties": {
+										"outcome": {
+											"type": "string"
+										},
+										"text": {
+											"$ref": "#/definitions/text"
+										},
+										"when": {
+											"$ref": "#/definitions/condition"
+										}
+									},
+									"required": [
+										"text",
+										"outcome"
+									],
+									"type": "object"
+								},
+								"type": "array"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"choice",
+							"options"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "The player fires clues at marked phrases while people argue.",
+						"properties": {
+							"debate": {
+								"type": "string"
+							},
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"debate"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "The player steers along a course, collects letters and picks an answer.",
+						"properties": {
+							"answers": {
+								"additionalProperties": {
+									"$ref": "#/definitions/answer"
+								},
+								"type": "object"
+							},
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"drive": {
+								"$ref": "#/definitions/text"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"otherwise": {
+								"type": "string"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"drive",
+							"answers"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "The player cuts down one opponent's argument.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"duel": {
+								"type": "string"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"duel"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "Finishes the graph with this outcome.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"end": {
+								"type": "string"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"end"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "The player walks through rooms, talks to people and looks for clues.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"explore": {
+								"type": "string"
+							},
+							"may_find": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array"
+							},
+							"must_find": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"rooms": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"explore"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "The player walks around, gives gifts and spends time with people.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"free_time": {
+								"type": "string"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"rooms": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array"
+							},
+							"slots": {
+								"minimum": 1,
+								"type": "integer"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"free_time"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "Plays another graph. Its endings are this segment's outcomes.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"graph": {
+								"type": "string"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"graph"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "The player picks the next topic. Each can be picked once, and the hub is done when none are left.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"hub": {
+								"items": {
+									"$ref": "#/definitions/topic"
+								},
+								"type": "array"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"hub"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "The player picks skills.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"loadout": {
+								"type": "string"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"loadout"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "Plays a video or a Godot scene.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"movie": {
+								"type": "string"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"subtitles": {
+								"items": {
+									"additionalProperties": false,
+									"properties": {
+										"at": {
+											"minimum": 0,
+											"type": "number"
+										},
+										"text": {
+											"$ref": "#/definitions/text"
+										},
+										"until": {
+											"minimum": 0,
+											"type": "number"
+										}
+									},
+									"required": [
+										"at",
+										"text"
+									],
+									"type": "object"
+								},
+								"type": "array"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"movie"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "A question answered with a person.",
+						"properties": {
+							"answers": {
+								"additionalProperties": {
+									"$ref": "#/definitions/answer"
+								},
+								"type": "object"
+							},
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"otherwise": {
+								"type": "string"
+							},
+							"person": {
+								"$ref": "#/definitions/text"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"person",
+							"answers"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "A question answered with a clue.",
+						"properties": {
+							"answers": {
+								"additionalProperties": {
+									"$ref": "#/definitions/answer"
+								},
+								"type": "object"
+							},
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"otherwise": {
+								"type": "string"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"present": {
+								"$ref": "#/definitions/text"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"present",
+							"answers"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "The player fills the gaps in a comic that retells the crime.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"reconstruct": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"reconstruct"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "The player hits prompts in time to music.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"rhythm": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"rhythm"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "Characters talk, and the player may choose what to say.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"scene": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"scene"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "A question answered by pointing at a place in a picture.",
+						"properties": {
+							"answers": {
+								"additionalProperties": {
+									"$ref": "#/definitions/answer"
+								},
+								"type": "object"
+							},
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"otherwise": {
+								"type": "string"
+							},
+							"picture": {
+								"type": "string"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"spot": {
+								"$ref": "#/definitions/text"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"spot",
+							"answers"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "Two teams argue, and the player matches statements.",
+						"properties": {
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"team_debate": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"team_debate"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "Everyone votes on who did it.",
+						"properties": {
+							"answers": {
+								"additionalProperties": {
+									"$ref": "#/definitions/answer"
+								},
+								"type": "object"
+							},
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"otherwise": {
+								"type": "string"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"vote": {
+								"$ref": "#/definitions/text"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							}
+						},
+						"required": [
+							"vote",
+							"answers"
+						],
+						"type": "object"
+					},
+					{
+						"additionalProperties": false,
+						"description": "A question answered by spelling a word.",
+						"properties": {
+							"answers": {
+								"additionalProperties": {
+									"$ref": "#/definitions/answer"
+								},
+								"type": "object"
+							},
+							"do": {
+								"$ref": "#/definitions/effects"
+							},
+							"next": {
+								"$ref": "#/definitions/routes"
+							},
+							"on": {
+								"additionalProperties": {
+									"$ref": "#/definitions/routes"
+								},
+								"type": "object"
+							},
+							"otherwise": {
+								"type": "string"
+							},
+							"pov": {
+								"type": "string"
+							},
+							"when": {
+								"$ref": "#/definitions/condition"
+							},
+							"word": {
+								"$ref": "#/definitions/text"
+							}
+						},
+						"required": [
+							"word",
+							"answers"
+						],
+						"type": "object"
+					}
+				]
+			},
+			"type": "object"
+		},
+		"start": {
+			"type": "string"
+		},
+		"title": {
+			"$ref": "#/definitions/text"
+		},
+		"trial": {
+			"type": "string"
+		}
+	},
+	"required": [
+		"start",
+		"segment"
+	],
+	"type": "object"
+}

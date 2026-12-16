@@ -1,0 +1,344 @@
+extends SceneTree
+## Tests the engine without a display. The last part plays the sample case through its real screens.
+## Run: godot --headless --path . --fixed-fps 60 -s tests/engine_check.gd
+
+const ENGINE := "res://addons/trial_engine/"
+const GAME := "res://sample_game/"
+const Reader := preload(ENGINE + "content/toml_reader.gd")
+const Conditions := preload(ENGINE + "content/conditions.gd")
+const Content := preload(ENGINE + "content/content.gd")
+const Checks := preload(ENGINE + "content/checks.gd")
+const Runner := preload(ENGINE + "flow/runner.gd")
+const RouteBot := preload(ENGINE + "flow/route_bot.gd")
+const Saves := preload(ENGINE + "state/saves.gd")
+const Markup := preload(ENGINE + "stage/markup.gd")
+
+const TRIAL := "chapters/ch1/trial.toml"
+const CHAPTER := "chapters/ch1/chapter.toml"
+const DEBATE := "chapters/ch1/debates/time_of_death.toml"
+const CLOCK := "chapters/ch1/scenes/library_clock.toml"
+const WORLD := "chapters/ch1/investigation.toml"
+
+## What went wrong, the file, the text to replace, what it becomes, the line it should be reported on
+## (0 = any), and part of the message.
+const MISTAKES := [
+	["required clue removed", CHAPTER, "\"chime_log\", \"library_key\"]", "\"chime_log\"]", 0, "library_key"],
+	["typo in a route", TRIAL, "= \"cover_story\"                #", "= \"cover_stroy\"                #", 14, "Did you mean 'cover_story'"],
+	["typo in a flag", TRIAL, "not flag.knew_it_was_jammed", "not flag.knew_it_was_jamed", 38, "Did you mean 'knew_it_was_jammed'"],
+	["debate outcome not handled", TRIAL, "on.sabotage = { to = \"questions\", set = \"knew_it_was_jammed\" }\n", "", 10, "sabotage"],
+	["loop with no way out", TRIAL, "on.named_cass = \"reconstruction\"", "on.named_cass = \"wrong_person\"", 0, "no ending can be reached"],
+	["lie with a clue the debate lacks", DEBATE, "lie.chime_log =", "lie.chime_logs =", 16, "ammo"],
+	["target not marked in the text", DEBATE, "The hands were [a]jammed with something[/a].", "The hands were jammed with something.", 20, "not marked"],
+	["mark never closed", DEBATE, "with something[/a]", "with something", 19, "never closed"],
+	["segment name used twice", TRIAL, "[segment.lie_exposed]", "[segment.opening]", 30, "twice"],
+	["file setting at the bottom", TRIAL, "end = \"wrong_verdict\"", "end = \"wrong_verdict\"\nroom = \"courtroom_2\"", 95, "above the first"],
+	["comma forgotten between lines", CLOCK, "nine exactly.\" },", "nine exactly.\" }", 4, "comma"],
+	["closing quote forgotten", TRIAL, "\"Who stopped the clock?\"", "\"Who stopped the clock?", 58, "not closed"],
+	["text without quotes", TRIAL, "pov = \"jonas\"", "pov = jonas", 65, "quotes"],
+	["colon instead of =", TRIAL, "pov = \"jonas\"", "pov: \"jonas\"", 65, "instead of ':'"],
+	["closing bracket forgotten", CLOCK, "	{ give = \"stopped_clock\" },\n]", "	{ give = \"stopped_clock\" },", 3, "never closed"],
+	["choice without its branch", CLOCK, "\"leave_it\"]", "\"leave\"]", 6, "[branch.leave]"],
+	["misspelled setting", CHAPTER, "must_find =", "must_fnd =", 0, "Did you mean 'must_find'"],
+	["misspelled segment type", TRIAL, "reconstruct = \"the_night\"", "reconstuct = \"the_night\"", 0, "exactly one type"],
+	["scene that does not exist", TRIAL, "scene = \"cover_story\"", "scene = \"cover_storey\"", 0, "no scene called"],
+	["unknown speaker", CLOCK, "mira.sad", "myra.sad", 7, "Did you mean 'mira'"],
+	["wrong kind of value", CHAPTER, "slots = 2 ", "slots = \"two\" ", 13, "whole number"],
+	["broken condition", TRIAL, "when = \"has.wet_umbrella\"", "when = \"has.wet_umbrella and\"", 0, "a value is missing"],
+	["condition on an unknown clue", TRIAL, "when = \"has.wet_umbrella\"", "when = \"has.wet_umbrela\"", 0, "Did you mean 'wet_umbrella'"],
+	["clue nobody can find", WORLD, "spots.key_hook = { scene = \"key_hook\" }", "", 0, "gives the clue 'library_key'"],
+	["question nobody can answer", TRIAL, "answers.library_key = \"solved\"", "answers.mira_statement = \"solved\"", 0, "cannot be finished"],
+	["segment nothing leads to", TRIAL, "next = \"ballot\"", "next = \"verdict\"", 0, "can never be reached"],
+]
+
+var failures := 0
+var passed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_check_reader()
+	_check_conditions()
+	_check_markup()
+	_check_sample()
+	_check_mistakes()
+	_check_runner()
+	_check_names()
+	_check_bot_speed()
+	_check_pack()
+	await _check_playing()
+	print("%d passed, %d failed" % [passed, failures])
+	quit(1 if failures else 0)
+
+
+func _until(done: Callable, frames: int) -> bool:
+	for i in frames:
+		if done.call():
+			return true
+		await process_frame
+	return false
+
+
+func check(good: bool, what: String) -> void:
+	if good:
+		passed += 1
+	else:
+		failures += 1
+		print("FAILED: ", what)
+
+
+func _check_reader() -> void:
+	var reader := Reader.new()
+	var data := reader.parse("""# comment
+title = "a \\"quoted\\" \\u00e9 \\\\ # not a comment"
+raw = 'C:\\new'
+numbers = [1, -2, 3.5, 1_000,]   # trailing comma
+nested = { a.b = 1, c = [ { d = true } ] }
+[one.two]
+"odd key" = 1
+[[list]]
+n = 1
+[list.inner]
+x = 1
+[[list]]
+n = 2
+""" + "long = \"\"\"\nfirst \"line\"\nsecond \\\n   joined\"\"\"\nafter = 1\nraw_long = '''\nno \\escape'''\n")
+	check(reader.error == "", "reads valid TOML: " + reader.error)
+	check(data.get("title") == "a \"quoted\" é \\ # not a comment", "escapes")
+	check(data.get("raw") == "C:\\new", "literal text")
+	check(data.get("numbers") == [1, -2, 3.5, 1000], "numbers")
+	check(data.get("nested") == { "a": { "b": 1 }, "c": [{ "d": true }] }, "nested tables")
+	check(data.get("one") == { "two": { "odd key": 1 } }, "sections")
+	check(data.list[0] == { n = 1, inner = { x = 1 } } and data.list[1].n == 2, "lists of sections")
+	check(data.list[1].get("long") == "first \"line\"\nsecond joined" and data.list[1].get("after") == 1, "long text")
+	check(data.list[1].get("raw_long") == "no \\escape", "long literal text")
+	check(reader.lines["/list/1/after"] == 18, "lines are counted through long text")
+	for wrong: Array in [["a = 1\na = 2", 2], ["a = { b = 1 }\na.c = 2", 2], ["a = [1\nb = 2", 1], ["[x\n", 1], ["a = \"\"\"never", 1], ["a = \"\\q\"", 1], ["a =", 1], ["= 1", 1]]:
+		reader.parse(wrong[0])
+		check(reader.error != "" and reader.error_line == wrong[1], "reports: %s (line %d: %s)" % [wrong[0].c_escape(), reader.error_line, reader.error])
+
+
+func _check_conditions() -> void:
+	var look := func(name: String) -> Variant: return { "flag.a": true, "flag.b": false, "bond.mira": 2, "chapter": 3 }.get(name)
+	for pair: Array in [["flag.a", true], ["not flag.a", false], ["flag.b or flag.a and flag.b", false], ["(flag.b or flag.a) and not flag.b", true],
+			["bond.mira >= 2 and chapter != 2", true], ["not bond.mira > 2", true], ["flag.missing", false], ["true", true]]:
+		check(Conditions.holds(pair[0], look) == pair[1], "condition: " + pair[0])
+	for wrong: String in ["flag.a and", "(flag.a", "flag.a flag.b", "and flag.a", "flag.a && flag.b", "", "bond.mira >= "]:
+		check(Conditions.parse(wrong).error != "", "broken condition is caught: '%s'" % wrong)
+
+
+func _check_markup() -> void:
+	check(Markup.to_bbcode("[big]A [color=red]b[/color][/big] [[c]", {}, 20) == "[font_size=28]A [/font_size][color=red][font_size=28]b[/font_size][/color] [lb]c]", "marks become BBCode")
+
+
+func _open(edits := {}) -> Content:
+	var content := Content.new()
+	content.open(GAME + "game.toml", edits)
+	return content
+
+
+func _check_sample() -> void:
+	var checks := Checks.new(_open())
+	checks.run()
+	for problem in checks.errors():
+		check(false, "the sample case is in order: " + Checks.describe(problem))
+	check(checks.bot != null and checks.bot.endings.has("game_over"), "the sample case can be finished")
+
+
+func _check_mistakes() -> void:
+	for mistake: Array in MISTAKES:
+		var path: String = GAME + mistake[1]
+		var text := FileAccess.get_file_as_string(path)
+		if not text.contains(mistake[2]):
+			check(false, "text to replace not found for: " + mistake[0])
+			continue
+		var checks := Checks.new(_open({ path: text.replace(mistake[2], mistake[3]) }))
+		checks.run()
+		var found := checks.errors().filter(func(problem: Dictionary) -> bool:
+			return problem.message.contains(mistake[5]) and (mistake[4] == 0 or (problem.line == mistake[4] and problem.file == path)))
+		check(found.size() > 0, "caught: %s. Instead: %s" % [mistake[0], "\n    ".join(checks.errors().map(Checks.describe))])
+
+
+## Plays to a segment by always giving the listed outcomes.
+func _play(content: Content, outcomes: Dictionary, until: String) -> Runner:
+	var runner := Runner.new(content)
+	runner.start()
+	for i in 100:
+		if runner.is_over() or runner.segment_id() == until:
+			return runner
+		var picks := runner.open_picks()
+		if picks.size() > 0:
+			runner.pick(picks[0].index)
+			continue
+		var segment := runner.segment()
+		if segment.has("must_find"):
+			runner.state.apply({ give = segment.must_find })
+		runner.finish(outcomes.get(runner.segment_id(), content.rules(runner.type()).outcomes(segment, content, runner.graph())[0]))
+	return runner
+
+
+func _check_runner() -> void:
+	var content := _open()
+	var runner := _play(content, { time_of_death = "shield_mira" }, "cover_duel")
+	check(runner.frames.size() == 3, "campaign, chapter and trial are nested")
+	check(runner.state.look("chapter", "") == 1, "the chapter number is known")
+	# Losing with a route moves on; losing without one starts again from the snapshot.
+	runner.finish("failed")
+	check(runner.segment_id() == "lie_exposed", "a routed loss moves on")
+	runner = _play(content, {}, "time_of_death")
+	runner.state.apply({ set = "changed_by_mistake", give = "wet_umbrella" })
+	runner.finish("failed")
+	check(runner.segment_id() == "time_of_death" and not runner.state.look("flag.changed_by_mistake", ""), "an unrouted loss starts again as it was")
+	check(not runner.state.has_item("wet_umbrella") and runner.state.has_item("stopped_clock"), "a retry keeps what was there before")
+	# Route effects and one-segment protagonists.
+	runner = _play(content, { time_of_death = "sabotage", name_culprit = "named_mira" }, "wrong_person")
+	check(runner.state.look("flag.knew_it_was_jammed", ""), "a route leaves its effects")
+	check(runner.state.player() == "jonas" and runner.state.data.protagonist == "wren", "pov lasts for one segment")
+	runner.finish("solved")
+	check(runner.segment_id() == "name_culprit" and runner.state.player() == "wren", "the player is back afterwards")
+	check(runner.state.look("visited.wrong_person", runner.graph()), "visited segments are remembered")
+	# A hub asks each topic once, and skips those whose condition fails.
+	runner = _play(content, { time_of_death = "sabotage" }, "questions")
+	check(runner.open_picks().size() == 1, "closed topics are hidden")
+	# A winning duel changes the ending.
+	runner = _play(content, { time_of_death = "shield_mira", cover_duel = "won", name_culprit = "named_cass" }, "ch2_opening")
+	check(runner.ending == "game_over" and runner.state.look("flag.mira_confided", ""), "the story can be played to the end")
+	# Saves.
+	var saves := Saves.new(content)
+	saves.folder = "user://saves/engine_check"
+	runner = _play(content, { time_of_death = "shield_mira" }, "cover_duel")
+	check(saves.write("1", runner.snapshot, "test") == OK, "a save is written")
+	var loaded := Runner.new(content)
+	loaded.resume(saves.read("1"))
+	check(loaded.place() == runner.place() and loaded.state.data == runner.state.data, "a save brings everything back")
+	var old := saves.read("1")
+	old.frames[-1].segment = "removed_since"
+	loaded.resume(old)
+	check(loaded.error == "" and loaded.segment_id() == "opening", "a save from before a change starts the graph again")
+	check(saves.read("2").is_empty(), "an empty slot is empty")
+	var file := FileAccess.open(saves.folder + "/2.save", FileAccess.WRITE)
+	file.store_string("not a save")
+	file.close()
+	check(saves.read("2").is_empty(), "a damaged save is ignored")
+	for name in DirAccess.get_files_at(saves.folder):
+		DirAccess.remove_absolute(saves.folder + "/" + name)
+	DirAccess.remove_absolute(saves.folder)
+	# Protagonists own different things.
+	var state := runner.state
+	state.apply({ bond = { mira = 2 }, coins = 5, give = "ships_log" })
+	state.apply({ protagonist = "jonas" })
+	check(state.look("bond.mira", "") == 0 and state.has_item("ships_log"), "bonds belong to one protagonist, gifts are shared")
+	state.apply({ protagonist = "wren", take = "ships_log" })
+	check(state.look("bond.mira", "") == 2 and not state.has_item("ships_log"), "bonds return, and things can be taken")
+
+
+func _check_names() -> void:
+	# A name is looked up beside the file first, then in shared folders.
+	var content := _open({ GAME + "scenes/finale.toml": "scene = \"opening\"\nlines = []" })
+	check(content.find("scene", "opening", GAME + TRIAL).begins_with(GAME + "chapters/ch1"), "the nearest scene is used")
+	check(content.candidates("graph", "trial", GAME + CHAPTER).size() == 1, "a chapter finds its own trial")
+
+
+## A long trial with many choices that are asked about again at the end.
+func _check_bot_speed() -> void:
+	var text := "trial = \"long\"\nstart = \"ask_0\"\n"
+	for i in 20:
+		text += "[segment.ask_%d]\nchoice = \"?\"\noptions = [{ text = \"a\", outcome = \"a\" }, { text = \"b\", outcome = \"b\" }]\n" % i
+		text += "on.a = { to = \"%s\", set = \"f%d\" }\non.b = \"%s\"\n" % [("ask_%d" % (i + 1)) if i < 19 else "check_0", i, ("ask_%d" % (i + 1)) if i < 19 else "check_0"]
+	for i in 8:
+		text += "[segment.check_%d]\nloadout = \"x\"\nwhen = \"flag.f%d\"\nnext = \"%s\"\n" % [i, i, ("check_%d" % (i + 1)) if i < 7 else "over"]
+	text += "[segment.over]\nend = \"case_closed\"\n[segment.a]\nend = \"accomplice_spared\"\n[segment.b]\nend = \"wrong_verdict\"\n"
+	var content := _open({ GAME + TRIAL: text })
+	var started := Time.get_ticks_msec()
+	var bot := RouteBot.new(content)
+	var found := []
+	bot.walk(func(_graph: String, _id: String, message: String) -> void: found.append(message))
+	var took := Time.get_ticks_msec() - started
+	print("a trial with a million routes: %d situations in %d ms" % [bot.situations, took])
+	check(not bot.gave_up and found.is_empty() and took < 10000, "long trials stay quick to check: %s" % [found.slice(0, 3)])
+
+
+func _check_pack() -> void:
+	var content := _open()
+	var packed: Dictionary = Content.read_pack(content.pack())
+	check(packed.files.size() == content.files.size() and packed.files[GAME + TRIAL].data == content.data(GAME + TRIAL), "an exported game holds the same data")
+
+
+## Plays through the real screens, pressing buttons at random, until every segment has been seen.
+func _check_playing() -> void:
+	seed(7)
+	var player: Control = load(ENGINE + "player.tscn").instantiate()
+	player.game_file = GAME + "game.toml"
+	root.add_child(player)
+	player.saves.folder = "user://saves/engine_check"
+	await process_frame
+	var wanted := {}
+	for path: String in player.content.files:
+		if player.content.files[path].kind == "graph":
+			for id: String in player.content.data(path).segment:
+				wanted[path + "/" + id] = true
+	var seen := {}
+	var games := 0
+	while games < 80 and seen.size() < wanted.size():
+		games += 1
+		player.new_game()
+		for step in 600:
+			if player.runner.is_over():
+				break
+			for place in player.runner.state.data.visited:
+				if wanted.has(place):
+					seen[place] = true
+			var screen: Control = player.screen
+			if screen.has_method("choices") and screen.choices().is_empty():
+				screen.advance()
+			else:
+				var buttons := screen.find_children("*", "Button", true, false).filter(func(button: Button) -> bool:
+					return not button.disabled and not button.is_queued_for_deletion())
+				check(buttons.size() > 0, "%s can be finished" % player.runner.place())
+				if buttons.is_empty():
+					break
+				for button: Button in buttons:
+					if button is CheckBox:
+						button.button_pressed = randf() < 0.5
+				buttons = buttons.filter(func(button: Button) -> bool: return not button is CheckBox)
+				buttons.pick_random().pressed.emit()
+			await process_frame
+		check(player.runner.error == "", "no errors while playing: " + player.runner.error)
+		for place in player.runner.state.data.visited:
+			if wanted.has(place):
+				seen[place] = true
+	var missing := wanted.keys().filter(func(place: String) -> bool: return not seen.has(place))
+	print("%d games played, %d of %d segments seen" % [games, seen.size(), wanted.size()])
+	check(missing.is_empty(), "every segment and ending was played: %s" % [missing])
+	# Starting part way through.
+	check(player.play_from(GAME + TRIAL + "/ballot", { give = ["mira_statement"] }), "play from the ballot")
+	check(player.runner.segment_id() == "ballot" and player.runner.frames.size() == 3 and player.runner.state.has_item("mira_statement"), "the ballot starts inside its trial, with the chosen clue")
+	player.runner.finish("right")
+	player.runner.finish("done")
+	check(player.runner.segment_id() == "quiet_morning", "the chosen clue changes the ending")
+	check(not player.play_from(GAME + TRIAL + "/nowhere"), "an unknown place is refused")
+	# A real video plays and ends by itself.
+	var chapter := FileAccess.get_file_as_string(GAME + CHAPTER).replace("movies/ch1_discovery.ogv", "../tests/test_movie.ogv")
+	var whole: RefCounted = player.content
+	player.content = _open({ GAME + CHAPTER: chapter })
+	check(player.play_from(GAME + CHAPTER + "/discovery") and player.screen._video != null, "a video is found and loaded")
+	check(await _until(func() -> bool: return player.runner.segment_id() == "investigation", 600), "a video plays to its end and moves on")
+	player.content = whole
+	# The pause menu saves, and Continue brings the game back.
+	player.new_game()
+	await process_frame
+	player.pause()
+	await process_frame
+	player._pause.save_game.emit("2")
+	player._unpause()
+	player.load_game("2")
+	check(player.runner.segment_id() == "arrival", "a manual save loads")
+	player.queue_free()
+	await process_frame
+	await process_frame
+	check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "no screens are left behind")
+	for name in DirAccess.get_files_at("user://saves/engine_check"):
+		DirAccess.remove_absolute("user://saves/engine_check/" + name)
+	DirAccess.remove_absolute("user://saves/engine_check")

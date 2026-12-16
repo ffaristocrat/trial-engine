@@ -1,0 +1,5 @@
+# The one file the engine is given. Everything else is found from this folder.
+game = "new_game"                             # names the save folder, so choose it early
+title = "New Game"
+start = "campaign"                            # campaign.toml
+protagonist = "robin"

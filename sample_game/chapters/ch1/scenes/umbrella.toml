@@ -1,0 +1,6 @@
+scene = "umbrella"
+lines = [
+	{ text = "An umbrella leans between the ferns, still dripping." },
+	{ wren.think = "C.R. Someone was outside last night, and came back this way." },
+	{ give = "wet_umbrella" },
+]

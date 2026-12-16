@@ -1,0 +1,17 @@
+# Who is where, and what can be examined, during one part of the story.
+type = "object"
+required = ["world", "room"]
+additionalProperties = false
+properties.world = { type = "string" }
+
+[properties.room]
+type = "object"
+x-key-names = "room"
+
+[properties.room.additionalProperties]
+type = "object"
+additionalProperties = false
+properties.variant = { type = "string" }
+properties.enter = { "$ref" = "#/definitions/world_thing" }
+properties.cast = { type = "object", x-key-names = "character", additionalProperties = { "$ref" = "#/definitions/world_thing" } }
+properties.spots = { type = "object", additionalProperties = { "$ref" = "#/definitions/world_thing" } }

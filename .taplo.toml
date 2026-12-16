@@ -1,0 +1,44 @@
+# Tells VS Code's TOML extension (Even Better TOML) which settings each file may have.
+[[rule]]
+include = ["sample_game/game.toml"]
+schema.path = "addons/trial_engine/schemas/game.json"
+
+[[rule]]
+include = ["sample_game/campaign.toml", "**/chapter.toml", "**/trial.toml"]
+schema.path = "addons/trial_engine/schemas/graph.json"
+
+[[rule]]
+include = ["**/scenes/*.toml"]
+schema.path = "addons/trial_engine/schemas/scene.json"
+
+[[rule]]
+include = ["**/debates/*.toml"]
+schema.path = "addons/trial_engine/schemas/debate.json"
+
+[[rule]]
+include = ["**/duels/*.toml"]
+schema.path = "addons/trial_engine/schemas/duel.json"
+
+[[rule]]
+include = ["**/rooms/*.toml"]
+schema.path = "addons/trial_engine/schemas/room.json"
+
+[[rule]]
+include = ["**/character.toml"]
+schema.path = "addons/trial_engine/schemas/character.json"
+
+[[rule]]
+include = ["sample_game/clues.toml"]
+schema.path = "addons/trial_engine/schemas/clues.json"
+
+[[rule]]
+include = ["sample_game/gifts.toml"]
+schema.path = "addons/trial_engine/schemas/gifts.json"
+
+[[rule]]
+include = ["sample_game/skills.toml"]
+schema.path = "addons/trial_engine/schemas/skills.json"
+
+[[rule]]
+include = ["sample_game/styles.toml"]
+schema.path = "addons/trial_engine/schemas/styles.json"

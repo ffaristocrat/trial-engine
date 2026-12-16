@@ -1,0 +1,16 @@
+type = "object"
+required = ["duel", "opponent", "rounds", "final"]
+additionalProperties = false
+
+[properties]
+duel = { type = "string" }
+opponent = { type = "string", x-names = "character" }
+ammo = { type = "array", items = { type = "string", x-names = "clue" } }
+rounds = { type = "array", items = { type = "array", items = { "$ref" = "#/definitions/text" } } }
+
+[properties.final]
+type = "object"
+required = ["text", "answers"]
+additionalProperties = false
+properties.text = { "$ref" = "#/definitions/text" }
+properties.answers = { type = "object", x-key-names = "clue", additionalProperties = { "$ref" = "#/definitions/answer" } }

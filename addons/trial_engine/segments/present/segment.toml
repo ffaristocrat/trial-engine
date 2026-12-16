@@ -1,0 +1,9 @@
+segment_type = "present"
+about = "A question answered with a clue."
+can_fail = true
+required = ["answers"]
+value = { "$ref" = "#/definitions/text" }
+
+[keys]
+answers = { type = "object", x-key-names = "clue", additionalProperties = { "$ref" = "#/definitions/answer" } }
+otherwise = { type = "string" }

@@ -1,0 +1,16 @@
+segment_type = "movie"
+about = "Plays a video or a Godot scene."
+scene = "movie.tscn"
+outcomes = ["done"]
+value = { type = "string", x-file = true }
+
+[keys.subtitles]
+type = "array"
+
+[keys.subtitles.items]
+type = "object"
+required = ["at", "text"]
+additionalProperties = false
+properties.at = { type = "number", minimum = 0 }      # seconds from the start
+properties.until = { type = "number", minimum = 0 }
+properties.text = { "$ref" = "#/definitions/text" }

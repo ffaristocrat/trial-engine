@@ -1,0 +1,12 @@
+type = "object"
+
+[additionalProperties]
+type = "object"
+required = ["name"]
+additionalProperties = false
+properties.name = { "$ref" = "#/definitions/text" }
+properties.text = { "$ref" = "#/definitions/text" }
+properties.image = { type = "string", x-file = true }
+properties.tags = { type = "array", items = { type = "string" } }
+properties.price = { type = "integer", minimum = 0 }
+properties.machine = { type = "boolean" }             # can come out of the gift machine

@@ -1,0 +1,4 @@
+segment_type = "loadout"
+about = "The player picks skills."
+outcomes = ["done"]
+value = { type = "string" }

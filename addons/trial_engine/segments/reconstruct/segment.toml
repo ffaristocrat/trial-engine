@@ -1,0 +1,5 @@
+segment_type = "reconstruct"
+about = "The player fills the gaps in a comic that retells the crime."
+outcomes = ["done"]
+can_fail = true
+value = { type = "string" }                            # its file is designed together with the minigame

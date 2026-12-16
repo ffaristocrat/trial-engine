@@ -1,0 +1,6 @@
+scene = "key_hook"
+lines = [
+	{ text = "A single key hangs from a brass hook. Beneath it is a sheet for signatures." },
+	{ wren.surprised = "Cass signed for it at half past eight. It's the only spare." },
+	{ give = "library_key" },
+]

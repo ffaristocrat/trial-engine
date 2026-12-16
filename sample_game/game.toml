@@ -1,0 +1,9 @@
+# game.toml: the one file the engine is given
+game = "stopped_clock"
+title = "The Stopped Clock"
+start = "campaign"
+protagonist = "wren"
+
+[progress]
+shared = ["clues", "gifts", "coins"]          # kept when the protagonist changes
+per_protagonist = ["bonds", "skills", "level"]    # each one has their own

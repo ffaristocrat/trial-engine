@@ -1,0 +1,19 @@
+# The story, as a graph of segments. Each one names what follows it.
+campaign = "main"
+start = "opening"
+
+[segment.opening]
+scene = "opening"                             # scenes/opening.toml
+on.trust = "question"                         # an outcome named in that scene
+next = "ends_alone"                           # any other outcome
+
+[segment.question]
+present = "What proves it?"                   # answered with a clue
+answers.torn_ticket = "solved"
+next = "ends_together"
+
+[segment.ends_alone]
+end = "alone"
+
+[segment.ends_together]
+end = "together"

@@ -1,0 +1,12 @@
+type = "object"
+
+[additionalProperties]
+type = "object"
+required = ["name", "cost"]
+additionalProperties = false
+properties.name = { "$ref" = "#/definitions/text" }
+properties.text = { "$ref" = "#/definitions/text" }
+properties.cost = { type = "integer", minimum = 0 }
+properties.price = { type = "object", additionalProperties = { type = "integer" } }
+properties.excludes = { type = "array", items = { type = "string", x-names = "skill" } }
+properties.change = { type = "object", x-key-names = "segment_type", additionalProperties = { type = "object", additionalProperties = true } }

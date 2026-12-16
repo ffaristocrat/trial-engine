@@ -1,0 +1,7 @@
+room = "greenhouse"
+name = "Greenhouse"
+scene = "greenhouse.tscn"
+view = "walk"
+
+[exits]
+door = { to = "hall_2f", at = "stairs_down" }

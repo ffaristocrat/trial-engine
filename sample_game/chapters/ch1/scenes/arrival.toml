@@ -1,0 +1,8 @@
+scene = "arrival"
+lines = [
+	{ text = "The last ferry leaves. The school on the island keeps its lights on." },
+	{ jonas.smile = "You'll be Wren. Mind the third stair, it bites." },
+	{ wren.think = "Does it always feel this quiet?" },
+	{ jonas.default = "Only between chimes. The library clock marks every hour. You get used to it." },
+	{ cass.smug = "Or you don't. [shout]Welcome![/shout] I'm Cass. I win things." },
+]

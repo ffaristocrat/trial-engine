@@ -1,0 +1,96 @@
+@tool
+extends RefCounted
+## What has happened so far. Every change goes through `apply`, so that saves, retries and the route
+## bot all see the same state. Everything is kept in one dictionary of plain values, ready to save.
+
+const Conditions := preload("../content/conditions.gd")
+
+const EFFECTS := ["give", "take", "set", "bond", "coins", "status", "unlock", "protagonist"]
+const SHARED_BY_DEFAULT := ["clues", "gifts", "coins"]
+
+var data := {}
+
+var _content: RefCounted
+
+
+func _init(content: RefCounted) -> void:
+	_content = content
+	data = {
+		protagonist = content.game.get("protagonist", ""),
+		pov = "",  # whoever is played for this segment only
+		chapter = 0,
+		night = false,
+		flags = {}, visited = {}, status = {}, unlocked = {},
+		shared = {},  # kept when the protagonist changes
+		own = {},  # protagonist -> what only they have
+	}
+
+
+func copy() -> RefCounted:
+	var other: RefCounted = get_script().new(_content)
+	other.data = data.duplicate(true)
+	return other
+
+
+## Whoever the player is now.
+func player() -> String:
+	return data.pov if data.pov != "" else data.protagonist
+
+
+## One kind of belonging: clues, gifts, coins, bonds, skills or level.
+func belongings(kind: String) -> Dictionary:
+	var shared: Array = _content.game.get("progress", {}).get("shared", SHARED_BY_DEFAULT)
+	var holder: Dictionary = data.shared if kind in shared else data.own.get_or_add(player(), {})
+	return holder.get_or_add(kind, {})
+
+
+func has_item(name: String) -> bool:
+	return belongings("clues").has(name) or belongings("gifts").get(name, 0) > 0
+
+
+func apply(effects: Dictionary) -> void:
+	for name: String in _list(effects.get("give", [])):
+		if _content.get_named("gift", name).is_empty():
+			belongings("clues")[name] = true
+		else:
+			belongings("gifts")[name] = belongings("gifts").get(name, 0) + 1
+	for name: String in _list(effects.get("take", [])):
+		belongings("clues").erase(name)
+		if belongings("gifts").has(name):
+			belongings("gifts")[name] -= 1
+			if belongings("gifts")[name] <= 0:
+				belongings("gifts").erase(name)
+	for name: String in _list(effects.get("set", [])):
+		data.flags[name] = true
+	for name: String in effects.get("bond", {}):
+		belongings("bonds")[name] = belongings("bonds").get(name, 0) + effects.bond[name]
+	if effects.has("coins"):
+		belongings("coins").amount = maxi(belongings("coins").get("amount", 0) + effects.coins, 0)
+	for name: String in effects.get("status", {}):
+		data.status[name] = effects.status[name]
+	for name: String in _list(effects.get("unlock", [])):
+		data.unlocked[name] = true
+	if effects.has("protagonist"):
+		data.protagonist = effects.protagonist
+
+
+## Whether a condition holds. `graph` is the path of the running graph, for visited.x.
+func holds(condition: String, graph: String) -> bool:
+	return Conditions.holds(condition, look.bind(graph))
+
+
+## The value of a name in a condition, such as "flag.lied" or "bond.mira".
+func look(name: String, graph: String) -> Variant:
+	var of := name.get_slice(".", 1)
+	match name.get_slice(".", 0):
+		"flag": return data.flags.has(of)
+		"has": return has_item(of)
+		"bond": return belongings("bonds").get(of, 0)
+		"visited": return data.visited.has(graph + "/" + of)
+		"chapter": return data.chapter
+		"time": return data.night if of == "night" else not data.night
+	return null
+
+
+static func _list(value: Variant) -> Array:
+	return value if value is Array else [value]

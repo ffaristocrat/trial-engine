@@ -1,0 +1,18 @@
+type = "object"
+required = ["scene", "lines"]
+additionalProperties = false
+
+[properties]
+scene = { type = "string" }
+lines = { type = "array", items = { "$ref" = "#/definitions/line" } }
+
+[properties.branch]
+type = "object"
+
+[properties.branch.additionalProperties]
+type = "object"
+required = ["pick"]
+additionalProperties = false
+properties.pick = { "$ref" = "#/definitions/text" }
+properties.when = { "$ref" = "#/definitions/condition" }
+properties.lines = { type = "array", items = { "$ref" = "#/definitions/line" } }

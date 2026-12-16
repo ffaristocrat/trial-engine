@@ -1,0 +1,30 @@
+type = "object"
+required = ["room", "scene"]
+additionalProperties = false
+
+[properties]
+room = { type = "string" }
+name = { "$ref" = "#/definitions/text" }
+scene = { type = "string", x-file = true }
+view = { type = "string", enum = ["walk", "fixed"] }
+spots = { type = "object", additionalProperties = { "$ref" = "#/definitions/world_thing" } }
+
+[properties.exits]
+type = "object"
+
+[properties.exits.additionalProperties]
+type = "object"
+required = ["to"]
+additionalProperties = false
+properties.to = { type = "string", x-names = "room" }
+properties.at = { type = "string" }
+properties.when = { "$ref" = "#/definitions/condition" }
+
+[properties.variants]
+type = "object"
+
+[properties.variants.additionalProperties]
+type = "object"
+additionalProperties = false
+properties.show = { type = "array", items = { type = "string" } }
+properties.hide = { type = "array", items = { type = "string" } }

@@ -1,0 +1,7 @@
+scene = "verdict"
+lines = [
+	{ cass.default = "You can't prove what I was thinking." },
+	{ wren.default = "You jammed the clock at nine, so that a paid witness could say it chimed while you stood beside Jonas. But it had already stopped." },
+	{ cass.sad = "He said he'd tell them I cheated. Thirty years of winding one clock, and he thought he could judge me." },
+	{ mira.sad = "I took the money. I should have asked why.", when = "has.mira_statement" },
+]

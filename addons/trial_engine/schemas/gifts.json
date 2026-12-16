@@ -1,0 +1,504 @@
+{
+	"$schema": "http://json-schema.org/draft-04/schema#",
+	"additionalProperties": {
+		"additionalProperties": false,
+		"properties": {
+			"image": {
+				"type": "string"
+			},
+			"machine": {
+				"type": "boolean"
+			},
+			"name": {
+				"$ref": "#/definitions/text"
+			},
+			"price": {
+				"minimum": 0,
+				"type": "integer"
+			},
+			"tags": {
+				"items": {
+					"type": "string"
+				},
+				"type": "array"
+			},
+			"text": {
+				"$ref": "#/definitions/text"
+			}
+		},
+		"required": [
+			"name"
+		],
+		"type": "object"
+	},
+	"definitions": {
+		"answer": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"$ref": "#/definitions/conditional_answer"
+				}
+			]
+		},
+		"condition": {
+			"type": "string"
+		},
+		"conditional_answer": {
+			"additionalProperties": false,
+			"properties": {
+				"outcome": {
+					"type": "string"
+				},
+				"when": {
+					"$ref": "#/definitions/condition"
+				}
+			},
+			"required": [
+				"outcome"
+			],
+			"type": "object"
+		},
+		"effects": {
+			"additionalProperties": false,
+			"properties": {
+				"bond": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
+				},
+				"coins": {
+					"type": "integer"
+				},
+				"give": {
+					"$ref": "#/definitions/items"
+				},
+				"protagonist": {
+					"type": "string"
+				},
+				"set": {
+					"$ref": "#/definitions/names"
+				},
+				"status": {
+					"additionalProperties": {
+						"type": "string"
+					},
+					"type": "object"
+				},
+				"take": {
+					"$ref": "#/definitions/items"
+				},
+				"unlock": {
+					"$ref": "#/definitions/names"
+				}
+			},
+			"type": "object"
+		},
+		"items": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"items": {
+						"type": "string"
+					},
+					"type": "array"
+				}
+			]
+		},
+		"line": {
+			"additionalProperties": {
+				"$ref": "#/definitions/speech"
+			},
+			"properties": {
+				"bond": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
+				},
+				"camera": {
+					"type": "string"
+				},
+				"choice": {
+					"items": {
+						"type": "string"
+					},
+					"type": "array"
+				},
+				"coins": {
+					"type": "integer"
+				},
+				"give": {
+					"$ref": "#/definitions/items"
+				},
+				"music": {
+					"type": "string"
+				},
+				"outcome": {
+					"type": "string"
+				},
+				"protagonist": {
+					"type": "string"
+				},
+				"set": {
+					"$ref": "#/definitions/names"
+				},
+				"sound": {
+					"type": "string"
+				},
+				"status": {
+					"additionalProperties": {
+						"type": "string"
+					},
+					"type": "object"
+				},
+				"take": {
+					"$ref": "#/definitions/items"
+				},
+				"target": {
+					"type": "string"
+				},
+				"text": {
+					"$ref": "#/definitions/text"
+				},
+				"unlock": {
+					"$ref": "#/definitions/names"
+				},
+				"voice": {
+					"type": "string"
+				},
+				"wait": {
+					"minimum": 0,
+					"type": "number"
+				},
+				"when": {
+					"$ref": "#/definitions/condition"
+				}
+			},
+			"type": "object"
+		},
+		"motion": {
+			"additionalProperties": false,
+			"properties": {
+				"angle": {
+					"type": "number"
+				},
+				"bounce": {
+					"type": "number"
+				},
+				"by_word": {
+					"type": "boolean"
+				},
+				"drift": {
+					"type": "number"
+				},
+				"enter": {
+					"enum": [
+						"fade",
+						"dash",
+						"zoom",
+						"spring",
+						"spin",
+						"drop"
+					],
+					"type": "string"
+				},
+				"enter_time": {
+					"minimum": 0,
+					"type": "number"
+				},
+				"exit": {
+					"enum": [
+						"fade",
+						"dash",
+						"zoom",
+						"spring",
+						"spin",
+						"drop"
+					],
+					"type": "string"
+				},
+				"exit_time": {
+					"minimum": 0,
+					"type": "number"
+				},
+				"from": {
+					"enum": [
+						"left",
+						"right",
+						"top",
+						"bottom"
+					],
+					"type": "string"
+				},
+				"speed": {
+					"type": "number"
+				},
+				"travel": {
+					"enum": [
+						"across",
+						"drift",
+						"grow",
+						"none"
+					],
+					"type": "string"
+				},
+				"turns": {
+					"type": "number"
+				},
+				"use": {
+					"type": "string"
+				},
+				"word_delay": {
+					"minimum": 0,
+					"type": "number"
+				}
+			},
+			"type": "object"
+		},
+		"names": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"items": {
+						"type": "string"
+					},
+					"type": "array"
+				}
+			]
+		},
+		"route": {
+			"additionalProperties": false,
+			"properties": {
+				"bond": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
+				},
+				"coins": {
+					"type": "integer"
+				},
+				"give": {
+					"$ref": "#/definitions/items"
+				},
+				"protagonist": {
+					"type": "string"
+				},
+				"set": {
+					"$ref": "#/definitions/names"
+				},
+				"status": {
+					"additionalProperties": {
+						"type": "string"
+					},
+					"type": "object"
+				},
+				"take": {
+					"$ref": "#/definitions/items"
+				},
+				"to": {
+					"type": "string"
+				},
+				"unlock": {
+					"$ref": "#/definitions/names"
+				},
+				"when": {
+					"$ref": "#/definitions/condition"
+				}
+			},
+			"required": [
+				"to"
+			],
+			"type": "object"
+		},
+		"routes": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"$ref": "#/definitions/route"
+				},
+				{
+					"items": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"$ref": "#/definitions/route"
+							}
+						]
+					},
+					"type": "array"
+				}
+			]
+		},
+		"speech": {
+			"anyOf": [
+				{
+					"$ref": "#/definitions/text"
+				},
+				{
+					"additionalProperties": {
+						"$ref": "#/definitions/text"
+					},
+					"type": "object"
+				}
+			]
+		},
+		"style": {
+			"additionalProperties": false,
+			"properties": {
+				"color": {
+					"type": "string"
+				},
+				"font": {
+					"type": "string"
+				},
+				"outline": {
+					"type": "string"
+				},
+				"size": {
+					"minimum": 0,
+					"type": "number"
+				},
+				"strip": {
+					"type": "string"
+				},
+				"target_color": {
+					"type": "string"
+				},
+				"use": {
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"text": {
+			"type": "string"
+		},
+		"texts": {
+			"anyOf": [
+				{
+					"$ref": "#/definitions/text"
+				},
+				{
+					"items": {
+						"$ref": "#/definitions/text"
+					},
+					"type": "array"
+				}
+			]
+		},
+		"topic": {
+			"additionalProperties": false,
+			"properties": {
+				"bond": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
+				},
+				"coins": {
+					"type": "integer"
+				},
+				"give": {
+					"$ref": "#/definitions/items"
+				},
+				"protagonist": {
+					"type": "string"
+				},
+				"set": {
+					"$ref": "#/definitions/names"
+				},
+				"status": {
+					"additionalProperties": {
+						"type": "string"
+					},
+					"type": "object"
+				},
+				"take": {
+					"$ref": "#/definitions/items"
+				},
+				"text": {
+					"$ref": "#/definitions/text"
+				},
+				"to": {
+					"type": "string"
+				},
+				"unlock": {
+					"$ref": "#/definitions/names"
+				},
+				"when": {
+					"$ref": "#/definitions/condition"
+				}
+			},
+			"required": [
+				"to"
+			],
+			"type": "object"
+		},
+		"use_motion": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"$ref": "#/definitions/motion"
+				}
+			]
+		},
+		"use_style": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"$ref": "#/definitions/style"
+				}
+			]
+		},
+		"world_thing": {
+			"additionalProperties": false,
+			"properties": {
+				"at": {
+					"type": "string"
+				},
+				"collect": {
+					"type": "boolean"
+				},
+				"knock": {
+					"$ref": "#/definitions/effects"
+				},
+				"outcome": {
+					"type": "string"
+				},
+				"play": {
+					"type": "string"
+				},
+				"pose": {
+					"type": "string"
+				},
+				"scene": {
+					"type": "string"
+				},
+				"talk": {
+					"type": "string"
+				},
+				"when": {
+					"$ref": "#/definitions/condition"
+				}
+			},
+			"type": "object"
+		}
+	},
+	"type": "object"
+}

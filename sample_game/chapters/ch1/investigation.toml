@@ -1,0 +1,14 @@
+# chapters/ch1/investigation.toml
+world = "investigation"
+
+[room.library]
+variant = "crime_scene"                       # shows and hides parts of the 3D room
+cast.mira = { at = "window_seat", pose = "sad", talk = "mira_alibi" }
+spots.clock = { scene = "library_clock" }     # this scene gives stopped_clock
+
+[room.hall_2f]
+cast.jonas = { at = "stairs", pose = "think", talk = "jonas_log" }    # gives chime_log
+spots.key_hook = { scene = "key_hook" }       # gives library_key
+
+[room.greenhouse]
+spots.umbrella = { scene = "umbrella", when = "has.library_key" }     # gives wet_umbrella

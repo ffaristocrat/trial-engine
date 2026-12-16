@@ -1,0 +1,8 @@
+character = "odell"
+name = "Odell Finch"
+title = "Librarian"
+color = "#8d8d99"                               # stand-in art uses this
+seat = 12
+profile = [
+	{ text = "Wound the library clock every Sunday for thirty years." },
+]

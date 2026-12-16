@@ -1,0 +1,19 @@
+scene = "ch2_opening"
+lines = [
+	{ text = "Two stands are empty now. Jonas has the keys to both rooms." },
+	{ jonas.think = "Wren has stopped talking. Someone else has to ask the questions." },
+	{ choice = ["ask_mira", "leave_her"] },
+]
+
+[branch.ask_mira]
+pick = "Ask Mira what she heard"
+lines = [
+	{ mira.sad = "Nothing. I told you. I heard nothing at all." },
+	{ set = "asked_mira" },
+]
+
+[branch.leave_her]
+pick = "Leave her alone"
+lines = [
+	{ jonas.sad = "Some other day, then." },
+]

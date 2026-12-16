@@ -1,0 +1,5 @@
+scene = "bad_ending"
+lines = [
+	{ text = "The wrong name is read out. The clock in the library starts again on its own." },
+	{ wren.sad = "It's chiming. It's chiming nine." },
+]
