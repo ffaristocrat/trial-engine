@@ -16,6 +16,8 @@ Open the project in Godot and press F5, or run `godot --path .` from the reposit
 | **Walking:** examine, talk, open | E or left button | Bottom face button |
 | **Walking:** run | Hold Shift | Hold left bumper or trigger |
 
+"Show hit areas" in the aiming panel draws them over the text: red for the marked phrase, blue for other words.
+
 The first rows of the aiming panel change the look: lettering, sizes within a line, colours, a strip behind the text, and the courtroom colour. The lists are in `styles.gd`. The typefaces come from the Mac, so they only show a style; the chosen one needs an openly licensed match.
 
 How long a statement stays depends on a rough count of its syllables, scaled from the time set for an average line.

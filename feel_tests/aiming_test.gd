@@ -283,12 +283,14 @@ func _style() -> Dictionary:
 		color = speaker if colors[1] == Color.TRANSPARENT else colors[1],
 		marked_color = colors[2],
 		outline = colors[3],
+		show_areas = Tuning.value("aiming/show_areas") > 0.5,
+		margin = Tuning.value("aiming/hit_margin"),
 		strip = Styles.STRIPS[int(Tuning.value("aiming/strip"))][1],
 	}
 
 
 func _style_settings() -> Array:
-	return ["font", "sizes", "size_amount", "colors", "strip", "text_size"].map(
+	return ["font", "sizes", "size_amount", "colors", "strip", "text_size", "show_areas", "hit_margin"].map(
 			func(key: String) -> float: return Tuning.value("aiming/" + key))
 
 

@@ -16,10 +16,12 @@ var claimed := false
 var broken := false
 var marked_areas: Array[Rect2] = []  # in metres, on this node's own plane
 var text_areas: Array[Rect2] = []
+var show_areas := false
+var shown_margin := 0.0
 
 var _runs: Array[Label3D] = []
 var _strips: Array[StandardMaterial3D] = []
-var _strip_alpha := 0.0
+var _strip_alphas: Array[float] = []
 var _spin: Array[Vector3] = []
 var _jolt := 0.0
 
@@ -41,7 +43,9 @@ func build(source: String, em: float, style: Dictionary) -> void:
 	_strips.clear()
 	marked_areas.clear()
 	text_areas.clear()
-	_strip_alpha = style.strip.a
+	_strip_alphas.clear()
+	show_areas = style.show_areas
+	shown_margin = style.margin
 	var parts := unmark(source)
 	var text: String = parts.text
 	var font: Font = style.font
@@ -78,6 +82,7 @@ func build(source: String, em: float, style: Dictionary) -> void:
 		if style.strip.a > 0.0:
 			_add_strip(Vector2(width + 40.0, height * 0.92) * pixel, (y - height / 2.0) * pixel, style.strip)
 		y -= height
+		_add_letter_areas(rid, -width / 2.0, baseline, visible_end, parts.start, parts.end, pixel)
 		for piece in pieces:
 			var from := maxi(piece.from, span.x)
 			var to := mini(piece.to, visible_end)
@@ -88,9 +93,40 @@ func build(source: String, em: float, style: Dictionary) -> void:
 			for stretch in server.shaped_text_get_selection(rid, from, to):
 				var area := Rect2(stretch.x - width / 2.0, baseline - descent, stretch.y - stretch.x, ascent + descent)
 				area = Rect2(area.position * pixel, area.size * pixel)
-				(marked_areas if piece.marked else text_areas).append(area)
 				_add_run(text.substr(from, to - from), area, pixel, piece.size, piece.marked, style)
+	for area in marked_areas:
+		_add_outline(area, Color(1.0, 0.2, 0.2, 0.45))
+	for area in text_areas:
+		_add_outline(area, Color(0.3, 0.6, 1.0, 0.35))
 	_show_age()
+
+
+## One box per letter, as tall as that letter, so the edge steps up and down along a word.
+## Boxes join up sideways. A space is as tall as a small letter, so a phrase has no holes in it.
+func _add_letter_areas(rid: RID, left: float, baseline: float, end: int, marked_from: int, marked_to: int, pixel: float) -> void:
+	var server := TextServerManager.get_primary_interface()
+	var x := left
+	for glyph in server.shaped_text_get_glyphs(rid):
+		var width: float = glyph.advance * glyph.repeat
+		var at: int = glyph.start
+		if at < end and width > 0.0:
+			var span := _letter_height(glyph.font_rid, glyph.font_size, glyph.index)
+			var marked := at >= marked_from and at < marked_to
+			if span == Vector2.ZERO:
+				span.y = _letter_height(glyph.font_rid, glyph.font_size,
+						server.font_get_glyph_index(glyph.font_rid, glyph.font_size, "x".unicode_at(0), 0)).y
+			var area := Rect2(x, baseline + span.x, width, span.y - span.x)
+			(marked_areas if marked else text_areas).append(Rect2(area.position * pixel, area.size * pixel))
+		x += width
+
+
+## How far a letter reaches below and above the line it stands on, in font pixels. Zero if it has no shape.
+func _letter_height(font: RID, size: int, index: int) -> Vector2:
+	var shape := TextServerManager.get_primary_interface().font_get_glyph_contours(font, size, index)
+	var span := Vector2.ZERO
+	for point: Vector3 in shape.get("points", PackedVector3Array()):
+		span = Vector2(minf(span.x, -point.y), maxf(span.y, -point.y))
+	return span
 
 
 ## What a ray hits: "marked", "text" or "" for nothing, and where.
@@ -158,7 +194,15 @@ func _add_run(text: String, area: Rect2, pixel_size: float, size: int, marked: b
 	_runs.append(label)
 
 
-func _add_strip(size: Vector2, y: float, color: Color) -> void:
+## Shows a hit area, for checking by eye.
+func _add_outline(area: Rect2, color: Color) -> void:
+	if not show_areas:
+		return
+	var grown := area.grow(shown_margin)
+	_add_strip(grown.size, grown.get_center().y, color, grown.get_center().x, 12)
+
+
+func _add_strip(size: Vector2, y: float, color: Color, x := 0.0, priority := 9) -> void:
 	var quad := QuadMesh.new()
 	quad.size = size
 	var material := StandardMaterial3D.new()
@@ -166,14 +210,15 @@ func _add_strip(size: Vector2, y: float, color: Color) -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.no_depth_test = true
-	material.render_priority = 9
+	material.render_priority = priority
 	material.albedo_color = color
 	var strip := MeshInstance3D.new()
 	strip.mesh = quad
 	strip.material_override = material
-	strip.position.y = y
+	strip.position = Vector3(x, y, 0)
 	add_child(strip)
 	_strips.append(material)
+	_strip_alphas.append(color.a)
 
 
 func _show_age() -> void:
@@ -182,7 +227,7 @@ func _show_age() -> void:
 	for run in _runs:
 		run.modulate.a = seen
 		run.outline_modulate.a = seen
-	for strip in _strips:
-		strip.albedo_color.a = seen * _strip_alpha
+	for i in _strips.size():
+		_strips[i].albedo_color.a = seen * _strip_alphas[i]
 	if not broken:
 		scale = Vector3.ONE * (lerpf(1.25, 1.0, ease(clampf(age / FADE_IN, 0.0, 1.0), 0.4)) + _jolt * 0.08 * sin(_jolt * 30.0))

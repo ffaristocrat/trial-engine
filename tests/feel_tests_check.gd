@@ -47,8 +47,15 @@ func _check_aiming() -> void:
 	var times: Array = test.DEBATE.map(func(line: Array) -> float: return test.time_for(line[1]))
 	print("times: ", times.map(func(t: float) -> float: return snappedf(t, 0.1)))
 	check(times.min() >= Tuning.value("aiming/shortest_time") and times.max() > 8.0, "short and long lines differ")
+	# The hit area steps down along "The": T and h are tall, e is short.
+	var sample: Node3D = test.Statement.new()
+	sample.build("[a]The[/a] end", 0.22, test._style())
+	var boxes: Array = sample.marked_areas
+	check(boxes.size() == 3 and boxes[2].size.y < boxes[0].size.y * 0.85 and boxes[2].size.y < boxes[1].size.y * 0.85, "letters have their own heights")
+	check(is_equal_approx(boxes[0].end.x, boxes[1].position.x) and is_equal_approx(boxes[1].end.x, boxes[2].position.x), "letter boxes join up")
+	sample.free()
 	# Every look builds, and the phrase can still be hit.
-	for key: String in ["font", "sizes", "colors", "strip", "room"]:
+	for key: String in ["font", "sizes", "colors", "strip", "room", "show_areas"]:
 		for def: Array in Tuning.DEFS.aiming:
 			if def[0] != key:
 				continue

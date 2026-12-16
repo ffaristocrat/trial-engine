@@ -35,6 +35,7 @@ static var DEFS := {
 		["pad_smoothing", "Reticle: stick smoothing (s)", 0.04, 0.0, 0.3, 0.01],
 		["pad_slowdown", "Reticle: stick slowdown on target", 0.35, 0.0, 0.9, 0.05],
 		["hit_margin", "Extra room around the phrase (m)", 0.04, 0.0, 0.4, 0.01],
+		_choice("show_areas", "Show hit areas", ["No", "Yes"]),
 		["shot_time", "Shot travel time (s)", 0.14, 0.0, 0.8, 0.02],
 		["reload_time", "Time between shots (s)", 0.35, 0.0, 2.0, 0.05],
 		["focus_speed", "Time speed while slowed (x)", 0.35, 0.1, 1.0, 0.05],

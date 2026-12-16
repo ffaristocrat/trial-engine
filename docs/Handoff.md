@@ -67,7 +67,7 @@ Not done: a real gamepad has not been tried (the checks send simulated gamepad i
 
 **Feel tests**
 
-- Statements are one `Label3D` per stretch of text, placed from `shaped_text_get_selection()`. Hit areas come from the same numbers and matched what is drawn, including phrases that wrap onto a second line.
+- Statements are one `Label3D` per stretch of text, placed from `shaped_text_get_selection()`. The owner found hit areas of full line height too generous, so each letter has its own box, as tall as its outline from `font_get_glyph_contours()`. A space is as tall as an "x", so a phrase has no holes in it.
 - Gamepad triggers send several input events per pull. Poll `Input.is_action_just_pressed()` for them, or one pull fires more than once.
 - Aim points fixed on a door stop working when the player stands close. Use the part of the doorway nearest the line of sight.
 
