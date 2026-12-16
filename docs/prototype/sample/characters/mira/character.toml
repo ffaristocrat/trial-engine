@@ -1,0 +1,41 @@
+# game/characters/mira/character.toml
+character = "mira"
+name = "Mira Voss"
+title = "Archivist"
+seat = 4
+voice = "voice"
+profile = [
+	{ text = "Keeps the school's logbooks." },
+	{ text = "Sleeps badly. Walks the halls at night.", when = "bond.mira >= 2" },
+]
+
+[sprites]
+default = "art/default"                       # one image per pose; file name = pose name
+injured = { dir = "art/injured", fallback = "default" }
+
+[gifts]
+loves = ["ships_log"]
+likes = ["tag.book", "tag.tea"]
+dislikes = ["tag.noisy"]
+
+[bond]
+reward = { skill = "steady_hands", gift = "pressed_flower" }
+
+[[bond.event]]                                # events run in order
+id = "quiet_please"
+scene = "bond_1"
+
+[[bond.event]]
+id = "lost_page"
+scene = "bond_2"
+when = "chapter >= 2"                         # `when` adds any other gate
+
+[[bond.event]]
+id = "night_shift"
+scene = "bond_3"
+when = "time.night and has.greenhouse_key"
+
+[[bond.event]]
+id = "what_she_saw"
+scene = { wren = "bond_4_wren", jonas = "bond_4_jonas" }    # a different scene per protagonist
+when = "flag.mira_confided"                   # only if one trial route was taken

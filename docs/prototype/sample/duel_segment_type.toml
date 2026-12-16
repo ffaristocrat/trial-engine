@@ -1,0 +1,9 @@
+# addons/trial_engine/segments/duel/segment.toml
+segment_type = "duel"
+scene = "duel.tscn"
+outcomes = ["won"]
+
+[settings]
+time_limit = { gentle = 120, normal = 90, harsh = 60 }
+hint_after = { gentle = 30, normal = 60, harsh = 0 }        # seconds; 0 = no hints
+free_aim = false

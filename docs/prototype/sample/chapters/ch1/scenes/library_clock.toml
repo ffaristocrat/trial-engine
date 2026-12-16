@@ -1,0 +1,19 @@
+# game/chapters/ch1/scenes/library_clock.toml
+scene = "library_clock"
+lines = [
+	{ wren.think = "The hands stopped at nine exactly." },
+	{ camera = "push_in", target = "clock" },
+	{ choice = ["open_case", "leave_it"] },
+	{ mira.sad = "It was running at dinner. I'd swear to it.", voice = "ch1_mira_012" },
+	{ give = "stopped_clock" },
+]
+
+[branch.open_case]
+pick = "Open the case"
+lines = [
+	{ wren.surprised = "Something is wedged in the gears." },
+	{ set = "looked_inside" },
+]
+
+[branch.leave_it]
+pick = "Leave it alone"

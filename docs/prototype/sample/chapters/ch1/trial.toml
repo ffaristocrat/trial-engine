@@ -1,0 +1,94 @@
+# game/chapters/ch1/trial.toml
+trial = "ch1"
+room = "courtroom"                            # rooms/courtroom.toml, which names the Godot scene
+start = "opening"
+
+[segment.opening]
+scene = "opening"
+next = "time_of_death"
+
+[segment.time_of_death]
+debate = "time_of_death"
+on.solved = "questions"
+on.sabotage = { to = "questions", set = "knew_it_was_jammed" }
+on.shield_mira = "cover_story"                # the lie opens a route of its own
+
+[segment.cover_story]
+scene = "cover_story"
+next = "cover_duel"
+
+[segment.cover_duel]
+duel = "cass_presses"
+on.won = "mira_confides"
+on.failed = "lie_exposed"                     # losing is a route, not a game over
+
+[segment.mira_confides]
+do = { give = "mira_statement", set = "mira_confided" }
+scene = "mira_confides"
+next = "questions"
+
+[segment.lie_exposed]
+scene = "lie_exposed"
+next = "questions"
+
+[segment.questions]                           # ask in any order, then move on
+hub = [
+	{ to = "who_had_key" },
+	{ to = "whose_umbrella", when = "has.wet_umbrella" },
+	{ to = "what_jammed_it", when = "not flag.knew_it_was_jammed" },
+]
+next = "name_culprit"
+
+[segment.who_had_key]
+present = "How did they get in?"              # answered with a clue
+answers.library_key = "solved"
+next = "questions"
+
+[segment.whose_umbrella]
+person = "Whose umbrella is it?"              # answered with a character
+answers.cass = "solved"
+next = "questions"
+
+[segment.what_jammed_it]
+word = "What jammed the clock?"               # answered by spelling a word
+answers.HAIRPIN = "solved"
+next = "questions"
+
+[segment.name_culprit]
+person = "Who stopped the clock?"
+answers.cass = "named_cass"
+answers.mira = { outcome = "named_mira", when = "not visited.wrong_person" }
+on.named_cass = "reconstruction"
+on.named_mira = "wrong_person"
+
+[segment.wrong_person]                        # a wrong answer that gets its own segment
+pov = "jonas"                                 # played as another character, then back
+debate = "jonas_objects"
+next = "name_culprit"
+
+[segment.reconstruction]
+reconstruct = "the_night"
+next = "ballot"
+
+[segment.ballot]
+vote = "Who killed Odell?"
+answers.cass = "right"
+otherwise = "wrong"
+on.right = "verdict"
+on.wrong = "ends_wrong"
+
+[segment.verdict]
+scene = "verdict"
+next = [
+	{ to = "ends_spared", when = "has.mira_statement" },
+	{ to = "ends_closed" },
+]
+
+[segment.ends_closed]
+end = "case_closed"
+
+[segment.ends_spared]
+end = "accomplice_spared"
+
+[segment.ends_wrong]
+end = "wrong_verdict"

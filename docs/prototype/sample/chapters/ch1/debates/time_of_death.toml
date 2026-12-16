@@ -1,0 +1,30 @@
+# game/chapters/ch1/debates/time_of_death.toml
+debate = "time_of_death"
+time_limit = 240
+lanes = 2                                     # 2 or more: people talk over each other
+ammo = ["stopped_clock", "chime_log", "library_key"]
+
+[lies]
+chime_log = "The log shows a chime at nine"   # what this clue says when you lie with it
+
+[[statement]]
+mira.calm = "[a]I heard the clock chime nine[/a], so he was still alive."
+weak.a = { stopped_clock = "solved", chime_log = "solved" }
+
+[[statement]]
+cass.smug = "She's making it up. [a]Nobody else heard a chime[/a]."
+weak.a = { lie.chime_log = "shield_mira" }
+
+[[statement]]
+jonas.think = "The hands were [a]jammed with something[/a]."
+absorb.a = "jammed_hands"                     # becomes one-use ammo for this debate
+
+[[statement]]
+cass.angry = "So [a]someone stopped it on purpose[/a]?"
+support.a = { jammed_hands = "sabotage" }
+lane = 2
+loud = true                                   # must be silenced before lane 1 can be hit
+
+[[statement]]
+noise = "This is pointless!"
+hits = 2

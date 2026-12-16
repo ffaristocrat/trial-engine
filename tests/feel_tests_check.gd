@@ -1,0 +1,215 @@
+extends SceneTree
+## Plays both feel tests without a display, through real input events.
+## Run: godot --headless --path . --fixed-fps 60 -s tests/feel_tests_check.gd
+
+const SCRATCH := "user://feel_tests_check.cfg"
+
+var failures := 0
+var Tuning: GDScript
+
+
+func _initialize() -> void:
+	Tuning = load("res://feel_tests/tuning.gd")
+	_run.call_deferred()
+
+
+func _run() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
+	Tuning.load_values(SCRATCH)
+	for section: String in Tuning.DEFS:
+		for def: Array in Tuning.DEFS[section]:
+			check(def[2] >= def[3] and def[2] <= def[4], "%s default is inside its range" % def[0])
+	await _check_aiming()
+	await _check_walking()
+	await _check_panel()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SCRATCH))
+	print("%d failed" % failures if failures else "all passed")
+	quit(1 if failures else 0)
+
+
+func _check_aiming() -> void:
+	var test: Node = await _open("aiming_test")
+	# Every statement in turn: its phrase is on screen half way through, and a shot there hits.
+	for i in test.DEBATE.size():
+		check(await _until(func() -> bool: return test.current == i and test.statement != null \
+				and test.statement.age > test.statement.lifetime / 2.0), "statement %d appears" % i)
+		_aim(test, test.statement.marked_areas[0])
+		await process_frame
+		check(test.get_viewport().get_visible_rect().has_point(test.reticle.at), "statement %d phrase is on screen" % i)
+		check(test.aimed_at().kind == "marked", "statement %d phrase is under the reticle" % i)
+		var before: int = test.hits
+		await _pad_button(JOY_BUTTON_RIGHT_SHOULDER)
+		check(await _until(func() -> bool: return test.hits == before + 1, 60), "statement %d is hit" % i)
+	# Plain words are blocked, and empty air is neither.
+	await _until(func() -> bool: return test.current == 0 and test.statement != null and test.statement.age > 1.0)
+	_aim(test, test.statement.text_areas[0])
+	var before: int = test.hits
+	check(test.aimed_at().kind == "text", "plain words are not a target")
+	test.fire()
+	await _frames(40)
+	check(test.hits == before and not test.statement.broken, "plain words block a shot")
+	test.reticle.at = Vector2(5, 5)
+	check(test.aimed_at().kind == "", "empty air is not a target")
+	# Stick aiming.
+	test.reticle.at = Vector2(400, 300)
+	_stick(JOY_AXIS_RIGHT_X, 1.0)
+	await _frames(20)
+	_stick(JOY_AXIS_RIGHT_X, 0.0)
+	check(test.reticle.at.x > 500.0 and absf(test.reticle.at.y - 300.0) < 1.0, "the stick moves the reticle")
+	# Trigger: one pull is one shot.
+	await _frames(40)
+	var shots: int = test.shots
+	for amount: float in [0.3, 0.6, 0.8, 1.0, 1.0]:
+		_stick(JOY_AXIS_TRIGGER_RIGHT, amount)
+		await process_frame
+	await _frames(40)
+	_stick(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	check(test.shots == shots + 1, "one trigger pull fires once")
+	await _close(test)
+
+
+func _check_walking() -> void:
+	var test: Node = await _open("walking_test")
+	# The shut door blocks the way.
+	_put(test, Vector3(2.8, 0, 0), Vector3(4, 1.2, 0))
+	await _walk(60)
+	check(test.player.position.x < 3.9, "the shut door blocks the player")
+	check(test.focused.has("door"), "the door is in focus")
+	await _key(KEY_E)
+	await _frames(40)
+	check(test.door_open, "the door opens")
+	await _walk(60)
+	check(test.player.position.x > 4.8, "the player walks through the open door")
+	var speed: float = Vector2(test.player.velocity.x, test.player.velocity.z).length()
+	await _frames(40)
+	check(Vector2(test.player.velocity.x, test.player.velocity.z).length() < 0.01, "the player stops (was %.1f m/s)" % speed)
+	# Examine the clock: read both lines, then get control back.
+	_put(test, Vector3(10.2, 0, -0.5), Vector3(10.6, 1.09, -1.5))
+	await _frames(5)
+	check(test.focused.get("title") == "clock", "the clock is in focus")
+	await _key(KEY_E)
+	await _frames(40)
+	check(test.talking.get("title") == "clock", "the clock is examined")
+	var still: Vector3 = test.player.position
+	await _walk(10)
+	check(test.player.position.distance_to(still) < 0.01, "the player stays put while examining")
+	for i in 4:
+		if not test.talking.is_empty():
+			await _pad_button(JOY_BUTTON_A)
+	check(test.talking.is_empty(), "examining ends after the last line")
+	await _frames(40)
+	# Everyone can be talked to and has turned to face the camera.
+	for thing: Dictionary in test.things:
+		if not thing.has("person"):
+			continue
+		var at: Vector3 = thing.node.position
+		var from := at + Vector3(0, 0, 1.5 if at.z < 0.0 else -1.5)
+		_put(test, from, at + Vector3.UP * 1.4)
+		await _frames(60)
+		check(test.focused.get("title") == thing.title, "%s is in focus" % thing.title)
+		var facing: Vector3 = thing.node.global_basis.z
+		check(facing.dot((from - at).normalized()) > 0.98, "%s faces the camera" % thing.title)
+	# Stick look.
+	var yaw: float = test.yaw
+	_stick(JOY_AXIS_RIGHT_X, 1.0)
+	await _frames(30)
+	_stick(JOY_AXIS_RIGHT_X, 0.0)
+	check(test.yaw < yaw - 1.0, "the stick turns the view")
+	await _close(test)
+
+
+func _check_panel() -> void:
+	var test: Node = await _open("aiming_test")
+	var before: float = Tuning.value("aiming/text_speed")
+	await _key(KEY_TAB)
+	check(test.shell.is_open(), "the panel opens")
+	await _key(KEY_RIGHT)
+	check(is_equal_approx(Tuning.value("aiming/text_speed"), before + 0.05), "an arrow key changes the number")
+	await _close(test)
+	Tuning.load_values(SCRATCH)
+	check(is_equal_approx(Tuning.value("aiming/text_speed"), before + 0.05), "the number is saved")
+
+
+func check(passed: bool, what: String) -> void:
+	if not passed:
+		failures += 1
+		print("FAILED: ", what)
+
+
+func _open(scene: String) -> Node:
+	var test: Node = load("res://feel_tests/%s.tscn" % scene).instantiate()
+	root.add_child(test)
+	await _frames(2)
+	return test
+
+
+func _close(test: Node) -> void:
+	test.queue_free()
+	await _frames(2)
+
+
+func _aim(test: Node, area: Rect2) -> void:
+	# Turning towards the reticle moves the camera, so settle in a few steps.
+	for i in 8:
+		var centre := area.get_center()
+		test.reticle.at = test.camera.unproject_position(test.statement.to_global(Vector3(centre.x, centre.y, 0)))
+		test._place_camera()
+
+
+func _put(test: Node, at: Vector3, looking_at: Vector3) -> void:
+	test.player.position = at
+	test.player.velocity = Vector3.ZERO
+	test._was_at = at
+	test._now_at = at
+	var way: Vector3 = looking_at - (at + Vector3.UP * Tuning.value("walking/eye_height"))
+	test.yaw = atan2(-way.x, -way.z)
+	test.pitch = atan2(way.y, Vector2(way.x, way.z).length())
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await process_frame
+
+
+func _until(done: Callable, limit := 1500) -> bool:
+	for i in limit:
+		if done.call():
+			return true
+		await process_frame
+	return false
+
+
+func _key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		_press_key(code, pressed)
+		await _frames(2)
+
+
+func _walk(frames: int) -> void:
+	_press_key(KEY_W, true)
+	await _frames(frames)
+	_press_key(KEY_W, false)
+
+
+func _press_key(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+func _pad_button(button: JoyButton) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(2)
+
+
+func _stick(axis: JoyAxis, amount: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = amount
+	Input.parse_input_event(event)

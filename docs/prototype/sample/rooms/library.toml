@@ -1,0 +1,16 @@
+# game/rooms/library.toml
+room = "library"
+name = "Library"
+scene = "library.tscn"                        # built in Godot; its markers have names
+view = "walk"                                 # or "fixed", to look around from one spot
+
+[exits]
+door = { to = "hall_2f", at = "library_door" }
+
+[spots]
+loose_book = { knock = { coins = 1 } }        # hit it for a coin
+token_3 = { collect = true }                  # hidden collectible
+old_safe = { play = "safe_puzzle" }           # starts another segment, then comes back here
+
+[variants]
+crime_scene = { show = ["tape", "chalk_line"], hide = ["rug"] }

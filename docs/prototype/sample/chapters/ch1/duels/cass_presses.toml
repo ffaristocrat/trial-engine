@@ -1,0 +1,12 @@
+# game/chapters/ch1/duels/cass_presses.toml
+duel = "cass_presses"
+opponent = "cass"
+ammo = ["stopped_clock", "library_key"]
+rounds = [                                    # phrases to cut down, round by round
+	["Stop covering for her.", "You weren't even there.", "Why would you lie?"],
+	["Face it.", "She was alone in the library."],
+]
+
+[final]
+text = "[a]Nobody else could have got in[/a]!"
+answers.library_key = "won"
