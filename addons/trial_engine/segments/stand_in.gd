@@ -39,7 +39,7 @@ func begin(config: Dictionary, ctx: SegmentContext) -> void:
 		for way: Dictionary in rules.ways(config, content, ctx.graph):
 			var text: String = way.outcome
 			if way.label != "":
-				text = "%s  →  %s" % [way.label, way.outcome]
+				text = "%s: %s" % [way.label, way.outcome]
 			var button := Look.button(text, _finish.bind(way.outcome, finds.always, ctx))
 			button.disabled = (way.has("when") and not ctx.holds(way.when)) or (way.has("clue") and not ctx.has_item(way.clue))
 			list.add_child(button)

@@ -20,6 +20,7 @@ var bot: RouteBot
 
 var _flags_read := {}  # flag -> [file, key]
 var _flags_set := {}
+var _fonts: Array = []
 
 
 func _init(of: Content) -> void:
@@ -94,8 +95,23 @@ func _visit(path: String, at: String, value: Variant, rule: Dictionary) -> void:
 	if rule.has("x-file") and content.asset(value, path) == "":
 		_report(path, at, "the file '%s' is missing; a stand-in is used" % value, true)
 	if rule.has("x-text"):
+		_check_letters(path, at, value)
 		for error: String in Markup.parse(value, content.styles().get("style", {})).errors:
 			_report(path, at, error)
+
+
+## Desktop systems fill in letters that a font lacks, but browsers show an empty box.
+func _check_letters(path: String, at: String, text: String) -> void:
+	if _fonts.is_empty():
+		_fonts = [ThemeDB.fallback_font]
+		for name: String in content.styles().get("font", {}):
+			var file := content.asset(content.styles().font[name])
+			if file != "":
+				_fonts.append(load(file))
+	for letter in text:
+		if letter.unicode_at(0) > 126 and not _fonts.any(func(font: Font) -> bool: return font.has_char(letter.unicode_at(0))):
+			_report(path, at, "no font here has the character '%s'; on the web it shows as an empty box" % letter, true)
+			return
 
 
 func _check_name(path: String, at: String, name: String, kind: String, also := []) -> void:

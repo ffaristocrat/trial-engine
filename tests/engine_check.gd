@@ -148,6 +148,11 @@ func _check_sample() -> void:
 
 
 func _check_mistakes() -> void:
+	var odd := FileAccess.get_file_as_string(GAME + CLOCK)
+	for pair: Array in [["nine → exactly", 1], ["nine é — “exactly”", 0]]:
+		var letters := Checks.new(_open({ GAME + CLOCK: odd.replace("nine exactly", pair[0]) }))
+		letters.run()
+		check(letters.problems.filter(func(problem: Dictionary) -> bool: return problem.message.contains("no font")).size() == pair[1], "letters browsers cannot show: " + pair[0])
 	for mistake: Array in MISTAKES:
 		var path: String = GAME + mistake[1]
 		var text := FileAccess.get_file_as_string(path)

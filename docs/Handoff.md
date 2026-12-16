@@ -55,9 +55,18 @@ It tests the reader, the checks (with 26 planted mistakes), the graph runner, sa
 
 Tested by hand in throwaway copies, so not covered by that command: the plugin inside the real editor (checks on save, play from here, file colouring), the export step (a packed game ran without its TOML files), and `tools/new_game.sh`.
 
+**The web version passed on 16 December 2026.** In a browser, the sample case started, played to the end with mouse and keyboard, kept its save through a page reload, and played a video. To try it, with Godot 4.8's export templates installed (they are on the owner's Mac):
+
+```bash
+mkdir -p build/web && touch build/.gdignore && godot --headless --path . --export-debug Web build/web/index.html
+```
+
+```bash
+python3 -m http.server 8060 --bind 127.0.0.1 --directory build/web
+```
+
 **Not done or not tested**
 
-- A real web export. Godot 4.8's export templates are not installed.
 - The VS Code schemas, and `.taplo.toml`, have not been tried in VS Code.
 - Lines can name a `camera`, but nothing moves until there are rooms.
 - Duels and debates check their files, but `team_debate`, `rhythm`, `drive`, `blocks` and `reconstruct` have no file format yet. Each is designed with its minigame.
@@ -112,6 +121,7 @@ python3 tests/check_names_test.py
 
 **Writing engine code**
 
+- A browser has no system fonts, so a character missing from the game's own fonts shows as an empty box there while looking fine on a Mac. The checks list these.
 - A trial file has a `room` setting and a room file has a `scene` setting, so the order in which `content.gd` recognises files matters.
 - Godot can only unpack gzip, deflate and Brotli when it does not know the size beforehand. Zstandard fails.
 - In a script run with `-s`, an error does not stop the script. Read the whole output, not just the last line.
@@ -123,6 +133,6 @@ python3 tests/check_names_test.py
 
 ## Still open
 
-- Nothing has been tested in a web browser.
+- The web version has been tried only in the Claude app's built-in browser, not in Safari, Firefox or on a phone.
 - The sample game's art and sound need a licence of their own. CC0 was suggested but not decided.
 - The legal position needs a proper check before a public release. The owner has the notes.
