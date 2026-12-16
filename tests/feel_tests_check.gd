@@ -44,28 +44,59 @@ func _check_aiming() -> void:
 	var syllables: Callable = test.Styles.syllables
 	for pair: Array in [["Liar", 2], ["The lamp was still warm", 5], ["stopped", 1], ["wanted", 2], ["table", 2], ["evening", 3]]:
 		check(absi(syllables.call(pair[0]) - pair[1]) <= (1 if pair[0] in ["Liar", "evening"] else 0), "syllables in '%s'" % pair[0])
-	var times: Array = test.DEBATE.map(func(line: Array) -> float: return test.time_for(line[1]))
+	var times: Array = test.DEBATE.map(func(line: Array) -> float: return test.time_for(line))
 	print("times: ", times.map(func(t: float) -> float: return snappedf(t, 0.1)))
 	check(times.min() >= Tuning.value("aiming/shortest_time") and times.max() > 8.0, "short and long lines differ")
 	# The hit area steps down along "The": T and h are tall, e is short.
 	var sample: Node3D = test.Statement.new()
-	sample.build("[a]The[/a] end", 0.22, test._style())
+	sample.build("[a]The[/a] end", 0.22, test._look())
 	var boxes: Array = sample.marked_areas
 	check(boxes.size() == 3 and boxes[2].size.y < boxes[0].size.y * 0.85 and boxes[2].size.y < boxes[1].size.y * 0.85, "letters have their own heights")
 	check(is_equal_approx(boxes[0].end.x, boxes[1].position.x) and is_equal_approx(boxes[1].end.x, boxes[2].position.x), "letter boxes join up")
+	sample.build("[a]one [whisper]two[/whisper] [color=red]three[/color][/a]", 0.22, test._look())
+	var colors := {}
+	for word: Dictionary in sample._words:
+		colors[word.label.text.strip_edges()] = Color(word.label.modulate, 1.0)
+	check(colors.two.is_equal_approx(colors.one) and colors.three == Color.RED, "only [color] changes a target's colour")
 	sample.free()
+	# Marks: nested styles, targets, plain brackets and mistakes.
+	var marks: Dictionary = test.Markup.parse("[a]So [big]very[/big][/a] [[sic]", test.Styles.TEXT_STYLES)
+	check(marks.text == "So very [sic]" and marks.errors.is_empty(), "marks are removed from the text")
+	check(marks.spans[0].get("target") == "a" and marks.spans[0].to == 7 and marks.spans[1].from == 3, "marks know where they are")
+	for wrong: String in ["[big]open", "shut[/big]", "[a][big]x[/a][/big]", "[size]x[/size]"]:
+		check(not test.Markup.parse(wrong, test.Styles.TEXT_STYLES).errors.is_empty(), "'%s' is reported" % wrong)
+	# Overrides: the line beats the speaker, which beats the default.
+	var line: Array = [8, "x", Vector2.ZERO, Vector3.ZERO, {}]
+	check(test._changes(line).font == "Typewriter" and test.motion_for(line).enter == "fade", "a speaker's style applies")
+	line[4] = { font = "Serif", motion = { style = "spring", exit = "dash", angle = 20 } }
+	var mixed: Dictionary = test.motion_for(line)
+	check(test._changes(line).font == "Serif", "a line beats its speaker")
+	check(mixed.enter == "spring" and mixed.exit == "dash" and mixed.angle == 20 and mixed.travel == "drift", "a line changes part of a motion")
+	# Every motion starts out of sight or see-through, and settles at its normal size.
+	for style: String in test.Motion.STYLES:
+		var motion: Dictionary = test.motion_for([0, "x", Vector2.ZERO, Vector3.ZERO, { motion = style }])
+		var first: Dictionary = test.Motion.whole(motion, 0.0, 5.0)
+		var last: Dictionary = test.Motion.whole(motion, 5.0, 5.0)
+		var middle: Dictionary = test.Motion.whole(motion, 2.5, 5.0)
+		for pose: Dictionary in [first, last]:
+			check(pose.seen < 0.01 or pose.scale < 0.02 or pose.offset.length() > 4.0, "%s begins and ends out of sight" % style)
+		check(middle.seen == 1.0 and middle.offset.length() < 0.01 and absf(middle.turn) < 0.01 and middle.scale > 0.8, "%s settles" % style)
 	# Every look builds, and the phrase can still be hit.
-	for key: String in ["font", "sizes", "colors", "strip", "room", "show_areas"]:
+	for key: String in ["font", "sizes", "colors", "strip", "room", "show_areas", "motion", "by_word"]:
 		for def: Array in Tuning.DEFS.aiming:
 			if def[0] != key:
 				continue
+			Tuning.change("aiming/own_styles", 0.0 if key in ["motion", "by_word"] else 1.0)
 			for choice in def[6].size():
 				await _until(func() -> bool: return test.statement != null and test.statement.age > 0.5 and not test.statement.broken)
 				Tuning.change("aiming/" + key, choice)
+				# A new motion starts the line again, so wait for the middle of it.
 				await process_frame
+				await _until(func() -> bool: return test.statement != null and test.statement.age > test.statement.lifetime / 2.0)
 				_aim(test, test.statement.marked_areas[0])
 				check(test.aimed_at().kind == "marked", "%s '%s' can be hit" % [key, def[6][choice]])
 			Tuning.change("aiming/" + key, 0.0)
+	Tuning.change("aiming/own_styles", 1.0)
 	# Plain words are blocked, and empty air is neither.
 	await _until(func() -> bool: return test.current == 0 and test.statement != null and test.statement.age > 1.0)
 	_aim(test, test.statement.text_areas[0])
@@ -149,7 +180,7 @@ func _check_panel() -> void:
 	var before: float = Tuning.value("aiming/text_speed")
 	await _key(KEY_TAB)
 	check(test.shell.is_open(), "the panel opens")
-	while test.shell._rows[test.shell._selected].label.text != "Text drift speed (m/s)":
+	while test.shell._rows[test.shell._selected].label.text != "Motion: slide speed (m/s)":
 		await _key(KEY_DOWN)
 	await _key(KEY_RIGHT)
 	check(is_equal_approx(Tuning.value("aiming/text_speed"), before + 0.05), "an arrow key changes the number")

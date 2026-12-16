@@ -7,27 +7,40 @@ const Placeholder := preload("placeholder.gd")
 const Shell := preload("shell.gd")
 const Statement := preload("statement.gd")
 const Styles := preload("styles.gd")
+const Markup := preload("markup.gd")
+const Motion := preload("motion.gd")
 const Reticle := preload("reticle.gd")
 
+const LOOK_SETTINGS := ["font", "sizes", "size_amount", "colors", "strip", "text_size", "show_areas", "hit_margin"]
+const MOTION_SETTINGS := ["own_styles", "motion", "by_word", "word_delay", "enter_time", "exit_time", "slide_angle", "drift", "bounce", "turns"]
 const SEATS := 12
 const RING := 6.0
 const FACE := 1.35  # height the camera looks at
 const TEXT_IN_FRONT := 1.1  # metres from the speaker towards the camera
 
-## seat, text, drift direction, turn (deg: x, y, z), shot (metres to the side, height, roll in deg)
+## seat, text, turn away from the camera (deg: x, y), shot (metres to the side, height, roll in deg), overrides
 const DEBATE := [
-	[0, "I was in the archive all evening. [a]Nobody came in[/a].", Vector3(1, 0, 0), Vector3(0, 8, 2), Vector3(0.5, 0.1, 0)],
-	[4, "That can't be right. [a]The lamp was still warm[/a] when I got there!", Vector3(-1, 0.15, 0), Vector3(0, -10, -3), Vector3(-0.6, -0.2, 3)],
-	[7, "[a]There's only one key[/a], and it never leaves the office.", Vector3(0, 0.4, 0), Vector3(-6, 0, 0), Vector3(0.2, 0.4, 0)],
-	[8, "Then how did the window get open?\n[a]It was locked from the inside[/a].", Vector3(1, -0.1, 0.3), Vector3(0, 14, 0), Vector3(0.7, 0, -4)],
-	[2, "You're all guessing. [a]I heard footsteps at ten[/a].", Vector3(-1, 0, 0), Vector3(0, 0, 4), Vector3(0, -0.3, 0)],
-	[6, "Ten? The bell rang at ten. [a]You couldn't have heard anything[/a] over that.", Vector3(0.7, 0.3, 0), Vector3(4, -8, -2), Vector3(-0.5, 0.2, 5)],
-	[11, "The floor was dry, so [a]no one came in from the garden[/a].", Vector3(0, 0, 0.9), Vector3(0, 0, 0), Vector3(0.3, 0, 0)],
-	[9, "[a]Liar[/a]!", Vector3(1, 0, 0), Vector3(0, -6, 5), Vector3(0.4, 0, 4)],
-	[1, "When I left the library at half past nine the hall was empty, the lights were off, and [a]the garden door was already bolted[/a].", Vector3(-1, 0, 0), Vector3(0, 6, 0), Vector3(0.2, 0.1, 0)],
-	[3, "[a]Prove it[/a].", Vector3(-1, 0.1, 0), Vector3(0, 0, -4), Vector3(-0.3, -0.1, -3)],
-	[10, "[a]It rained after midnight[/a]. That proves nothing.", Vector3(-0.8, -0.3, 0), Vector3(0, 12, 3), Vector3(-0.4, 0.1, -3)],
+	[0, "I was in the archive all evening. [a]Nobody came in[/a].", Vector2(0, 8), Vector3(0.5, 0.1, 0), {}],
+	[4, "That can't be right. [a]The lamp was [big]still warm[/big][/a] when I got there!", Vector2(0, -10), Vector3(-0.6, -0.2, 3), {}],
+	[7, "[a]There's only one key[/a], and it never leaves the office.", Vector2(-6, 0), Vector3(0.2, 0.4, 0), { motion = "spring" }],
+	[8, "Then how did the window get open?\n[a]It was locked from the inside[/a].", Vector2(0, 14), Vector3(0.7, 0, -4), {}],
+	[2, "You're all guessing. [a]I heard [whisper]footsteps[/whisper] at ten[/a].", Vector2.ZERO, Vector3(0, -0.3, 0),
+		{ motion = { style = "zoom", by_word = true } }],
+	[6, "[shout]Ten?[/shout] The bell rang at ten. [a]You couldn't have heard anything[/a] over that.", Vector2(4, -8), Vector3(-0.5, 0.2, 5),
+		{ motion = "dash" }],
+	[11, "The floor was dry, so [a]no one came in from the garden[/a].", Vector2.ZERO, Vector3(0.3, 0, 0), { motion = "rush" }],
+	[9, "[a]Liar[/a]!", Vector2(0, -6), Vector3(0.4, 0, 4), { motion = { style = "spin", exit = "dash" }, size = 2.0, font = "Poster" }],
+	[1, "When I left the library at half past nine the hall was empty, the lights were off, and [a]the garden door was already bolted[/a].",
+		Vector2(0, 6), Vector3(0.2, 0.1, 0), {}],
+	[3, "[a]Prove it[/a].", Vector2.ZERO, Vector3(-0.3, -0.1, -3), { motion = { style = "drop", from = "top" }, size = 1.5 }],
+	[10, "[a]It [color=#7fd8ff]rained[/color] after midnight[/a]. That proves nothing.", Vector2(0, 12), Vector3(-0.4, 0.1, -3),
+		{ motion = { from = "left", angle = -12 } }],
 ]
+
+## What one speaker always does differently, by seat.
+const SPEAKERS := {
+	8: { font = "Typewriter" },
+}
 
 var camera := Camera3D.new()
 var reticle := Reticle.new()
@@ -54,7 +67,8 @@ var _bullet_result := {}
 var _walls: Array[MeshInstance3D] = []
 var _floor: MeshInstance3D
 var _room := -1
-var _style_key := []
+var _look_key := []
+var _motion_key := []
 var _figures: Array[Sprite3D] = []
 var _score := Label.new()
 var _popup := Label.new()
@@ -232,7 +246,7 @@ func _next_statement() -> void:
 	current = (current + 1) % DEBATE.size()
 	var line: Array = DEBATE[current]
 	var variety := Tuning.value("aiming/shot_variety")
-	var shot: Vector3 = line[4] * variety
+	var shot: Vector3 = line[3] * variety
 	var angle: float = line[0] * TAU / SEATS
 	# Swing the short way round.
 	_to = Vector4(_from.x + wrapf(angle - _from.x, -PI, PI), shot.x, shot.y, deg_to_rad(shot.z))
@@ -248,36 +262,80 @@ func _speak() -> void:
 	var line: Array = DEBATE[current]
 	statement = Statement.new()
 	add_child(statement)
-	_style_key = _style_settings()
-	statement.build(line[1], Tuning.value("aiming/text_size"), _style())
-	statement.lifetime = time_for(line[1])
+	_look_key = _settings(LOOK_SETTINGS)
+	_motion_key = _settings(MOTION_SETTINGS)
+	statement.lifetime = time_for(line)
+	_set_motion()
 	# Place it against where the camera will end up, so it is framed the same however fast the move is.
 	var view := _view(_to, 0.0)
-	var turn: Vector3 = line[3] * Tuning.value("aiming/text_tilt")
-	# A long line covers the same path as an average one, only slower, so it is not off screen for longer.
-	var pace := minf(1.0, Tuning.value("aiming/statement_time") / statement.lifetime)
-	var drift: Vector3 = line[2] * Tuning.value("aiming/text_speed") * pace
-	# Text coming straight at the camera must not pass through it.
-	var room_ahead := maxf(Tuning.value("aiming/camera_distance") - TEXT_IN_FRONT - 1.2, 0.0)
-	drift.z = clampf(drift.z, -room_ahead * 2.0 / statement.lifetime, room_ahead * 2.0 / statement.lifetime)
-	statement.velocity = view.basis * drift
-	var middle := _toward(_to.x) * RING + Vector3.UP * (FACE - 0.4) + view.basis.z * TEXT_IN_FRONT
-	statement.basis = view.basis * Basis.from_euler(turn * PI / 180.0)
-	statement.position = middle - statement.velocity * statement.lifetime / 2.0
+	var turn: Vector2 = line[2] * Tuning.value("aiming/text_tilt")
+	statement.home = Transform3D(view.basis * Basis.from_euler(Vector3(deg_to_rad(turn.x), deg_to_rad(turn.y), 0)),
+			_toward(_to.x) * RING + Vector3.UP * (FACE - 0.4) + view.basis.z * TEXT_IN_FRONT)
+	statement.home.basis *= Basis(Vector3.BACK, deg_to_rad(statement.motion.angle))
+	statement.build(line[1], Tuning.value("aiming/text_size"), _look())
 
 
 ## How long a line stays, judged by its syllables against an average line.
-func time_for(source: String) -> float:
-	var length: float = Styles.syllables(Statement.unmark(source).text) / Tuning.value("aiming/average_syllables")
+func time_for(line: Array) -> float:
+	var changes := _changes(line)
+	if changes.has("time"):
+		return changes.time
+	var text: String = Markup.parse(line[1], Styles.TEXT_STYLES).text
+	var length := Styles.syllables(text) / Tuning.value("aiming/average_syllables")
 	var time := Tuning.value("aiming/statement_time") * lerpf(1.0, length, Tuning.value("aiming/length_effect"))
-	return maxf(time, Tuning.value("aiming/shortest_time"))
+	time = maxf(time, Tuning.value("aiming/shortest_time"))
+	if motion_for(line).by_word:
+		# The last word gets its full time too.
+		time += text.split(" ").size() * Tuning.value("aiming/word_delay")
+	return time
 
 
-func _style() -> Dictionary:
+## What this line changes: the speaker's own style first, then the line's.
+func _changes(line: Array) -> Dictionary:
+	if Tuning.value("aiming/own_styles") < 0.5:
+		return {}
+	var changes: Dictionary = SPEAKERS.get(line[0], {}).duplicate()
+	changes.merge(line[4], true)
+	return changes
+
+
+## The default motion with this line's changes. A change is a motion's name, or a table of settings.
+func motion_for(line: Array) -> Dictionary:
+	var changed: Variant = _changes(line).get("motion", {})
+	if changed is String:
+		changed = { style = changed }
+	var style: String = changed.get("style", Motion.STYLES.keys()[int(Tuning.value("aiming/motion"))])
+	var motion: Dictionary = Motion.STYLES[style].duplicate()
+	motion.merge({
+		# Sides alternate, so that two lines running never feel the same.
+		from = "left" if DEBATE.find(line) % 2 == 0 else "right",
+		angle = Tuning.value("aiming/slide_angle"),
+		speed = Tuning.value("aiming/text_speed"),
+		drift = Tuning.value("aiming/drift"),
+		enter_time = Tuning.value("aiming/enter_time"),
+		exit_time = Tuning.value("aiming/exit_time"),
+		by_word = Tuning.value("aiming/by_word") > 0.5,
+		word_delay = Tuning.value("aiming/word_delay"),
+		bounce = Tuning.value("aiming/bounce"),
+		turns = Tuning.value("aiming/turns"),
+	})
+	motion.merge(changed, true)
+	return motion
+
+
+func _set_motion() -> void:
+	statement.motion = motion_for(DEBATE[current])
+	# A long line covers the same path as an average one, only slower, so it is not off screen for longer.
+	statement.motion.speed *= minf(1.0, Tuning.value("aiming/statement_time") / statement.lifetime)
+
+
+## The default look with this line's changes. Marks inside the text come last, in Statement.
+func _look() -> Dictionary:
 	var colors: Array = Styles.COLORS[int(Tuning.value("aiming/colors"))]
 	var speaker := Color.from_hsv(float(DEBATE[current][0]) / SEATS, 0.4, 1.0)
-	return {
+	var look := {
 		font = Styles.font(int(Tuning.value("aiming/font"))),
+		size = 1.0,
 		sizes = int(Tuning.value("aiming/sizes")),
 		size_amount = Tuning.value("aiming/size_amount"),
 		color = speaker if colors[1] == Color.TRANSPARENT else colors[1],
@@ -287,11 +345,19 @@ func _style() -> Dictionary:
 		margin = Tuning.value("aiming/hit_margin"),
 		strip = Styles.STRIPS[int(Tuning.value("aiming/strip"))][1],
 	}
+	var changes := _changes(DEBATE[current])
+	for key: String in changes:
+		if key == "font":
+			look.font = Styles.font_named(changes.font)
+		elif key in ["color", "marked_color", "outline", "strip"]:
+			look[key] = Styles.color(changes[key])
+		elif key == "size":
+			look.size = changes.size
+	return look
 
 
-func _style_settings() -> Array:
-	return ["font", "sizes", "size_amount", "colors", "strip", "text_size", "show_areas", "hit_margin"].map(
-			func(key: String) -> float: return Tuning.value("aiming/" + key))
+func _settings(keys: Array) -> Array:
+	return keys.map(func(key: String) -> float: return Tuning.value("aiming/" + key))
 
 
 ## Applies a changed look at once, to the room and to the statement in the air.
@@ -304,10 +370,16 @@ func _restyle() -> void:
 		for i in _walls.size():
 			_walls[i].material_override = Placeholder.matte(wall.darkened(0.15) if i % 2 == 0 else wall)
 		_floor.material_override = Placeholder.checker(ground.darkened(0.15), ground)
-	var key := _style_settings()
-	if key != _style_key and statement != null and not statement.claimed and not statement.broken:
-		_style_key = key
-		statement.build(DEBATE[current][1], Tuning.value("aiming/text_size"), _style())
+	if statement == null or statement.claimed or statement.broken:
+		return
+	if _settings(MOTION_SETTINGS) != _motion_key:
+		# Start the line again, so that the new motion can be seen straight away.
+		statement.free()
+		statement = null
+		_speak()
+	elif _settings(LOOK_SETTINGS) != _look_key:
+		_look_key = _settings(LOOK_SETTINGS)
+		statement.build(DEBATE[current][1], Tuning.value("aiming/text_size"), _look())
 
 
 func _shot_now() -> Vector4:

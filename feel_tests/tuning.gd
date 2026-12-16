@@ -2,6 +2,7 @@ extends RefCounted
 ## Every number that affects feel, in one place. Changes are saved to tuning.cfg.
 
 const Styles := preload("styles.gd")
+const Motion := preload("motion.gd")
 
 ## section -> [key, label, default, min, max, step]. A choice between named things has the list as a 7th entry.
 static var DEFS := {
@@ -12,14 +13,24 @@ static var DEFS := {
 		_choice("colors", "Text: colours", Styles.COLORS),
 		_choice("strip", "Text: strip behind it", Styles.STRIPS),
 		_choice("room", "Courtroom colour", Styles.ROOMS),
-		["text_speed", "Text drift speed (m/s)", 0.35, 0.0, 6.0, 0.05],
+		_choice("own_styles", "Let lines override the defaults", ["No", "Yes"], 1.0),
+		_choice("motion", "Motion: default", Motion.STYLES.keys().map(func(key: StringName) -> String: return str(key).capitalize())),
+		_choice("by_word", "Motion: words arrive", ["All at once", "One by one"]),
+		["word_delay", "Motion: time between words (s)", 0.07, 0.0, 0.5, 0.01],
+		["enter_time", "Motion: time to arrive (s)", 0.3, 0.0, 1.5, 0.05],
+		["exit_time", "Motion: time to leave (s)", 0.25, 0.0, 1.5, 0.05],
+		["slide_angle", "Motion: angle (deg)", 6.0, -45.0, 45.0, 1.0],
+		["drift", "Motion: drift when not sliding (m/s)", 0.12, 0.0, 1.0, 0.02],
+		["bounce", "Motion: spring bounce (x)", 1.0, 0.1, 3.0, 0.1],
+		["turns", "Motion: spin (turns)", 1.0, 0.25, 4.0, 0.25],
+		["text_speed", "Motion: slide speed (m/s)", 2.0, 0.0, 6.0, 0.05],
 		["statement_time", "Time for an average line (s)", 5.0, 1.5, 12.0, 0.25],
 		["average_syllables", "Syllables in an average line", 15.0, 5.0, 30.0, 1.0],
 		["length_effect", "How much length changes the time", 0.8, 0.0, 1.5, 0.05],
 		["shortest_time", "Shortest time for any line (s)", 2.0, 0.5, 5.0, 0.25],
 		["gap", "Pause between statements (s)", 0.35, 0.0, 2.0, 0.05],
 		["text_size", "Text size (m)", 0.22, 0.1, 0.5, 0.01],
-		["text_tilt", "Text tilt (x)", 1.0, 0.0, 3.0, 0.1],
+		["text_tilt", "Text turned away from you (x)", 1.0, 0.0, 3.0, 0.1],
 		["camera_time", "Camera move time (s)", 0.55, 0.0, 2.0, 0.05],
 		["text_start", "Text appears at this part of the move", 0.8, 0.0, 1.0, 0.05],
 		["camera_distance", "Camera distance (m)", 4.2, 2.0, 9.0, 0.1],
@@ -74,8 +85,8 @@ static var path := ""
 static var dirty := false
 
 
-static func _choice(key: String, label: String, list: Array) -> Array:
-	return [key, label, 0.0, 0.0, list.size() - 1.0, 1.0, Styles.names(list)]
+static func _choice(key: String, label: String, list: Array, default := 0.0) -> Array:
+	return [key, label, default, 0.0, list.size() - 1.0, 1.0, Styles.names(list)]
 
 
 ## Reads the saved numbers. Tests pass their own path so they never touch the owner's.

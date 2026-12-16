@@ -34,6 +34,7 @@ The engine names below are what appears in code, file names and data. A game can
 | Absorbing a statement to use it later | `absorb` targets in a debate |
 | Several people talking at once | `lanes` in a debate |
 | Bonus hits | `bonus` on a target |
+| Text looks and how text arrives | `style`, `motion`, marks in the text |
 | Trial gauges | `health`, `focus` |
 | Protagonist switches | `pov`, `protagonist` |
 | Questions answered with text, a clue, a person or a place | `choice`, `present`, `person`, `spot` |
@@ -286,6 +287,7 @@ More branching means more ways to break a story, so the checker belongs in the c
 - settings that a segment type does not have, which also catches lines typed in the wrong section
 - dialogue choices without a matching branch
 - debate targets whose phrase is not marked in the text
+- text marks that are never closed, and style, motion, font or colour names that do not exist
 
 In the prototype the sample passed, and the bot walked all 108 distinct routes through this 18-segment trial. I then planted 15 mistakes, from forgotten commas to missing clues, and each was reported with a file and line.
 
@@ -302,6 +304,7 @@ game/
   gifts.toml           gifts, tags, prices, gift machine contents
   skills.toml
   strings.toml         every on-screen term
+  styles.toml          lettering, colours, text styles, motions, timing
   characters/mira/     character.toml, scenes/, art/, voice/
   rooms/               library.toml with library.tscn, and the same for hallways
                        and the courtroom
@@ -535,7 +538,9 @@ noise = "This is pointless!"
 hits = 2
 ```
 
-The marks `[a]...[/a]` stay with the sentence when it is edited or translated. The engine works out the area you can hit from the laid-out text, so nobody places hit boxes by hand. It can also tell from the file that a lie is possible, and change the music or hint at it depending on difficulty.
+The marks `[a]...[/a]` stay with the sentence when it is edited or translated. The engine works out the area you can hit from the laid-out text, letter by letter, so nobody places hit boxes by hand. It can also tell from the file that a lie is possible, and change the music or hint at it depending on difficulty.
+
+"Text styles and motion" below covers how statements look and move.
 
 Other minigames reuse the same keys. This is the duel from the trial above:
 
@@ -553,6 +558,94 @@ rounds = [                                    # phrases to cut down, round by ro
 text = "[a]Nobody else could have got in[/a]!"
 answers.library_key = "won"
 ```
+
+### Text styles and motion
+
+Every statement looks and moves the same way until something overrides it. I built and tested this in the aiming test (`feel_tests/`), but not yet as data files. The defaults live in one file:
+
+```toml
+# game/styles.toml
+[font]
+main = "fonts/main.ttf"
+poster = "fonts/poster.ttf"
+
+[style.default]                               # every statement starts from this
+font = "main"
+size = 1.0
+color = "white"
+target_color = "#ffbf26"
+outline = "black"
+strip = "none"                                # a coloured strip behind each line of text
+
+[style.shout]                                 # the game's own named styles
+size = 1.5
+font = "poster"
+
+[motion.default]
+use = "slide"
+angle = 6
+speed = 2.0
+
+[motion.slam]                                 # a new motion, made from built-in parts
+enter = "spring"
+travel = "none"
+exit = "dash"
+
+[timing]
+average_line = 5.0                            # seconds
+average_syllables = 15
+length_effect = 0.8                           # 0 = every line stays equally long
+shortest = 2.0
+```
+
+**Marks** change part of a line. They can be nested, and the inner one wins.
+
+| Mark | Effect |
+|---|---|
+| `[a]...[/a]` | A target phrase, as before. Any name that is not a style. |
+| `[shout]...[/shout]` | A named style |
+| `[size=1.4]`, `[color=red]`, `[font=poster]` | One setting, closed by `[/size]` and so on |
+| `[[` | A plain `[` |
+
+A target phrase keeps its target colour inside a named style, so a style cannot hide it by accident. Only `[color=...]` changes it. The checks report a target that has the same name as a style.
+
+**Overrides** go from general to specific. Each level changes only the settings it names:
+
+1. the engine's defaults
+2. the game, in `styles.toml`
+3. one debate, with `style` and `motion` at the top of its file
+4. one character, with `style` and `motion` in `character.toml`
+5. one statement, with `style`, `motion` and `time`
+6. marks inside the text
+
+```toml
+[[statement]]
+cass.angry = "[shout]Ten?[/shout] [a]You couldn't have heard anything[/a]."
+motion = "dash"                               # a motion's name
+
+[[statement]]
+cass.smug = "[a]Liar[/a]!"
+style = { use = "shout", size = 2.0 }         # or a table: start from a name, then change parts
+motion = { use = "spin", exit = "dash" }
+time = 3.0                                    # instead of the time worked out from its length
+```
+
+| Motion | What it does |
+|---|---|
+| `slide` | Crosses the screen at an angle (the default) |
+| `dash` | In fast, drifts slowly, out fast |
+| `zoom` | Grows into place, shrinks away |
+| `spring` | Grows past its size and wobbles back |
+| `spin` | Turns into place, turns away |
+| `drop` | Falls in and bounces, falls out |
+| `rush` | Starts small and keeps coming closer |
+| `still` | Fades in and out in place |
+
+Each is made of `enter`, `travel` and `exit`, so parts can be mixed. Other settings are `from` (`left`, `right`, `top`, `bottom`; sides alternate if it is not set), `angle`, `speed`, `drift`, `enter_time`, `exit_time`, `bounce`, `turns`, and `by_word`, which brings words in one at a time. A word cannot be hit until it has arrived.
+
+The same marks work in dialogue scenes. Motions are for statements only.
+
+How long a statement stays is worked out from a rough count of its syllables. The count only knows English spelling, so other languages need their own measure, such as the number of characters.
 
 ## 6. Segment types
 
@@ -715,6 +808,22 @@ You decided on 16 December 2026 that web games are not promised but must stay po
 Phase 3 is where most of a trial becomes real. I looked at a walkthrough of one long trial in a comparable game, and 31 of its 40 segments are types from phase 3. It also has a vote in the middle and a debate after the closing summary, so a fixed trial order would not be enough.
 
 Bonus modes and platformer sections come after phase 5.
+
+### Numbers from phase 0
+
+The owner called these a good base on 16 December 2026. Phase 3 starts from them. The full set is in `feel_tests/tuning.cfg`, and settings missing there use the defaults in `feel_tests/tuning.gd`. The owner has not reported on a real gamepad yet, so the stick settings are still guesses.
+
+| Aiming | | Walking | |
+|---|---|---|---|
+| Slide speed | 2 m/s | Walking speed | 3.5 m/s |
+| Time for an average line | 5 s | Running speed | 5.6 m/s |
+| Pause between statements | 0.15 s | Field of view | 65° |
+| Text size | 0.22 m | Eye height | 1.55 m |
+| Camera move | 0.4 s | Reach | 2.2 m |
+| Camera distance | 4.2 m | Camera move to examine | 0.45 s |
+| Field of view | 42° | Dialogue speed | 45 letters/s |
+| Shot travel | 0.16 s | | |
+| Extra room around a phrase | 0 m | | |
 
 ## 11. Risks
 

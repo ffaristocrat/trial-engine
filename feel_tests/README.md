@@ -20,6 +20,8 @@ Open the project in Godot and press F5, or run `godot --path .` from the reposit
 
 The first rows of the aiming panel change the look: lettering, sizes within a line, colours, a strip behind the text, and the courtroom colour. The lists are in `styles.gd`. The typefaces come from the Mac, so they only show a style; the chosen one needs an openly licensed match.
 
+Statements take their look and motion from the defaults in the panel, then the speaker's changes, then the line's, then the marks in its text. Examples are in `DEBATE` and `SPEAKERS` in `aiming_test.gd`. Set "Let lines override the defaults" to No to see a default on every line. Changing a motion starts the current line again.
+
 How long a statement stays depends on a rough count of its syllables, scaled from the time set for an average line.
 
 The game keeps running while the panel is open, so each change can be felt at once. Changes are saved to `tuning.cfg`. Defaults and ranges are in `tuning.gd`.

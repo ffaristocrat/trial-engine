@@ -47,9 +47,10 @@ Section 9 of the plan lists the technical choices that follow from these, with r
 Both tests are in `feel_tests/`, whose `README.md` lists the controls. Press F5 in Godot to start. This code will be thrown away.
 
 - **Tuning:** every number that affects feel is in `feel_tests/tuning.gd` and can be changed while playing (Tab, or Back on a gamepad). Changes are saved to `feel_tests/tuning.cfg`.
-- **When the owner is happy:** commit `tuning.cfg` and copy its numbers into the design plan, because phase 3 needs them.
-- **First round of feedback (16 December 2026):** text should move much faster than the first default. Time on screen should depend on the length of the line, with 5 seconds right for an average one; the test estimates this from syllables. The owner is now comparing lettering, sizes within a line and colours.
-- **The defaults are guesses.** They have been checked for working, not for feel.
+- **When the owner is happy:** commit `tuning.cfg` and update the numbers in the design plan, because phase 3 needs them.
+- **Feedback so far (16 December 2026):** the owner called it a good base. They asked for faster text, time based on line length, hit areas that follow the letters, one text size by default, and marks, motions and overrides for everything. All are in the test. The format is in the plan under "Text styles and motion", and the numbers are under "Numbers from phase 0".
+- **Still open:** the owner has not reported on a real gamepad, or judged the new motions yet.
+- **Numbers the owner has not changed are still guesses.** They have been checked for working, not for feel.
 
 Automatic checks, from the repository root:
 
@@ -61,13 +62,14 @@ godot --headless --path . --fixed-fps 60 -s tests/feel_tests_check.gd
 python3 tests/check_names_test.py
 ```
 
-Not done: a real gamepad has not been tried (the checks send simulated gamepad input), and neither has a web export, because Godot 4.8's export templates are not installed.
+Not done: no real gamepad test has been reported (the checks send simulated gamepad input), and neither has a web export, because Godot 4.8's export templates are not installed.
 
 ## Things worth knowing
 
 **Feel tests**
 
-- Statements are one `Label3D` per stretch of text, placed from `shaped_text_get_selection()`. The owner found hit areas of full line height too generous, so each letter has its own box, as tall as its outline from `font_get_glyph_contours()`. A space is as tall as an "x", so a phrase has no holes in it.
+- `Label3D` rebuilds its text at the end of the frame. A screenshot taken in the same frame shows no text.
+- Statements are one `Label3D` per word, placed from `shaped_text_get_selection()`. The owner found hit areas of full line height too generous, so each letter has its own box, as tall as its outline from `font_get_glyph_contours()`. A space is as tall as an "x", so a phrase has no holes in it.
 - Gamepad triggers send several input events per pull. Poll `Input.is_action_just_pressed()` for them, or one pull fires more than once.
 - Aim points fixed on a door stop working when the player stands close. Use the part of the doorway nearest the line of sight.
 

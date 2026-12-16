@@ -50,20 +50,52 @@ const ROOMS := [
 	["Near black", Color(0.06, 0.06, 0.08), Color(0.1, 0.1, 0.12)],
 ]
 
+## Text styles that marks can name: [shout]...[/shout]. A style may set size, color and font.
+const TEXT_STYLES := {
+	big = { size = 1.4 },
+	small = { size = 0.7 },
+	shout = { size = 1.5, font = "Poster" },
+	whisper = { size = 0.75, font = "Serif", color = "#a9b8d8" },
+	cold = { color = "#7fd8ff" },
+}
+
 const SMALL_WORDS := ["a", "an", "and", "at", "but", "by", "for", "from", "had", "i", "if", "in", "is", "it",
 		"my", "of", "on", "or", "so", "that", "the", "then", "to", "was", "were", "when", "with", "you"]
 
 
 static func names(list: Array) -> Array:
-	return list.map(func(entry: Variant) -> String: return entry if entry is String else entry[0])
+	return list.map(func(entry: Variant) -> String: return entry[0] if entry is Array else str(entry))
+
+
+static var _loaded := {}
 
 
 static func font(index: int) -> Font:
 	if FONTS[index][1] == "":
 		return ThemeDB.fallback_font
+	if _loaded.has(index):
+		return _loaded[index]
 	var found := SystemFont.new()
 	found.font_names = [FONTS[index][1]]
 	found.font_weight = 700
+	_loaded[index] = found
+	return found
+
+
+static func font_named(title: String) -> Font:
+	for i in FONTS.size():
+		if FONTS[i][0].to_lower() == title.to_lower():
+			return font(i)
+	push_warning("No lettering is called '%s'" % title)
+	return font(0)
+
+
+## A colour name such as "red", or a code such as "#ff8800".
+static func color(code: String) -> Color:
+	var found := Color.from_string(code, Color.TRANSPARENT)
+	if found == Color.TRANSPARENT:
+		push_warning("No colour is called '%s'" % code)
+		return Color.WHITE
 	return found
 
 
