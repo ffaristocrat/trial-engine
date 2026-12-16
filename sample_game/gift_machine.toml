@@ -1,0 +1,10 @@
+# Played from the hall. It ends back where the player was standing.
+graph = "gift_machine"
+start = "machine"
+
+[segment.machine]
+gift_machine = 1                              # coins for one try
+next = "over"
+
+[segment.over]
+end = "done"

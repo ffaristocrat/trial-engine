@@ -72,6 +72,11 @@ func results(segment: Dictionary, content: RefCounted, from: String, state: Stat
 	return out
 
 
+## Paths of graphs that can be played in the middle of this segment.
+func plays(_segment: Dictionary, _content: RefCounted, _from: String) -> Array:
+	return []
+
+
 ## Extra checks. `report` takes (file, key path, message).
 func check(_segment: Dictionary, _path: String, _content: RefCounted, _from: String, _report: Callable) -> void:
 	pass

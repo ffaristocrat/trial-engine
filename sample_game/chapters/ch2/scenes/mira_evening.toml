@@ -1,0 +1,5 @@
+scene = "mira_evening"
+lines = [
+	{ mira.sad = "I can't put the books back. I don't know where they go any more." },
+	{ jonas.think = "Nor do I. We'll start with one." },
+]

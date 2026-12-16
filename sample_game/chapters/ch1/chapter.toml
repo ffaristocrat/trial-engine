@@ -9,18 +9,24 @@ scene = "arrival"
 next = "first_day"
 
 [segment.first_day]
+do.coins = 3                                  # pocket money for the gift machine
 free_time = "daily"                           # world file: who is where
+rooms = ["hall_2f", "library", "greenhouse"]
 slots = 2                                     # roam, talk, give gifts, spend 2 slots on people
 next = "discovery"
 
 [segment.discovery]
-movie = "movies/ch1_discovery.ogv"
+movie = "movies/ch1_discovery.tscn"           # a movie can be a video or a Godot scene
+subtitles = [
+	{ at = 0.5, until = 3.0, text = "The library, the next morning." },
+	{ at = 3.4, text = "The clock has stopped. So has Odell." },
+]
 next = "investigation"
 
 [segment.investigation]
 do.status.odell = "dead"
 explore = "investigation"                     # world file
-rooms = ["library", "hall_2f", "greenhouse"]
+rooms = ["hall_2f", "library", "greenhouse"]
 must_find = ["stopped_clock", "chime_log", "library_key"]    # ends when all are found
 may_find = ["wet_umbrella"]                   # optional; can open a route later
 next = "prepare"
@@ -36,7 +42,8 @@ on.accomplice_spared = "quiet_morning"
 on.wrong_verdict = "ends_wrong"
 
 [segment.sentence]
-movie = "movies/ch1_sentence.ogv"
+movie = "movies/ch1_sentence.tscn"
+subtitles = [{ at = 0.5, text = "Cass leaves by the last ferry. Nobody waves." }]
 next = "ends_closed"
 
 [segment.quiet_morning]

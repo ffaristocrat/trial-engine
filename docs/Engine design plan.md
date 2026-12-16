@@ -324,7 +324,7 @@ Rules for every file:
 - **References are names, not paths.** A name is looked up in the file's own folder first, then in each folder above it. Two equally near matches are a mistake.
 - **The first setting says what a file is**, such as `scene = "opening"`, and gives its name. Campaigns and trials are known by their file's name instead.
 - **Conditions can only read state.** They are short texts that use `flag.x`, `has.x`, `bond.x`, `visited.x`, `chapter` and `time.night`, with `and`, `or`, `not` and comparisons.
-- **Effects are one short list** used everywhere: `give`, `take`, `set`, `bond`, `coins`, `status`, `unlock` and `protagonist`.
+- **Effects are one short list** used everywhere: `give`, `take`, `set`, `bond`, `coins`, `status`, `unlock`, `protagonist` and `time` (`"day"` or `"night"`).
 
 ### Characters and free-time events
 
@@ -833,6 +833,17 @@ The owner called these a good base on 16 December 2026. Phase 3 starts from them
 - **An exploration's clues** must be listed in `must_find` or `may_find`, and something in its world must give each one. The checks report both mistakes.
 - **Saves return to the start of a segment**, not to a line within it.
 - **The route bot** merges routes as planned. A trial with a million routes takes about a second.
+
+### What phase 2 settled
+
+- **A door's marker is where you stand on arriving**, with its arrow pointing into the room. The door itself is just behind it.
+- **An investigation asks before it ends.** Once everything in `must_find` is found, the player can finish or keep looking for optional clues.
+- **A room is optional.** Without its scene, a stand-in room is built with a place for everything the data names. With it, the checks report any marker that is missing.
+- **Saves during walking segments** keep the room, the position and everything found.
+- **`play` names a graph file** whose first setting is `graph = "name"`. The gift machine is one.
+- **Free time:** talking is free. Spending time uses a slot, plays the next bond event if it is open, and otherwise adds 1 to the bond. Each person takes one gift per free time, worth 0 to 3.
+- **A character's status picks their sprites.** `status.mira = "injured"` uses the `injured` set while it lasts.
+- **The map is a list of rooms by `floor`**, with travel to any room already seen. A drawn map can come later.
 
 ## 11. Risks
 

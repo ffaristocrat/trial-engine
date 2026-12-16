@@ -7,6 +7,7 @@ additionalProperties = false
 campaign = { type = "string" }
 chapter = { type = "string" }
 trial = { type = "string" }
+graph = { type = "string" }                           # any other graph, such as one a room plays
 number = { type = "integer" }
 title = { "$ref" = "#/definitions/text" }
 room = { type = "string", x-names = "room" }

@@ -1,0 +1,6 @@
+scene = "cass_daily"
+lines = [
+	{ cass.smug = "Come to lose an argument?" },
+	{ wren.default = "Come to look at the ferns." },
+	{ cass.think = "Odell grew those. He says they don't talk back." },
+]

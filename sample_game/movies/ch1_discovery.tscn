@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://sample_game/movies/room_shot.gd" id="1"]
+[ext_resource type="PackedScene" path="res://sample_game/rooms/library.tscn" id="2"]
+
+[node name="Movie" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1")
+room = ExtResource("2")
+seconds = 7.0
+from = Vector3(-3.6, 1.8, 2.6)
+to = Vector3(2.6, 1.5, -1.2)
+looking_from = Vector3(0.5, 1.2, -2)
+looking_to = Vector3(4.2, 1.7, -3.6)
+shown = PackedStringArray("chalk_line")
+hidden_parts = PackedStringArray("rug")

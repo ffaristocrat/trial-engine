@@ -1,0 +1,5 @@
+scene = "wren_evening"
+lines = [
+	{ jonas.default = "You should sleep, Wren." },
+	{ wren.sad = "I keep hearing it chime." },
+]

@@ -10,6 +10,11 @@ const LETTERS_PER_SECOND := 45.0
 const TEXT_SIZE := 26
 const MOST_ON_STAGE := 3
 
+## Set before `begin` to play over a room: nothing is drawn behind, and characters `in_view`
+## already get no portrait.
+var over_room := false
+var in_view: Array = []
+
 var _ctx: SegmentContext
 var _data := {}
 var _todo: Array = []  # what is left to play; a branch goes in front
@@ -87,7 +92,7 @@ func _next() -> void:
 			_say("", "", line.text)
 			return
 		for key: String in line:
-			if _ctx.content.find("character", key, _ctx.graph) != "":
+			if _ctx.content.find("character", key, _ctx.from) != "":
 				var speech: Variant = line[key]
 				var pose: String = speech.keys()[0] if speech is Dictionary else "default"
 				_say(key, pose, speech[pose] if speech is Dictionary else speech)
@@ -111,7 +116,7 @@ func _finish(outcome: String) -> void:
 
 func _say(character: String, pose: String, source: String) -> void:
 	_box.visible = true
-	_name.text = _ctx.content.get_named("character", character, _ctx.graph).get("name", "") if character != "" else ""
+	_name.text = _ctx.content.get_named("character", character, _ctx.from).get("name", "") if character != "" else ""
 	_name.visible = character != ""
 	var styles: Dictionary = _ctx.content.styles()
 	var spoken := Markup.to_bbcode(source, styles.get("style", {}), TEXT_SIZE, _fonts(styles))
@@ -120,7 +125,9 @@ func _say(character: String, pose: String, source: String) -> void:
 	_typing = true
 	_text.visible_characters = 0
 	if character != "":
-		_put_on_stage(character, pose)
+		_ctx.meet(character)
+		if not character in in_view:
+			_put_on_stage(character, pose)
 	for other: String in _pictures:
 		_pictures[other].modulate = Color.WHITE if other == character else Color(0.45, 0.45, 0.55)
 
@@ -149,7 +156,7 @@ func _put_on_stage(character: String, pose: String) -> void:
 		_pictures[character] = rect
 	_on_stage.erase(character)
 	_on_stage.append(character)
-	_pictures[character].texture = _portraits.picture(character, pose)
+	_pictures[character].texture = _portraits.picture(character, pose, _ctx.state().data.status.get(character, ""))
 
 
 ## Shows the branches whose conditions hold. False if there are none.
@@ -171,7 +178,8 @@ func _choose(name: String) -> void:
 
 
 func _build() -> void:
-	add_child(Look.backdrop())
+	if not over_room:
+		add_child(Look.backdrop())
 	_stage.alignment = BoxContainer.ALIGNMENT_CENTER
 	_stage.add_theme_constant_override("separation", 60)
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -6,6 +6,7 @@ extends VBoxContainer
 const Content := preload("../content/content.gd")
 const Checks := preload("../content/checks.gd")
 const Player := preload("../player.gd")
+const Watcher := preload("../content/watcher.gd")
 
 const PLAYER_SCENE := "res://addons/trial_engine/player.tscn"
 
@@ -14,11 +15,12 @@ var checks: Checks
 
 var _status := Label.new()
 var _problems := Tree.new()
+var _missing := Tree.new()
 var _segments := Tree.new()
 var _give := LineEdit.new()
 var _set := LineEdit.new()
 var _play := Button.new()
-var _saved := 0  # when the newest file was saved, as of the last check
+var _saved := 0  # when the game's files last changed, as of the last check
 
 
 func _ready() -> void:
@@ -46,15 +48,22 @@ func _ready() -> void:
 	var halves := HSplitContainer.new()
 	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(halves)
-	for tree: Tree in [_problems, _segments]:
-		tree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lists := TabContainer.new()
+	lists.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lists.size_flags_stretch_ratio = 1.6
+	halves.add_child(lists)
+	_problems.name = "Mistakes"
+	_missing.name = "Missing files"
+	for tree: Tree in [_problems, _missing]:
 		tree.hide_root = true
-		halves.add_child(tree)
-	_problems.size_flags_stretch_ratio = 1.6
-	_problems.columns = 2
-	_problems.set_column_expand(0, false)
-	_problems.set_column_custom_minimum_width(0, 300)
-	_problems.item_activated.connect(_open_problem)
+		tree.columns = 2
+		tree.set_column_expand(0, false)
+		tree.set_column_custom_minimum_width(0, 300)
+		tree.item_activated.connect(_open_file.bind(tree))
+		lists.add_child(tree)
+	_segments.hide_root = true
+	_segments.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	halves.add_child(_segments)
 	_segments.item_selected.connect(func() -> void: _play.disabled = not _segments.get_selected().has_meta("place"))
 	_segments.item_activated.connect(play_selected)
 
@@ -68,7 +77,7 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	_saved = _newest(Content.game_file().get_base_dir())
+	_saved = Watcher.stamp(Content.game_file().get_base_dir())
 	content = Content.new()
 	content.open()
 	checks = Checks.new(content)
@@ -88,42 +97,32 @@ func play_selected() -> void:
 
 
 func _look_for_changes() -> void:
-	if _newest(Content.game_file().get_base_dir()) != _saved:
+	if Watcher.stamp(Content.game_file().get_base_dir()) != _saved:
 		refresh()
-
-
-## When the newest file was saved, mixed with how many there are, so that deleting one counts too.
-func _newest(folder: String) -> int:
-	var found := [0, 0]
-	_scan(folder, found)
-	return hash(found)
-
-
-func _scan(folder: String, found: Array) -> void:
-	for name in DirAccess.get_directories_at(folder):
-		if not name.begins_with("."):
-			_scan(folder.path_join(name), found)
-	for name in DirAccess.get_files_at(folder):
-		if name.get_extension() in ["toml", "tscn"]:
-			found[0] = maxi(found[0], FileAccess.get_modified_time(folder.path_join(name)))
-			found[1] += 1
 
 
 func _list_problems() -> void:
 	_problems.clear()
 	var root := _problems.create_item()
 	for problem: Dictionary in checks.problems:
-		var missing: bool = problem.get("missing_file", false)
 		var item := _problems.create_item(root)
 		item.set_text(0, "%s:%d" % [problem.file.trim_prefix(content.root + "/"), problem.line])
 		item.set_tooltip_text(0, problem.file)
 		item.set_text(1, problem.message)
 		item.set_tooltip_text(1, problem.message)
-		item.set_custom_color(1, get_theme_color("warning_color" if missing else "error_color", "Editor"))
+		item.set_custom_color(1, get_theme_color("warning_color" if problem.get("warning", false) else "error_color", "Editor"))
 		item.set_meta("file", problem.file)
+	_missing.clear()
+	root = _missing.create_item()
+	for path: String in checks.missing:
+		var need: Dictionary = checks.missing[path]
+		var item := _missing.create_item(root)
+		item.set_text(0, path)
+		item.set_text(1, "%s:%d%s" % [need.file.trim_prefix(content.root + "/"), need.line, " and %d more" % (need.uses - 1) if need.uses > 1 else ""])
+		item.set_meta("file", need.file)
 	var errors := checks.errors().size()
 	_status.text = "%d files, %s, %d missing pictures, sounds or scenes" % [content.files.size(),
-			"no mistakes" if errors == 0 else "1 mistake" if errors == 1 else "%d mistakes" % errors, checks.problems.size() - errors]
+			"no mistakes" if errors == 0 else "1 mistake" if errors == 1 else "%d mistakes" % errors, checks.missing.size()]
 
 
 func _list_segments() -> void:
@@ -147,5 +146,5 @@ func _list_segments() -> void:
 
 
 ## Godot cannot be asked to open a text file at a line, so this shows where the file is instead.
-func _open_problem() -> void:
-	EditorInterface.select_file(_problems.get_selected().get_meta("file"))
+func _open_file(tree: Tree) -> void:
+	EditorInterface.select_file(tree.get_selected().get_meta("file"))

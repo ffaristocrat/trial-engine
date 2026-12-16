@@ -4,9 +4,9 @@
 
 ## Where things stand
 
-Phase 1 of the plan is built: the engine reads a game's files, checks them and plays the sample case from start to every ending. Dialogue, choices, saves and movies are real. Every other segment type is a stand-in where you pick the outcome.
+Phases 1 and 2 of the plan are built. The sample case plays from start to every ending. Dialogue, movies, saves, rooms, investigation, free time, bonds, gifts and the handbook are real. Trial segments are still stand-ins where you pick the outcome.
 
-**Next: phase 2, school life.** That covers rooms, movement, the map, investigation, free time, bonds, gifts, the handbook, live reload and the missing-asset list. Walking numbers are in the plan under "Numbers from phase 0".
+**Next: phase 3, the core trial.** That covers the courtroom, camera, gauges, skills, `debate` with every variant, the four question prompts, `reconstruct`, `vote`, the graph view and the text-editing story panel. The aiming test in `feel_tests/` has the debate's movement, hit areas and text styles, and the plan has their format and numbers.
 
 Start with `addons/trial_engine/README.md`, which says where everything is.
 
@@ -43,15 +43,23 @@ Section 9 of the plan lists the technical choices that follow from these, with r
 - `tools/check_names.py` is the banned-word check. It runs on every commit through `.githooks/`. Git does not copy that setting with a clone, so a new clone needs `git config core.hooksPath .githooks` once.
 - The word list was drafted without the owner's own list. To add more words, pipe them in one per line: `tools/check_names.py --add < words.txt`. Keep that text file outside the repository.
 
-## Phase 1 (done)
+## Phases 1 and 2 (done)
 
-Press F5 to play the sample case. The tests, from the repository root:
+Press F5 to play the sample case. The tests, from the repository root (the first takes over a minute):
 
 ```bash
 godot --headless --path . --fixed-fps 60 -s tests/engine_check.gd
 ```
 
-It tests the reader, the checks (with 26 planted mistakes), the graph runner, saves and the packed file, then plays the sample case through its real screens until every segment has been seen.
+```bash
+godot --headless --path . --fixed-fps 60 -s tests/school_check.gd
+```
+
+The second covers phase 2: walking with real input, finding clues, saves part way through, bonds and gifts, protagonist changes, the gift machine, stand-in rooms, the handbook and reloading.
+
+The first one:
+
+tests the reader, the checks (with 29 planted mistakes), the graph runner, saves and the packed file, then plays the sample case through its real screens until every segment has been seen.
 
 Tested by hand in throwaway copies, so not covered by that command: the plugin inside the real editor (checks on save, play from here, file colouring), the export step (a packed game ran without its TOML files), and `tools/new_game.sh`.
 
@@ -68,7 +76,11 @@ python3 -m http.server 8060 --bind 127.0.0.1 --directory build/web
 **Not done or not tested**
 
 - The VS Code schemas, and `.taplo.toml`, have not been tried in VS Code.
-- Lines can name a `camera`, but nothing moves until there are rooms.
+- Mouse look in a web browser. The app's built-in browser refuses to capture the mouse. Walking by keyboard, doors and the handbook worked there.
+- No real gamepad has been tried for walking either.
+- A line's `camera` setting does nothing yet. Conversations in rooms ease in close by themselves.
+- Look sensitivity and inverted look are fixed. Settings belong to phase 5.
+- The route check tries the things a world offers in any order, so it can test a few combinations that no player could reach.
 - Duels and debates check their files, but `team_debate`, `rhythm`, `drive`, `blocks` and `reconstruct` have no file format yet. Each is designed with its minigame.
 
 ## Phase 0 (a good base, gamepad still open)
@@ -121,6 +133,9 @@ python3 tests/check_names_test.py
 
 **Writing engine code**
 
+- Godot uses Tab to move between buttons, so the handbook key is read in `_input`, before buttons see it.
+- `set_anchors_preset()` on a label inside a layout that has no size yet leaves it in the corner. Use `set_anchors_and_offsets_preset()`.
+- When something is added to the saved state, old saves do not have it. `resume()` fills the gaps from a fresh state.
 - A browser has no system fonts, so a character missing from the game's own fonts shows as an empty box there while looking fine on a Mac. The checks list these.
 - A trial file has a `room` setting and a room file has a `scene` setting, so the order in which `content.gd` recognises files matters.
 - Godot can only unpack gzip, deflate and Brotli when it does not know the size beforehand. Zstandard fails.

@@ -1,8 +1,12 @@
 room = "hall_2f"
 name = "Second-Floor Hall"
+floor = "Second floor"
 scene = "hall_2f.tscn"
 view = "walk"
 
 [exits]
 library = { to = "library", at = "hall_door" }
 stairs = { to = "greenhouse", at = "greenhouse_door" }
+
+[spots]
+gift_machine = { name = "gift machine", play = "gift_machine" }    # plays another graph, then comes back here

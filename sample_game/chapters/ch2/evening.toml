@@ -1,0 +1,8 @@
+world = "evening"
+
+[room.hall_2f]
+cast.wren = { at = "landing", pose = "sad", talk = "wren_evening" }
+
+[room.library]
+cast.jonas = { at = "window_seat" }           # not shown while Jonas is the one being played
+cast.mira = { at = "window_seat", pose = "sad", talk = "mira_evening", when = "time.night" }

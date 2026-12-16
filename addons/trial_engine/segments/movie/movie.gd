@@ -14,9 +14,9 @@ var _line: Label
 
 func begin(config: Dictionary, ctx: SegmentContext) -> void:
 	_subtitles = config.get("subtitles", [])
-	add_child(Look.backdrop(Color.BLACK))
 	var path: String = ctx.content.asset(config.movie, ctx.graph)
 	if path == "":
+		add_child(Look.backdrop(Color.BLACK))
 		var card := Look.column()
 		card.add_child(Look.label("%s: %s" % [ctx.content.term("missing_movie"), config.movie], 22))
 		card.add_child(Look.button(ctx.content.term("next"), _finish))
@@ -30,6 +30,7 @@ func begin(config: Dictionary, ctx: SegmentContext) -> void:
 		if scene.has_signal("finished"):
 			scene.connect("finished", _finish)
 	else:
+		add_child(Look.backdrop(Color.BLACK))
 		_video = VideoStreamPlayer.new()
 		_video.stream = movie
 		_video.expand = true

@@ -26,7 +26,9 @@ func _init(of: RefCounted) -> void:
 	content = of
 	var visits := {}
 	for path: String in content.files:
-		_collect(content.files[path].data, visits)
+		# Conditions in other files, such as a clue's versions, never decide where a route goes.
+		if content.files[path].kind in ["graph", "scene", "world", "room", "debate", "duel"]:
+			_collect(content.files[path].data, visits)
 	for path: String in content.files:
 		if content.files[path].kind == "graph":
 			for id: String in visits:
@@ -118,6 +120,9 @@ func _results(node: Dictionary, runner: Runner, index: int, report: Callable) ->
 	if type == "":
 		return []
 	var rules: RefCounted = content.rules(type)
+	for path: String in rules.plays(segment, content, graph):
+		for inner: String in content.data(path).get("segment", {}):
+			reached[path + "/" + inner] = 1
 	for clue: String in rules.needs(segment, content, graph):
 		if not runner.state.has_item(clue):
 			report.call(graph, id, "needs clue '%s', which the player may not have%s" % [clue, _after(index)])

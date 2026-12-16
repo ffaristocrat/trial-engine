@@ -5,6 +5,7 @@ additionalProperties = false
 [properties]
 room = { type = "string" }
 name = { "$ref" = "#/definitions/text" }
+floor = { type = "string" }                           # rooms are grouped by this on the map
 scene = { type = "string", x-file = true }
 view = { type = "string", enum = ["walk", "fixed"] }
 spots = { type = "object", additionalProperties = { "$ref" = "#/definitions/world_thing" } }

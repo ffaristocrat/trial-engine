@@ -1,6 +1,7 @@
 segment_type = "explore"
 about = "The player walks through rooms, talks to people and looks for clues."
 outcomes = ["done"]
+scene = "explore.tscn"
 gives = "must_find"                                   # a stand-in hands these over
 may_give = "may_find"                                 # and offers these
 value = { type = "string", x-names = "world" }

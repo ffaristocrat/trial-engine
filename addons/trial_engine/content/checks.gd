@@ -9,18 +9,23 @@ const Schema := preload("schema.gd")
 const Markup := preload("../stage/markup.gd")
 const RouteBot := preload("../flow/route_bot.gd")
 
-const GRAPH_SETTINGS := ["campaign", "chapter", "trial", "number", "title", "room", "start"]
+const GRAPH_SETTINGS := ["campaign", "chapter", "trial", "graph", "number", "title", "room", "start"]
+const AUDIO := ["ogg", "wav", "mp3"]
+const PICTURES := ["png", "webp", "svg", "jpg"]
 const READABLE := ["flag", "has", "bond", "visited", "chapter", "time"]
 
 var content: Content
-## { file, line, column, message, missing_file }. The last is true if only a picture, sound or scene is
-## missing, which a stand-in covers.
+## { file, line, column, message, warning }. A warning does not stop the game from working.
 var problems: Array[Dictionary] = []
+## Pictures, sounds and scenes that the data names but that do not exist yet. The game runs without
+## them. Path -> { file, line, uses }, where the file and line are the first that needs it.
+var missing := {}
 var bot: RouteBot
 
 var _flags_read := {}  # flag -> [file, key]
 var _flags_set := {}
 var _fonts: Array = []
+var _room_nodes := {}
 
 
 func _init(of: Content) -> void:
@@ -48,19 +53,28 @@ func run() -> void:
 
 
 func errors() -> Array:
-	return problems.filter(func(problem: Dictionary) -> bool: return not problem.get("missing_file", false))
+	return problems.filter(func(problem: Dictionary) -> bool: return not problem.get("warning", false))
 
 
 static func describe(problem: Dictionary) -> String:
 	return "%s:%d  %s" % [problem.file.trim_prefix("res://"), problem.line, problem.message]
 
 
-func _report(file: String, key: String, message: String, missing_file := false) -> void:
+func _report(file: String, key: String, message: String, warning := false) -> void:
 	var line := content.line_of(file, key)
 	for problem in problems:
 		if problem.file == file and problem.line == line and problem.message == message:
 			return
-	problems.append({ file = file, line = line, column = 1, message = message, missing_file = missing_file })
+	problems.append({ file = file, line = line, column = 1, message = message, warning = warning })
+
+
+## Notes that something in the game folder is needed but not there. `path` has no extension if any will do.
+func _need(path: String, file: String, key: String) -> void:
+	path = path.trim_prefix(content.root + "/")
+	if missing.has(path):
+		missing[path].uses += 1
+	else:
+		missing[path] = { file = file, line = content.line_of(file, key), uses = 1 }
 
 
 func _check_file(path: String) -> void:
@@ -75,6 +89,10 @@ func _check_file(path: String) -> void:
 			_check_graph(path)
 		"scene":
 			_check_scene(path)
+		"room":
+			_check_room(path)
+		"world":
+			_check_world(path)
 
 
 func _check_value(value: Variant, schema: Dictionary, path: String, key: String) -> void:
@@ -93,7 +111,7 @@ func _visit(path: String, at: String, value: Variant, rule: Dictionary) -> void:
 	if rule.has("x-condition"):
 		_check_condition(path, at, value)
 	if rule.has("x-file") and content.asset(value, path) == "":
-		_report(path, at, "the file '%s' is missing; a stand-in is used" % value, true)
+		_need(value if content.files[path].kind != "room" else path.get_base_dir().path_join(value), path, at)
 	if rule.has("x-text"):
 		_check_letters(path, at, value)
 		for error: String in Markup.parse(value, content.styles().get("style", {})).errors:
@@ -263,12 +281,104 @@ func _check_scene(path: String) -> void:
 				offered[name] = true
 				if not branches.has(name):
 					_report(path, "%s/%d" % [at, i], "choice '%s' has no [branch.%s]%s" % [name, name, Schema.suggest(name, branches.keys())])
+			_check_line_files(line, path, "%s/%d" % [at, i])
 			var speakers := line.keys().filter(func(key: String) -> bool: return content.names("character").has(key))
 			if speakers.size() > 1:
 				_report(path, "%s/%d" % [at, i], "one line can have only one speaker, not %s" % " and ".join(speakers))
 	for name: String in branches:
 		if not offered.has(name):
 			_report(path, "/branch/" + name, "[branch.%s] is never offered as a choice" % name)
+
+
+## Pictures and sounds that a line of dialogue uses.
+func _check_line_files(line: Dictionary, path: String, at: String) -> void:
+	for key: String in ["sound", "music"]:
+		if line.get(key, "") is String and line.get(key, "") != "" and not _has_any("audio/" + line[key], AUDIO):
+			_need("audio/" + line[key], path, at)
+	for who: String in line:
+		if not who in content.names("character"):
+			continue
+		_check_pose(who, line[who].keys()[0] if line[who] is Dictionary and line[who].size() > 0 else "default", path, at)
+		if line.get("voice") is String:
+			var folder: String = content.get_named("character", who).get("voice", "voice")
+			if not _has_any("characters/%s/%s/%s" % [who, folder, line.voice], AUDIO):
+				_need("characters/%s/%s/%s" % [who, folder, line.voice], path, at)
+
+
+func _check_pose(who: String, pose: String, path: String, at: String) -> void:
+	var home := content.find("character", who, path).get_base_dir().trim_prefix(content.root + "/")
+	var sheet: Variant = content.get_named("character", who).get("sprites", {}).get("default", "art/default")
+	var picture := "%s/%s/%s" % [home, sheet if sheet is String else sheet.get("dir", ""), pose]
+	if not _has_any(picture, PICTURES):
+		_need(picture, path, at)
+
+
+func _has_any(name: String, kinds: Array) -> bool:
+	return kinds.any(func(kind: String) -> bool: return ResourceLoader.exists("%s/%s.%s" % [content.root, name, kind]))
+
+
+## Every node name in a room's scene, without opening it. Empty if the scene does not exist.
+func _nodes_in(room_path: String) -> Dictionary:
+	if not _room_nodes.has(room_path):
+		var out := {}
+		var scene: Variant = content.data(room_path).get("scene", "")
+		var file := content.asset(scene, room_path) if scene is String else ""
+		if file != "":
+			_collect_nodes(load(file), out)
+		_room_nodes[room_path] = out
+	return _room_nodes[room_path]
+
+
+func _collect_nodes(scene: PackedScene, out: Dictionary) -> void:
+	var state := scene.get_state()
+	for i in state.get_node_count():
+		out[str(state.get_node_name(i))] = true
+		if state.get_node_instance(i) != null:
+			_collect_nodes(state.get_node_instance(i), out)
+
+
+func _check_marker(title: String, room_path: String, path: String, at: String) -> void:
+	var nodes := _nodes_in(room_path)
+	if not nodes.is_empty() and not nodes.has(title):
+		_report(path, at, "the room '%s' has no marker called '%s'%s" % [content.files[room_path].name, title, Schema.suggest(title, nodes.keys())])
+
+
+func _check_room(path: String) -> void:
+	var data := content.data(path)
+	for name: String in data.get("exits", {}):
+		_check_marker(name, path, path, "/exits/" + name)
+		var exit: Dictionary = data.exits[name]
+		var other := content.find("room", str(exit.get("to", "")), path)
+		if other != "" and exit.has("at"):
+			_check_marker(exit.at, other, path, "/exits/%s/at" % name)
+	for name: String in data.get("spots", {}):
+		_check_marker(name, path, path, "/spots/" + name)
+	for name: String in data.get("variants", {}):
+		for key: String in data.variants[name]:
+			for node: String in data.variants[name][key]:
+				_check_marker(node, path, path, "/variants/%s/%s" % [name, key])
+
+
+func _check_world(path: String) -> void:
+	var data := content.data(path)
+	for name: String in data.get("room", {}):
+		var room: Dictionary = data.room[name]
+		var at := "/room/" + name
+		var home := content.find("room", name, path)
+		if home == "":
+			continue
+		if room.has("variant") and not content.data(home).get("variants", {}).has(room.variant):
+			_report(path, at + "/variant", "the room '%s' has no variant called '%s'%s" % [name, room.variant,
+					Schema.suggest(room.variant, content.data(home).get("variants", {}).keys())])
+		for who: String in room.get("cast", {}):
+			var person: Dictionary = room.cast[who]
+			if not person.has("at"):
+				_report(path, "%s/cast/%s" % [at, who], "'%s' needs 'at', the marker to stand at" % who)
+			else:
+				_check_marker(person.at, home, path, "%s/cast/%s" % [at, who])
+			_check_pose(who, person.get("pose", "default"), path, "%s/cast/%s" % [at, who])
+		for spot: String in room.get("spots", {}):
+			_check_marker(spot, home, path, "%s/spots/%s" % [at, spot])
 
 
 func _check_reached() -> void:

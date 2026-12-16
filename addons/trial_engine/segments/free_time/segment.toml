@@ -1,6 +1,8 @@
 segment_type = "free_time"
 about = "The player walks around, gives gifts and spends time with people."
 outcomes = ["done"]
+bonds = true                                          # time spent here can lead to bond events
+scene = "free_time.tscn"
 value = { type = "string", x-names = "world" }
 
 [keys]

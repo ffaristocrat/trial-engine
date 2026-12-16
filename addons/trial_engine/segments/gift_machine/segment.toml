@@ -1,0 +1,5 @@
+segment_type = "gift_machine"
+about = "Spends coins on a random gift. The number is the price of one try."
+outcomes = ["done"]
+scene = "gift_machine.tscn"
+value = { type = "integer", minimum = 0 }

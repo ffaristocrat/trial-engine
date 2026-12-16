@@ -73,4 +73,6 @@ static func focus_first(node: Node) -> bool:
 static func is_advance(event: InputEvent) -> bool:
 	if event.is_echo():
 		return false
+	if InputMap.has_action("trial_use") and event.is_action_pressed("trial_use"):
+		return true
 	return event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)

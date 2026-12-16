@@ -5,6 +5,12 @@ start = "opening"
 
 [segment.opening]
 scene = "ch2_opening"
+next = "evening"
+
+[segment.evening]                             # played as Jonas, so Wren is now one of the others
+do.time = "night"
+free_time = "evening"
+slots = 1
 next = "ends"
 
 [segment.ends]

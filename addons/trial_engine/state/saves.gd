@@ -22,7 +22,7 @@ func write(slot: String, snapshot: Dictionary, label: String) -> Error:
 		return FileAccess.get_open_error()
 	file.store_buffer(MARK.to_ascii_buffer())
 	file.store_var({ version = VERSION, label = label, time = Time.get_datetime_string_from_system(false, true),
-			frames = snapshot.frames, state = snapshot.state })
+			frames = snapshot.frames, state = snapshot.state }.merged(snapshot))
 	file.close()
 	return DirAccess.rename_absolute(_path(slot) + ".new", _path(slot))
 

@@ -13,6 +13,9 @@ const Saves := preload("state/saves.gd")
 const Look := preload("ui/look.gd")
 const Title := preload("ui/title.gd")
 const PauseMenu := preload("ui/pause_menu.gd")
+const Handbook := preload("ui/handbook.gd")
+const Controls := preload("ui/controls.gd")
+const Watcher := preload("content/watcher.gd")
 const StandIn := preload("segments/stand_in.gd")
 
 ## The editor writes this file to say where to start.
@@ -27,12 +30,15 @@ var saves: Saves
 var screen: Control
 
 var _pause: PauseMenu
+var _handbook: Handbook
+var _stamp := 0  # when the game's files last changed
+var _notice: Label
 var _testing := false  # started part way through, so the player's own saves are left alone
 
 
 func _ready() -> void:
 	Look.fill(self)
-	get_tree().auto_accept_quit = true
+	Controls.setup()
 	content = Content.new()
 	content.open(game_file)
 	saves = Saves.new(content)
@@ -47,15 +53,23 @@ func _ready() -> void:
 		_show_problems(content.problems, request)
 		return
 	_open(request)
+	_watch()
+
+
+## The handbook comes before buttons see the key, because Tab would move between them instead.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("trial_handbook") and not event.is_echo() and screen is Segment and _handbook == null and _pause == null:
+		get_viewport().set_input_as_handled()
+		open_handbook()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not screen is Segment or not event.is_pressed() or event.is_echo():
 		return
-	if (event is InputEventKey and event.keycode == KEY_ESCAPE) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START):
+	if event.is_action_pressed("trial_pause"):
 		get_viewport().set_input_as_handled()
 		pause()
-	elif OS.is_debug_build() and event is InputEventKey and event.keycode == KEY_F2 and not screen is StandIn:
+	elif OS.is_debug_build() and event.is_action_pressed("trial_stand_in") and not screen is StandIn:
 		get_viewport().set_input_as_handled()
 		runner.retry()
 		_show_segment(true)
@@ -123,6 +137,80 @@ func pause() -> void:
 	add_child(_pause)
 
 
+func open_handbook() -> void:
+	if _handbook != null or _pause != null or (screen.has_method("can_open_handbook") and not screen.can_open_handbook()):
+		return
+	_handbook = Handbook.new()
+	_handbook.setup(content, runner, screen)
+	_handbook.closed.connect(_close_handbook)
+	_handbook.travel.connect(func(room: String) -> void:
+		_close_handbook()
+		screen.travel(room))
+	screen.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(_handbook)
+
+
+func _close_handbook() -> void:
+	if _handbook == null:
+		return
+	_handbook.queue_free()
+	_handbook = null
+	screen.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## While testing, saving a file restarts the current segment with the change.
+func _watch() -> void:
+	if not OS.is_debug_build() or not FileAccess.file_exists(game_file if game_file != "" else Content.game_file()):
+		return
+	_stamp = Watcher.stamp(content.root)
+	var timer := Timer.new()
+	timer.wait_time = 1.0
+	timer.autostart = true
+	timer.timeout.connect(func() -> void:
+		if Watcher.stamp(content.root) != _stamp:
+			reload())
+	add_child(timer)
+
+
+func reload() -> void:
+	_stamp = Watcher.stamp(content.root)
+	var fresh := Content.new()
+	fresh.open(game_file)
+	var checks := Checks.new(fresh)
+	checks.run()
+	if checks.errors().size() > 0:
+		# Keep playing the old version until the mistake is mended.
+		notice(Checks.describe(checks.errors()[0]))
+		return
+	content = fresh
+	notice("Reloaded")
+	if runner == null or runner.is_over():
+		return
+	_close_handbook()
+	if _pause != null:
+		_unpause()
+	runner.content = fresh
+	runner.state = Runner.State.new(fresh)
+	runner.resume(runner.snapshot)
+	_arrive()
+
+
+## A line at the bottom of the screen, for whoever is testing.
+func notice(text: String) -> void:
+	if _notice != null:
+		_notice.queue_free()
+	_notice = Look.label(text, 16, Look.ACCENT)
+	_notice.add_theme_color_override("font_outline_color", Color.BLACK)
+	_notice.add_theme_constant_override("outline_size", 6)
+	_notice.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 6)
+	_notice.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_notice.z_index = 100
+	add_child(_notice)
+	var fade := _notice.create_tween()
+	fade.tween_interval(4.0)
+	fade.tween_property(_notice, "modulate:a", 0.0, 0.5)
+
+
 func _unpause() -> void:
 	_pause.queue_free()
 	_pause = null
@@ -168,11 +256,17 @@ func _show_segment(stand_in: bool) -> void:
 		segment.picked.connect(func(index: int) -> void:
 			runner.pick(index)
 			_arrive.call_deferred(), CONNECT_ONE_SHOT)
+	var ctx := SegmentContext.new(runner)
+	ctx.checkpointed.connect(func() -> void:
+		if screen == segment and not _testing:
+			_save(Saves.AUTO))
+	ctx.moved.connect(func() -> void: _arrive.call_deferred())
 	_show(segment)
-	segment.begin(runner.segment(), SegmentContext.new(runner))
+	segment.begin(runner.segment(), ctx)
 
 
 func _show(next: Control) -> void:
+	_close_handbook()
 	if screen != null:
 		screen.queue_free()
 	screen = next

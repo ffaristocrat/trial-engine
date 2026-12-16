@@ -1,5 +1,6 @@
 room = "greenhouse"
 name = "Greenhouse"
+floor = "Grounds"
 scene = "greenhouse.tscn"
 view = "walk"
 

@@ -101,6 +101,13 @@
 				"take": {
 					"$ref": "#/definitions/items"
 				},
+				"time": {
+					"enum": [
+						"day",
+						"night"
+					],
+					"type": "string"
+				},
 				"unlock": {
 					"$ref": "#/definitions/names"
 				}
@@ -175,6 +182,13 @@
 				},
 				"text": {
 					"$ref": "#/definitions/text"
+				},
+				"time": {
+					"enum": [
+						"day",
+						"night"
+					],
+					"type": "string"
 				},
 				"unlock": {
 					"$ref": "#/definitions/names"
@@ -314,6 +328,13 @@
 				"take": {
 					"$ref": "#/definitions/items"
 				},
+				"time": {
+					"enum": [
+						"day",
+						"night"
+					],
+					"type": "string"
+				},
 				"to": {
 					"type": "string"
 				},
@@ -442,6 +463,13 @@
 				"text": {
 					"$ref": "#/definitions/text"
 				},
+				"time": {
+					"enum": [
+						"day",
+						"night"
+					],
+					"type": "string"
+				},
 				"to": {
 					"type": "string"
 				},
@@ -488,6 +516,9 @@
 				},
 				"knock": {
 					"$ref": "#/definitions/effects"
+				},
+				"name": {
+					"$ref": "#/definitions/text"
 				},
 				"outcome": {
 					"type": "string"

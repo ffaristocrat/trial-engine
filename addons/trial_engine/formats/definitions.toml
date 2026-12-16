@@ -30,6 +30,7 @@ coins = { type = "integer" }
 status = { type = "object", x-key-names = "character", additionalProperties = { type = "string" } }
 unlock = { "$ref" = "#/definitions/names" }
 protagonist = { type = "string", x-names = "character" }
+time = { type = "string", enum = ["day", "night"] }
 
 [route]
 type = "object"
@@ -127,11 +128,12 @@ type = "object"
 additionalProperties = false
 
 [world_thing.properties]
+name = { "$ref" = "#/definitions/text" }              # what the prompt calls it
 at = { type = "string" }
 pose = { type = "string" }
 talk = { type = "string", x-names = "scene" }
 scene = { type = "string", x-names = "scene" }
-play = { type = "string" }
+play = { type = "string", x-names = "graph" }        # another graph, then back here
 outcome = { type = "string" }
 when = { "$ref" = "#/definitions/condition" }
 knock = { "$ref" = "#/definitions/effects" }

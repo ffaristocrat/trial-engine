@@ -7,7 +7,7 @@ cast.mira = { at = "window_seat", pose = "sad", talk = "mira_alibi" }
 spots.clock = { scene = "library_clock" }     # this scene gives stopped_clock
 
 [room.hall_2f]
-cast.jonas = { at = "stairs", pose = "think", talk = "jonas_log" }    # gives chime_log
+cast.jonas = { at = "landing", pose = "think", talk = "jonas_log" }    # gives chime_log
 spots.key_hook = { scene = "key_hook" }       # gives library_key
 
 [room.greenhouse]

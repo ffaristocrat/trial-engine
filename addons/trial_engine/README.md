@@ -10,10 +10,12 @@ From the engine's repository, `tools/new_game.sh ../my-game` makes a project wit
 
 | | |
 |---|---|
-| **Story panel**, at the bottom of the editor | Lists mistakes about a second after any file is saved. Double-click one to find its file. |
+| **Story panel**, at the bottom of the editor | Lists mistakes about a second after any file is saved, and every picture, sound and scene still missing. Double-click one to find its file. |
 | **Play from here**, in that panel | Starts at the selected segment, as if you had taken the shortest route there. You can add clues and flags. |
 | **F2** while playing | Swaps a segment for its stand-in, where you pick how it ends. Anything the segment would have given is skipped too. |
-| **Esc** or Start while playing | Save, load, start the part again, or leave |
+| **Saving a file** while playing | Restarts the current part with the change, in the same room. A mistake is shown instead, and the old version keeps running. |
+| **Tab** or the top face button while playing | The handbook: map, clues, people and gifts |
+| **Esc**, P or Start while playing | Save, load, start the part again, or leave |
 
 From the command line:
 
@@ -24,6 +26,17 @@ godot --headless --path . -s addons/trial_engine/cli/check.gd
 ```bash
 godot --path . -- --from=chapters/ch1/trial.toml:ballot --give=wet_umbrella --set=some_flag
 ```
+
+## Build a room
+
+Make a 3D scene next to the room's `.toml` file. Give it collision shapes to walk on and bump into, and a `Marker3D` with the right name for each of these:
+
+- **Exits:** where you stand after coming in, with the arrow (minus Z) pointing into the room and the door 0.6 m behind.
+- **People:** where they stand, on the floor.
+- **Things to examine:** right on the thing, at its own height.
+- **`start`**, if you like: where the player begins. Otherwise it is the first exit.
+
+Until the scene exists, the engine builds a plain room with everything in it. Nodes named in a variant are shown or hidden, so they can be anything.
 
 ## Add a segment type
 
@@ -44,5 +57,6 @@ godot --headless --path . -s addons/trial_engine/cli/write_schemas.gd
 | `state/` | Clues, flags, bonds and so on; saves |
 | `flow/` | Runs the graphs; the route bot |
 | `segments/` | One folder per segment type |
-| `stage/`, `ui/` | Characters, sound, text marks; title and pause screens |
+| `world/` | Rooms, walking, and what every walking segment shares |
+| `stage/`, `ui/` | Characters, sound, text marks; title, pause and handbook screens |
 | `editor/`, `cli/` | The Godot plugin, export step and command-line tools |

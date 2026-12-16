@@ -12,8 +12,13 @@ var content: RefCounted
 var state: State
 ## Where we are: one entry per nested graph, the innermost last: { graph, segment, pov }
 var frames: Array = []
-## How things stood on entering the current segment: { frames, state }
+## How things stood on entering the current segment: { frames, state }. A segment that can be saved
+## part way through adds `inside`, which is whatever it needs to carry on from there.
 var snapshot := {}
+## The same, but always from the very start of the segment: { frames, state }
+var entry := {}
+## Where in the current segment to carry on, or {} to begin it.
+var inside := {}
 ## The name of the ending, once the first graph has ended.
 var ending := ""
 ## What went wrong, if the story cannot go on.
@@ -103,7 +108,7 @@ func pick(index: int) -> void:
 
 ## Back to how things were on entering this segment.
 func retry() -> void:
-	resume(snapshot)
+	resume(entry)
 
 
 ## Goes to a saved position and enters its segment again.
@@ -112,7 +117,9 @@ func resume(save: Dictionary) -> void:
 	ending = ""
 	passed = []
 	frames = save.frames.duplicate(true)
-	state.data = save.state.duplicate(true)
+	# A save from an older version of the engine may lack something that has been added since.
+	state = State.new(content)
+	state.data.merge(save.state.duplicate(true), true)
 	# The story may have changed since the save was made.
 	while frames.size() > 0 and not content.files.has(frames[-1].graph):
 		frames.pop_back()
@@ -120,16 +127,48 @@ func resume(save: Dictionary) -> void:
 		if not content.data(frames[i].graph).get("segment", {}).has(frames[i].segment):
 			frames.resize(i + 1)
 			frames[i].segment = content.data(frames[i].graph).start
+			frames[i].erase("inside")
+			save = {}
 			break
 	if frames.is_empty():
 		start()
+	elif save.has("inside"):
+		# Part way through, so the effects of entering have already been applied.
+		inside = save.inside.duplicate(true)
+		entry = save.get("entry", {})
+		_keep(inside)
+		passed = [place()]
 	else:
 		_enter(frames[-1].segment)
 
 
+## Remembers the current segment as it is now, so that a save or a reload carries on from here.
+func checkpoint(where: Dictionary) -> void:
+	_keep(where)
+
+
+func _keep(where: Dictionary) -> void:
+	if entry.is_empty():
+		entry = { frames = frames.duplicate(true), state = state.data.duplicate(true) }
+	snapshot = { frames = frames.duplicate(true), state = state.data.duplicate(true), inside = where.duplicate(true), entry = entry }
+
+
+## Plays another graph in the middle of this segment, which carries on from `where` afterwards.
+func play_graph(name: String, where: Dictionary) -> void:
+	passed = []
+	var path: String = content.find("graph", name, graph())
+	if path == "":
+		error = "there is no graph called '%s'" % name
+		return
+	frames[-1].inside = where.duplicate(true)
+	frames[-1].entry = entry
+	_open_graph(path, state.data.pov)
+	_enter(content.data(path).start)
+
+
 ## The exact situation, without entering anything again. Used by the route bot.
 func hold() -> Dictionary:
-	return { frames = frames.duplicate(true), state = state.data.duplicate(true), snapshot = snapshot }
+	return { frames = frames.duplicate(true), state = state.data.duplicate(true), snapshot = snapshot, entry = entry }
 
 
 func put_back(held: Dictionary) -> void:
@@ -138,6 +177,7 @@ func put_back(held: Dictionary) -> void:
 	frames = held.frames.duplicate(true)
 	state.data = held.state.duplicate(true)
 	snapshot = held.snapshot
+	entry = held.entry
 
 
 func _open_graph(path: String, pov: String) -> void:
@@ -148,6 +188,7 @@ func _open_graph(path: String, pov: String) -> void:
 
 
 func _enter(id: String) -> void:
+	inside = {}
 	for step in MAX_STEPS:
 		if not content.data(graph()).segment.has(id):
 			error = "route to '%s', which does not exist in %s" % [id, graph().get_file()]
@@ -155,6 +196,7 @@ func _enter(id: String) -> void:
 		frames[-1].segment = id
 		passed.append(place())
 		snapshot = { frames = frames.duplicate(true), state = state.data.duplicate(true) }
+		entry = snapshot
 		var now := segment()
 		if now.has("when") and not state.holds(now.when, graph()):
 			id = _route("", true)
@@ -176,6 +218,16 @@ func _enter(id: String) -> void:
 			frames.pop_back()
 			if frames.is_empty():
 				ending = outcome
+				return
+			if frames[-1].has("inside"):
+				# This graph was played in the middle of a segment, which now carries on.
+				inside = frames[-1].inside
+				entry = frames[-1].entry
+				frames[-1].erase("inside")
+				frames[-1].erase("entry")
+				state.data.pov = segment().get("pov", frames[-1].pov)
+				passed.append(place())
+				_keep(inside)
 				return
 			id = _leave(outcome)
 			if id == "":

@@ -5,7 +5,7 @@ extends RefCounted
 
 const Conditions := preload("../content/conditions.gd")
 
-const EFFECTS := ["give", "take", "set", "bond", "coins", "status", "unlock", "protagonist"]
+const EFFECTS := ["give", "take", "set", "bond", "coins", "status", "unlock", "protagonist", "time"]
 const SHARED_BY_DEFAULT := ["clues", "gifts", "coins"]
 
 var data := {}
@@ -21,6 +21,7 @@ func _init(content: RefCounted) -> void:
 		chapter = 0,
 		night = false,
 		flags = {}, visited = {}, status = {}, unlocked = {},
+		met = {},  # characters who have spoken
 		shared = {},  # kept when the protagonist changes
 		own = {},  # protagonist -> what only they have
 	}
@@ -42,6 +43,24 @@ func belongings(kind: String) -> Dictionary:
 	var shared: Array = _content.game.get("progress", {}).get("shared", SHARED_BY_DEFAULT)
 	var holder: Dictionary = data.shared if kind in shared else data.own.get_or_add(player(), {})
 	return holder.get_or_add(kind, {})
+
+
+## Which of a character's bond events have been seen. They belong together with the bond itself.
+func bond_events(character: String) -> Dictionary:
+	return belongings("bonds").get_or_add("#events", {}).get_or_add(character, {})
+
+
+## The next bond event that can happen with a character, or {} if there is none yet.
+func next_bond_event(character: String, graph: String) -> Dictionary:
+	for event: Dictionary in _content.get_named("character", character).get("bond", {}).get("event", []):
+		if not bond_events(character).has(event.id):
+			# They happen in order, so one that is not open yet holds back the rest.
+			return event if not event.has("when") or holds(event.when, graph) else {}
+	return {}
+
+
+func is_alive(character: String) -> bool:
+	return data.status.get(character, "") != "dead"
 
 
 func has_item(name: String) -> bool:
@@ -70,6 +89,8 @@ func apply(effects: Dictionary) -> void:
 		data.status[name] = effects.status[name]
 	for name: String in _list(effects.get("unlock", [])):
 		data.unlocked[name] = true
+	if effects.has("time"):
+		data.night = effects.time == "night"
 	if effects.has("protagonist"):
 		data.protagonist = effects.protagonist
 

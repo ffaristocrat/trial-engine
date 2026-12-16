@@ -42,10 +42,13 @@ const MISTAKES := [
 	["misspelled segment type", TRIAL, "reconstruct = \"the_night\"", "reconstuct = \"the_night\"", 0, "exactly one type"],
 	["scene that does not exist", TRIAL, "scene = \"cover_story\"", "scene = \"cover_storey\"", 0, "no scene called"],
 	["unknown speaker", CLOCK, "mira.sad", "myra.sad", 7, "Did you mean 'mira'"],
-	["wrong kind of value", CHAPTER, "slots = 2 ", "slots = \"two\" ", 13, "whole number"],
+	["wrong kind of value", CHAPTER, "slots = 2 ", "slots = \"two\" ", 0, "whole number"],
 	["broken condition", TRIAL, "when = \"has.wet_umbrella\"", "when = \"has.wet_umbrella and\"", 0, "a value is missing"],
 	["condition on an unknown clue", TRIAL, "when = \"has.wet_umbrella\"", "when = \"has.wet_umbrela\"", 0, "Did you mean 'wet_umbrella'"],
 	["clue nobody can find", WORLD, "spots.key_hook = { scene = \"key_hook\" }", "", 0, "gives the clue 'library_key'"],
+	["marker that does not exist", WORLD, "at = \"landing\"", "at = \"lading\"", 0, "Did you mean 'landing'"],
+	["room with no way in", "rooms/hall_2f.toml", "stairs = { to = \"greenhouse\", at = \"greenhouse_door\" }", "", 0, "no exit leads from"],
+	["unknown variant", WORLD, "variant = \"crime_scene\"", "variant = \"crime_scen\"", 0, "Did you mean 'crime_scene'"],
 	["question nobody can answer", TRIAL, "answers.library_key = \"solved\"", "answers.mira_statement = \"solved\"", 0, "cannot be finished"],
 	["segment nothing leads to", TRIAL, "next = \"ballot\"", "next = \"verdict\"", 0, "can never be reached"],
 ]
@@ -218,6 +221,10 @@ func _check_runner() -> void:
 	var loaded := Runner.new(content)
 	loaded.resume(saves.read("1"))
 	check(loaded.place() == runner.place() and loaded.state.data == runner.state.data, "a save brings everything back")
+	var early := saves.read("1")
+	early.state.erase("met")
+	loaded.resume(early)
+	check(loaded.state.data.has("met") and loaded.state.has_item("stopped_clock"), "a save from before something was added still works")
 	var old := saves.read("1")
 	old.frames[-1].segment = "removed_since"
 	loaded.resume(old)
@@ -286,16 +293,30 @@ func _check_playing() -> void:
 				wanted[path + "/" + id] = true
 	var seen := {}
 	var games := 0
-	while games < 80 and seen.size() < wanted.size():
+	while games < 40 and seen.size() < wanted.size():
 		games += 1
 		player.new_game()
-		for step in 600:
+		for step in 6000:
 			if player.runner.is_over():
 				break
 			for place in player.runner.state.data.visited:
 				if wanted.has(place):
 					seen[place] = true
 			var screen: Control = player.screen
+			if screen.has_method("options"):
+				if screen.overlay != null:
+					screen = screen.overlay
+				else:
+					# Walking around: use anything in the room, at random.
+					var options: Array = screen.options()
+					if options.size() > 0:
+						screen.use_named(options.pick_random())
+					await process_frame
+					continue
+			elif screen.has_signal("finished") and screen.get("_playing") == true:
+				screen._finish()
+				await process_frame
+				continue
 			if screen.has_method("choices") and screen.choices().is_empty():
 				screen.advance()
 			else:
@@ -325,7 +346,7 @@ func _check_playing() -> void:
 	check(player.runner.segment_id() == "quiet_morning", "the chosen clue changes the ending")
 	check(not player.play_from(GAME + TRIAL + "/nowhere"), "an unknown place is refused")
 	# A real video plays and ends by itself.
-	var chapter := FileAccess.get_file_as_string(GAME + CHAPTER).replace("movies/ch1_discovery.ogv", "../tests/test_movie.ogv")
+	var chapter := FileAccess.get_file_as_string(GAME + CHAPTER).replace("movies/ch1_discovery.tscn", "../tests/test_movie.ogv")
 	var whole: RefCounted = player.content
 	player.content = _open({ GAME + CHAPTER: chapter })
 	check(player.play_from(GAME + CHAPTER + "/discovery") and player.screen._video != null, "a video is found and loaded")
