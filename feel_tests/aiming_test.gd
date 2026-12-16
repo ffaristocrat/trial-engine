@@ -6,6 +6,7 @@ const Controls := preload("controls.gd")
 const Placeholder := preload("placeholder.gd")
 const Shell := preload("shell.gd")
 const Statement := preload("statement.gd")
+const Styles := preload("styles.gd")
 const Reticle := preload("reticle.gd")
 
 const SEATS := 12
@@ -17,11 +18,14 @@ const TEXT_IN_FRONT := 1.1  # metres from the speaker towards the camera
 const DEBATE := [
 	[0, "I was in the archive all evening. [a]Nobody came in[/a].", Vector3(1, 0, 0), Vector3(0, 8, 2), Vector3(0.5, 0.1, 0)],
 	[4, "That can't be right. [a]The lamp was still warm[/a] when I got there!", Vector3(-1, 0.15, 0), Vector3(0, -10, -3), Vector3(-0.6, -0.2, 3)],
-	[7, "[a]There's only one key[/a], and it never leaves the office.", Vector3(0, 0.6, 0), Vector3(-6, 0, 0), Vector3(0.2, 0.4, 0)],
+	[7, "[a]There's only one key[/a], and it never leaves the office.", Vector3(0, 0.4, 0), Vector3(-6, 0, 0), Vector3(0.2, 0.4, 0)],
 	[8, "Then how did the window get open?\n[a]It was locked from the inside[/a].", Vector3(1, -0.1, 0.3), Vector3(0, 14, 0), Vector3(0.7, 0, -4)],
 	[2, "You're all guessing. [a]I heard footsteps at ten[/a].", Vector3(-1, 0, 0), Vector3(0, 0, 4), Vector3(0, -0.3, 0)],
 	[6, "Ten? The bell rang at ten. [a]You couldn't have heard anything[/a] over that.", Vector3(0.7, 0.3, 0), Vector3(4, -8, -2), Vector3(-0.5, 0.2, 5)],
 	[11, "The floor was dry, so [a]no one came in from the garden[/a].", Vector3(0, 0, 0.9), Vector3(0, 0, 0), Vector3(0.3, 0, 0)],
+	[9, "[a]Liar[/a]!", Vector3(1, 0, 0), Vector3(0, -6, 5), Vector3(0.4, 0, 4)],
+	[1, "When I left the library at half past nine the hall was empty, the lights were off, and [a]the garden door was already bolted[/a].", Vector3(-1, 0, 0), Vector3(0, 6, 0), Vector3(0.2, 0.1, 0)],
+	[3, "[a]Prove it[/a].", Vector3(-1, 0.1, 0), Vector3(0, 0, -4), Vector3(-0.3, -0.1, -3)],
 	[10, "[a]It rained after midnight[/a]. That proves nothing.", Vector3(-0.8, -0.3, 0), Vector3(0, 12, 3), Vector3(-0.4, 0.1, -3)],
 ]
 
@@ -47,6 +51,10 @@ var _bullet: MeshInstance3D
 var _bullet_from := Vector3.ZERO
 var _bullet_for := -1.0
 var _bullet_result := {}
+var _walls: Array[MeshInstance3D] = []
+var _floor: MeshInstance3D
+var _room := -1
+var _style_key := []
 var _figures: Array[Sprite3D] = []
 var _score := Label.new()
 var _popup := Label.new()
@@ -58,6 +66,7 @@ var _sound_block: AudioStreamPlayer
 
 func _ready() -> void:
 	_build_courtroom()
+	_restyle()
 	add_child(camera)
 	camera.make_current()
 	_bullet = MeshInstance3D.new()
@@ -118,6 +127,7 @@ func _process(delta: float) -> void:
 	var room_delta := 0.0 if _pause_for > 0.0 else delta
 	if Input.is_action_pressed("slow"):
 		room_delta *= Tuning.value("aiming/focus_speed")
+	_restyle()
 	_run_debate(room_delta)
 	_place_camera()
 	_move_reticle(delta)
@@ -237,17 +247,65 @@ func _speak() -> void:
 	_spoken = true
 	var line: Array = DEBATE[current]
 	statement = Statement.new()
-	statement.build(line[1], Tuning.value("aiming/text_size"))
-	statement.lifetime = Tuning.value("aiming/statement_time")
+	add_child(statement)
+	_style_key = _style_settings()
+	statement.build(line[1], Tuning.value("aiming/text_size"), _style())
+	statement.lifetime = time_for(line[1])
 	# Place it against where the camera will end up, so it is framed the same however fast the move is.
 	var view := _view(_to, 0.0)
 	var turn: Vector3 = line[3] * Tuning.value("aiming/text_tilt")
-	var facing := view.basis * Basis.from_euler(turn * PI / 180.0)
-	statement.velocity = view.basis * (line[2] as Vector3) * Tuning.value("aiming/text_speed")
+	# A long line covers the same path as an average one, only slower, so it is not off screen for longer.
+	var pace := minf(1.0, Tuning.value("aiming/statement_time") / statement.lifetime)
+	var drift: Vector3 = line[2] * Tuning.value("aiming/text_speed") * pace
+	# Text coming straight at the camera must not pass through it.
+	var room_ahead := maxf(Tuning.value("aiming/camera_distance") - TEXT_IN_FRONT - 1.2, 0.0)
+	drift.z = clampf(drift.z, -room_ahead * 2.0 / statement.lifetime, room_ahead * 2.0 / statement.lifetime)
+	statement.velocity = view.basis * drift
 	var middle := _toward(_to.x) * RING + Vector3.UP * (FACE - 0.4) + view.basis.z * TEXT_IN_FRONT
-	add_child(statement)
-	statement.basis = facing
+	statement.basis = view.basis * Basis.from_euler(turn * PI / 180.0)
 	statement.position = middle - statement.velocity * statement.lifetime / 2.0
+
+
+## How long a line stays, judged by its syllables against an average line.
+func time_for(source: String) -> float:
+	var length: float = Styles.syllables(Statement.unmark(source).text) / Tuning.value("aiming/average_syllables")
+	var time := Tuning.value("aiming/statement_time") * lerpf(1.0, length, Tuning.value("aiming/length_effect"))
+	return maxf(time, Tuning.value("aiming/shortest_time"))
+
+
+func _style() -> Dictionary:
+	var colors: Array = Styles.COLORS[int(Tuning.value("aiming/colors"))]
+	var speaker := Color.from_hsv(float(DEBATE[current][0]) / SEATS, 0.4, 1.0)
+	return {
+		font = Styles.font(int(Tuning.value("aiming/font"))),
+		sizes = int(Tuning.value("aiming/sizes")),
+		size_amount = Tuning.value("aiming/size_amount"),
+		color = speaker if colors[1] == Color.TRANSPARENT else colors[1],
+		marked_color = colors[2],
+		outline = colors[3],
+		strip = Styles.STRIPS[int(Tuning.value("aiming/strip"))][1],
+	}
+
+
+func _style_settings() -> Array:
+	return ["font", "sizes", "size_amount", "colors", "strip", "text_size"].map(
+			func(key: String) -> float: return Tuning.value("aiming/" + key))
+
+
+## Applies a changed look at once, to the room and to the statement in the air.
+func _restyle() -> void:
+	var room := int(Tuning.value("aiming/room"))
+	if room != _room:
+		_room = room
+		var wall: Color = Styles.ROOMS[room][1]
+		var ground: Color = Styles.ROOMS[room][2]
+		for i in _walls.size():
+			_walls[i].material_override = Placeholder.matte(wall.darkened(0.15) if i % 2 == 0 else wall)
+		_floor.material_override = Placeholder.checker(ground.darkened(0.15), ground)
+	var key := _style_settings()
+	if key != _style_key and statement != null and not statement.claimed and not statement.broken:
+		_style_key = key
+		statement.build(DEBATE[current][1], Tuning.value("aiming/text_size"), _style())
 
 
 func _shot_now() -> Vector4:
@@ -293,16 +351,15 @@ func _build_courtroom() -> void:
 	disc.top_radius = 10.0
 	disc.bottom_radius = 10.0
 	disc.height = 0.2
-	var ground := MeshInstance3D.new()
-	ground.mesh = disc
-	ground.position.y = -0.1
-	ground.material_override = Placeholder.checker(Color(0.26, 0.2, 0.2), Color(0.32, 0.25, 0.24))
-	add_child(ground)
+	_floor = MeshInstance3D.new()
+	_floor.mesh = disc
+	_floor.position.y = -0.1
+	add_child(_floor)
 	for i in 24:
 		var angle := i * TAU / 24
-		var tone := Color(0.22, 0.24, 0.36) if i % 2 == 0 else Color(0.28, 0.3, 0.44)
-		var wall := Placeholder.box(self, Vector3(2.7, 6, 0.3), _toward(angle) * 10.0 + Vector3.UP * 3.0, tone)
+		var wall := Placeholder.box(self, Vector3(2.7, 6, 0.3), _toward(angle) * 10.0 + Vector3.UP * 3.0, Color.WHITE)
 		wall.rotation.y = angle
+		_walls.append(wall)
 	for i in SEATS:
 		var angle := i * TAU / SEATS
 		var person := Placeholder.figure(Color.from_hsv(float(i) / SEATS, 0.5, 0.8))

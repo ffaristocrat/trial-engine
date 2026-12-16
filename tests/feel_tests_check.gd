@@ -40,6 +40,25 @@ func _check_aiming() -> void:
 		var before: int = test.hits
 		await _pad_button(JOY_BUTTON_RIGHT_SHOULDER)
 		check(await _until(func() -> bool: return test.hits == before + 1, 60), "statement %d is hit" % i)
+	# Time follows length, and an average line keeps the time that was set.
+	var syllables: Callable = test.Styles.syllables
+	for pair: Array in [["Liar", 2], ["The lamp was still warm", 5], ["stopped", 1], ["wanted", 2], ["table", 2], ["evening", 3]]:
+		check(absi(syllables.call(pair[0]) - pair[1]) <= (1 if pair[0] in ["Liar", "evening"] else 0), "syllables in '%s'" % pair[0])
+	var times: Array = test.DEBATE.map(func(line: Array) -> float: return test.time_for(line[1]))
+	print("times: ", times.map(func(t: float) -> float: return snappedf(t, 0.1)))
+	check(times.min() >= Tuning.value("aiming/shortest_time") and times.max() > 8.0, "short and long lines differ")
+	# Every look builds, and the phrase can still be hit.
+	for key: String in ["font", "sizes", "colors", "strip", "room"]:
+		for def: Array in Tuning.DEFS.aiming:
+			if def[0] != key:
+				continue
+			for choice in def[6].size():
+				await _until(func() -> bool: return test.statement != null and test.statement.age > 0.5 and not test.statement.broken)
+				Tuning.change("aiming/" + key, choice)
+				await process_frame
+				_aim(test, test.statement.marked_areas[0])
+				check(test.aimed_at().kind == "marked", "%s '%s' can be hit" % [key, def[6][choice]])
+			Tuning.change("aiming/" + key, 0.0)
 	# Plain words are blocked, and empty air is neither.
 	await _until(func() -> bool: return test.current == 0 and test.statement != null and test.statement.age > 1.0)
 	_aim(test, test.statement.text_areas[0])
@@ -123,6 +142,8 @@ func _check_panel() -> void:
 	var before: float = Tuning.value("aiming/text_speed")
 	await _key(KEY_TAB)
 	check(test.shell.is_open(), "the panel opens")
+	while test.shell._rows[test.shell._selected].label.text != "Text drift speed (m/s)":
+		await _key(KEY_DOWN)
 	await _key(KEY_RIGHT)
 	check(is_equal_approx(Tuning.value("aiming/text_speed"), before + 0.05), "an arrow key changes the number")
 	await _close(test)

@@ -1,11 +1,22 @@
 extends RefCounted
 ## Every number that affects feel, in one place. Changes are saved to tuning.cfg.
 
-## section -> [key, label, default, min, max, step]
-const DEFS := {
+const Styles := preload("styles.gd")
+
+## section -> [key, label, default, min, max, step]. A choice between named things has the list as a 7th entry.
+static var DEFS := {
 	"aiming": [
-		["text_speed", "Text drift speed (m/s)", 0.35, 0.0, 2.0, 0.05],
-		["statement_time", "Time each statement stays (s)", 5.0, 1.5, 12.0, 0.25],
+		_choice("font", "Text: lettering", Styles.FONTS),
+		_choice("sizes", "Text: sizes within a line", Styles.SIZES),
+		["size_amount", "Text: how much sizes differ (x)", 1.0, 0.0, 2.5, 0.1],
+		_choice("colors", "Text: colours", Styles.COLORS),
+		_choice("strip", "Text: strip behind it", Styles.STRIPS),
+		_choice("room", "Courtroom colour", Styles.ROOMS),
+		["text_speed", "Text drift speed (m/s)", 0.35, 0.0, 6.0, 0.05],
+		["statement_time", "Time for an average line (s)", 5.0, 1.5, 12.0, 0.25],
+		["average_syllables", "Syllables in an average line", 15.0, 5.0, 30.0, 1.0],
+		["length_effect", "How much length changes the time", 0.8, 0.0, 1.5, 0.05],
+		["shortest_time", "Shortest time for any line (s)", 2.0, 0.5, 5.0, 0.25],
 		["gap", "Pause between statements (s)", 0.35, 0.0, 2.0, 0.05],
 		["text_size", "Text size (m)", 0.22, 0.1, 0.5, 0.01],
 		["text_tilt", "Text tilt (x)", 1.0, 0.0, 3.0, 0.1],
@@ -60,6 +71,10 @@ const DEFS := {
 static var values := {}
 static var path := ""
 static var dirty := false
+
+
+static func _choice(key: String, label: String, list: Array) -> Array:
+	return [key, label, 0.0, 0.0, list.size() - 1.0, 1.0, Styles.names(list)]
 
 
 ## Reads the saved numbers. Tests pass their own path so they never touch the owner's.

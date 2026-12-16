@@ -124,7 +124,7 @@ func _build_panel() -> void:
 	_panel = PanelContainer.new()
 	_panel.visible = false
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE, Control.PRESET_MODE_MINSIZE, 8)
-	_panel.offset_left = -520
+	_panel.offset_left = -560
 	var back := StyleBoxFlat.new()
 	back.bg_color = Color(0.05, 0.06, 0.09, 0.86)
 	back.set_content_margin_all(10)
@@ -142,7 +142,7 @@ func _build_panel() -> void:
 		var line := HBoxContainer.new()
 		var label := Label.new()
 		label.text = def[1]
-		label.custom_minimum_size.x = 280
+		label.custom_minimum_size.x = 270
 		label.add_theme_font_size_override("font_size", 14)
 		var slider := HSlider.new()
 		slider.min_value = def[3]
@@ -154,7 +154,7 @@ func _build_panel() -> void:
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var number := Label.new()
-		number.custom_minimum_size.x = 56
+		number.custom_minimum_size.x = 130
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		number.add_theme_font_size_override("font_size", 14)
 		line.add_child(label)
@@ -162,7 +162,7 @@ func _build_panel() -> void:
 		line.add_child(number)
 		list.add_child(line)
 		var index := _rows.size()
-		_rows.append({ line = line, label = label, slider = slider, number = number, default = def[2] })
+		_rows.append({ line = line, label = label, slider = slider, number = number, default = def[2], names = def[6] if def.size() > 6 else [] })
 		slider.value_changed.connect(func(to: float) -> void:
 			Tuning.change(section + "/" + def[0], to)
 			_selected = index
@@ -175,7 +175,7 @@ func _refresh() -> void:
 		var row := _rows[i]
 		var slider: HSlider = row.slider
 		var changed := not is_equal_approx(slider.value, row.default)
-		row.number.text = ("• " if changed else "") + String.num(slider.value, 3)
+		row.number.text = ("• " if changed else "") + (String.num(slider.value, 3) if row.names.is_empty() else row.names[int(slider.value)])
 		row.label.modulate = Color.YELLOW if i == _selected else Color.WHITE
 		row.number.modulate = row.label.modulate
 	if _panel.visible:
@@ -184,7 +184,7 @@ func _refresh() -> void:
 
 func _show_hint() -> void:
 	var tuning := "Back: tuning" if using_pad else "Tab: tuning"
-	_hint.offset_right = -540 if _panel.visible else -12
+	_hint.offset_right = -580 if _panel.visible else -12
 	if _panel.visible:
 		tuning = "D-pad: change numbers   Y: reset" if using_pad else "Sliders or arrows: change numbers   Backspace: reset"
 	_hint.text = "%s   %s   %s" % [pad_hint if using_pad else mouse_hint, tuning, "Start: menu" if using_pad else "Esc: menu"]

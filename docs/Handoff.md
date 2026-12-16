@@ -46,8 +46,9 @@ Section 9 of the plan lists the technical choices that follow from these, with r
 
 Both tests are in `feel_tests/`, whose `README.md` lists the controls. Press F5 in Godot to start. This code will be thrown away.
 
-- **Tuning:** every number that affects feel is in `feel_tests/tuning.gd` and can be changed while playing (Tab, or Back on a gamepad). Changes are saved to `feel_tests/tuning.cfg`. No such file means nobody has changed anything yet.
+- **Tuning:** every number that affects feel is in `feel_tests/tuning.gd` and can be changed while playing (Tab, or Back on a gamepad). Changes are saved to `feel_tests/tuning.cfg`.
 - **When the owner is happy:** commit `tuning.cfg` and copy its numbers into the design plan, because phase 3 needs them.
+- **First round of feedback (16 December 2026):** text should move much faster than the first default. Time on screen should depend on the length of the line, with 5 seconds right for an average one; the test estimates this from syllables. The owner is now comparing lettering, sizes within a line and colours.
 - **The defaults are guesses.** They have been checked for working, not for feel.
 
 Automatic checks, from the repository root:
