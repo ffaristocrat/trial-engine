@@ -79,8 +79,7 @@ func start_aiming() -> void:
 
 ## Puts a label in the bottom left corner, `up` pixels from the bottom.
 func corner_label(label: Label, up: float) -> Label:
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 8)
+	Look.outline(label, 8)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if label.get_parent() == null:
 		add_child(label)

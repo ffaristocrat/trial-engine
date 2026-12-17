@@ -22,8 +22,12 @@ func _run() -> void:
 	player = load("res://addons/trial_engine/player.tscn").instantiate()
 	player.game_file = GAME + "game.toml"
 	root.add_child(player)
+	Options.reset()  # not whatever this computer's player has chosen
 	await _frames(3)
 	Options.sound_delay = 0.0
+	# These tests set the clock by hand, which a song would put right again.
+	for stage: Dictionary in player.content.get_named("rhythm", "eight_strokes").stage:
+		stage.erase("song")
 	await _check_team_debate()
 	await _check_rhythm()
 	await _check_calibration()

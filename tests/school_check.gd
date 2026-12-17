@@ -5,6 +5,7 @@ extends SceneTree
 const GAME := "res://sample_game/"
 const CHAPTER := GAME + "chapters/ch1/chapter.toml"
 const Handbook := preload("res://addons/trial_engine/ui/handbook.gd")
+const Options := preload("res://addons/trial_engine/ui/options.gd")
 
 var failures := 0
 var passed := 0
@@ -20,6 +21,7 @@ func _run() -> void:
 	player = load("res://addons/trial_engine/player.tscn").instantiate()
 	player.game_file = GAME + "game.toml"
 	root.add_child(player)
+	Options.reset()  # not whatever this computer's player has chosen
 	player.saves.folder = "user://saves/school_check"
 	await _frames(3)
 	await _check_walking()

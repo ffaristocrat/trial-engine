@@ -1,19 +1,24 @@
 [stopped_clock]
 name = "Stopped Clock"
+image = "pictures/clues/stopped_clock.svg"
 text = "The library clock stopped at nine exactly. Something is wedged in its gears, so it cannot have chimed nine."
 
 [chime_log]
 name = "Chime Log"
+image = "pictures/clues/chime_log.svg"
 text = "A logbook of every chime the library clock makes. The last entry is for eight o'clock."
 
 [library_key]
 name = "Library Key"
+image = "pictures/clues/library_key.svg"
 text = "The only spare key to the library. It hangs on a hook in the second-floor hall, and Cass signed for it at half past eight."
 
 [wet_umbrella]
 name = "Wet Umbrella"
+image = "pictures/clues/wet_umbrella.svg"
 text = "Found dripping in the greenhouse. The initials on the handle are C.R."
 
 [mira_statement]
 name = "Mira's Statement"
+image = "pictures/clues/mira_statement.svg"
 text = "Mira admits she was paid to say she heard the chime. She did not know what it was for."

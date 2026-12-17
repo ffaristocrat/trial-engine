@@ -15,7 +15,7 @@ func begin(config: Dictionary, ctx: SegmentContext) -> void:
 	_price = config.gift_machine
 	add_child(Look.backdrop())
 	var list := Look.column(16)
-	list.add_child(Look.label(ctx.content.term("gift_machine"), 36, Look.ACCENT))
+	list.add_child(Look.label(ctx.content.term("gift_machine"), 36, Look.accent))
 	list.add_child(_coins)
 	list.add_child(_result)
 	_try = Look.button("%s (%d)" % [ctx.content.term("try_once"), _price], try_once)

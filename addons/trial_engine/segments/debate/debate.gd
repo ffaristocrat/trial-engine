@@ -21,7 +21,7 @@ var _beats: Array = []  # lists of statement indexes that fly together
 var _spoken := false
 var _gap := 0.0
 var _pause := 0.0
-var _speaker := Look.label("", 22, Look.ACCENT)
+var _speaker := Look.label("", 22, Look.accent)
 var _done := {}  # "statement/target" that has given its bonus or been absorbed
 
 
@@ -104,7 +104,7 @@ func land(statement: Dictionary, target: String) -> void:
 		return
 	if data.get("absorb", {}).has(target):
 		statement.text.claimed = false
-		notice(ctx.content.term("absorb_instead") % ("B" if _using_pad else ctx.content.term("right_button")))
+		notice(ctx.content.term("absorb_instead") % Controls.name_of(ctx.content, "trial_absorb", _using_pad))
 		return
 	_answer(statement, target)
 
@@ -269,6 +269,7 @@ func _launch(index: int, place: int) -> void:
 		style.size *= 1.15
 	text.motion = _styles.motion([_data.get("motion"), character.get("motion"), data.get("motion")], "left" if index % 2 == 0 else "right")
 	text.lifetime = data.get("time", _styles.time_for(Markup.parse(source, _styles.named()).text))
+	text.lifetime /= Options.now.pace
 	if text.motion.by_word:
 		# The last word gets its full time too.
 		text.lifetime += source.split(" ").size() * text.motion.word_delay
@@ -316,11 +317,11 @@ func show_ammo() -> void:
 
 func keys_text() -> String:
 	var content := ctx.content
-	var parts := [content.term("keys_debate_pad" if _using_pad else "keys_debate")]
+	var parts := [Controls.hint(content, "keys_debate_pad" if _using_pad else "keys_debate", _using_pad)]
 	if can_lie():
-		parts.append(content.term("keys_lie_pad" if _using_pad else "keys_lie"))
+		parts.append(Controls.hint(content, "keys_lie", _using_pad))
 	if _data.statement.any(func(data: Dictionary) -> bool: return data.has("absorb")):
-		parts.append(content.term("keys_absorb_pad" if _using_pad else "keys_absorb"))
+		parts.append(Controls.hint(content, "keys_absorb", _using_pad))
 	return "   ".join(parts)
 
 

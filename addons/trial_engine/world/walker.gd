@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## The numbers come from the walking test in phase 0.
 
 const Controls := preload("../ui/controls.gd")
+const Options := preload("../ui/options.gd")
 
 const WALK := 3.5
 const RUN := 5.6
@@ -80,8 +81,9 @@ func look_away() -> void:
 
 
 func turn(degrees: Vector2) -> void:
+	degrees *= Options.now.look_speed
 	yaw -= deg_to_rad(degrees.x)
-	pitch = clampf(pitch - deg_to_rad(degrees.y), -1.4, 1.4)
+	pitch = clampf(pitch - deg_to_rad(degrees.y) * (-1.0 if Options.now.invert_look else 1.0), -1.4, 1.4)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -114,7 +116,7 @@ func _place_camera(delta: float) -> void:
 	# Movement runs at 60 steps a second; blending between steps keeps faster screens smooth.
 	var at := _was.lerp(_now, Engine.get_physics_interpolation_fraction())
 	_bob = lerpf(_bob, clampf(Vector2(velocity.x, velocity.z).length() / 2.0, 0.0, 1.0), 1.0 - exp(-delta * 10.0))
-	at.y += EYES - absf(sin(_walked / STRIDE * PI)) * _bob * BOB
+	at.y += EYES - absf(sin(_walked / STRIDE * PI)) * _bob * (0.0 if Options.now.calm else BOB)
 	var own := Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0)), at)
 	_close = move_toward(_close, 1.0 if _close_wanted else 0.0, delta / CLOSE_UP_TIME)
 	camera.global_transform = own.interpolate_with(_close_view, smoothstep(0.0, 1.0, _close)) if _close > 0.0 else own

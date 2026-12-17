@@ -49,7 +49,7 @@ func in_rounds() -> bool:
 
 func keys_text() -> String:
 	var kind := "keys_duel" if in_rounds() else "keys_last"
-	return ctx.content.term(kind + "_pad" if _using_pad else kind)
+	return Controls.hint(ctx.content, kind + "_pad" if _using_pad and kind == "keys_last" else kind, _using_pad)
 
 
 ## In the rounds, the button draws the blade instead of firing.

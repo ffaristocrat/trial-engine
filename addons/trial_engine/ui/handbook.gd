@@ -65,7 +65,7 @@ func _ready() -> void:
 func show_page(title: String) -> void:
 	page = title
 	for tab in _tabs.get_children():
-		tab.modulate = Look.ACCENT if tab.get_meta("page", "") == title else Color.WHITE
+		tab.modulate = Look.accent if tab.get_meta("page", "") == title else Color.WHITE
 	_clear(_list)
 	_clear(_detail)
 	call("_show_" + title)
@@ -89,7 +89,7 @@ func _show_map() -> void:
 	var open: Array = _segment.open_rooms()
 	for floor_name: String in floors:
 		if floor_name != "":
-			_list.add_child(Look.label(floor_name, 18, Look.ACCENT))
+			_list.add_child(Look.label(floor_name, 18, Look.accent))
 		for entry: Array in floors[floor_name]:
 			var here: bool = entry[0] == _segment.room_name
 			var button := Look.button(entry[1] if not here else "%s  (%s)" % [entry[1], _content.term("you_are_here")], travel.emit.bind(entry[0]))
@@ -127,7 +127,7 @@ func _show_people() -> void:
 
 func _show_gifts() -> void:
 	var gifts: Dictionary = _runner.state.belongings("gifts")
-	_detail.add_child(Look.label("%s: %d" % [_content.term("coins"), _runner.state.belongings("coins").get("amount", 0)], 20, Look.ACCENT))
+	_detail.add_child(Look.label("%s: %d" % [_content.term("coins"), _runner.state.belongings("coins").get("amount", 0)], 20, Look.accent))
 	for gift: String in gifts:
 		var data: Dictionary = _content.get_named("gift", gift)
 		_list.add_child(Look.button("%s  x%d" % [data.get("name", gift), gifts[gift]], func() -> void:
@@ -136,7 +136,7 @@ func _show_gifts() -> void:
 
 func _show_detail(title: String, lines: Array, picture: Texture2D) -> void:
 	_clear(_detail)
-	_detail.add_child(Look.label(title, 28, Look.ACCENT))
+	_detail.add_child(Look.label(title, 28, Look.accent))
 	if picture != null:
 		var frame := TextureRect.new()
 		frame.texture = picture

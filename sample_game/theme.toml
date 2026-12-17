@@ -1,0 +1,15 @@
+# How the menus look. What people say in trials is in styles.toml.
+[color]
+back = "#14162b"
+accent = "#ffc94d"
+panel = "#141630eb"
+button = "#2c3150"
+dim = "#b9bddb"
+
+[shape]
+corner = 10
+
+[title]
+picture = "pictures/title.svg"
+music = "island"                              # audio/island.ogg
+side = "left"

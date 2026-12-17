@@ -3,6 +3,7 @@ extends Node3D
 ## The camera's numbers come from the aiming test in phase 0.
 
 const Portraits := preload("../stage/portraits.gd")
+const Options := preload("../ui/options.gd")
 
 const PERSON_HEIGHT := 1.7
 const PICTURE_SIZE := 0.8
@@ -155,7 +156,7 @@ func is_settling() -> bool:
 
 
 func shake() -> void:
-	_shake = 1.0
+	_shake = 0.0 if Options.now.calm else 1.0
 
 
 ## A place for text, `up` metres above the usual line, as it will look once the camera has arrived. It is
@@ -208,6 +209,9 @@ func _shot(who: String, move: String) -> Array:
 	var seat: Vector3 = _seats.get(who, _centre + Vector3.BACK * STAND_IN_RADIUS)
 	var out := seat - _centre
 	var kind: Array = MOVES.get(move, MOVES.steady)
+	if Options.now.calm:
+		# No tilting and no creeping closer.
+		kind = [kind[0], kind[1], 0.0, kind[3], 0.0]
 	_zoom = kind[4]
 	var angle := atan2(out.x, out.z)
 	if _from.size() > 0:

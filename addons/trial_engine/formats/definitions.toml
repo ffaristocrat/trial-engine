@@ -120,7 +120,9 @@ voice = { type = "string" }
 camera = { "$ref" = "#/definitions/camera" }
 target = { type = "string" }
 sound = { type = "string" }
-music = { type = "string" }
+caption = { "$ref" = "#/definitions/text" }           # what the sound is, for players who turn captions on
+music = { type = "string" }                           # plays on after the scene; "" stops it
+background = { type = "string", x-file = true }       # a picture behind everyone; "" for none
 wait = { type = "number", minimum = 0 }
 
 # Someone to talk to or something to examine. `outcome` ends the segment that uses the world.

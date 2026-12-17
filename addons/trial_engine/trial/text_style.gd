@@ -6,6 +6,7 @@ extends RefCounted
 
 const Markup := preload("../stage/markup.gd")
 const Motion := preload("motion.gd")
+const Options := preload("../ui/options.gd")
 
 const DEFAULTS := { font = "", size = 1.0, color = "white", target_color = "#ffbf26", support_color = "#5cc8ff",
 		outline = "black", strip = "none" }
@@ -47,6 +48,7 @@ func look(levels: Array) -> Dictionary:
 	var out := DEFAULTS.duplicate()
 	for level: Variant in [_styles.get("default")] + levels:
 		out.merge(_open(level, _styles), true)
+	out.size *= Options.now.text_size
 	return out
 
 
@@ -64,6 +66,9 @@ func motion(levels: Array, side: String) -> Dictionary:
 	var out := Motion.DEFAULTS.merged(Motion.STYLES.get(kind, Motion.STYLES.slide), true)
 	out.from = side
 	out.merge(changes, true)
+	if Options.now.calm:
+		# It may still cross the room or come closer, but it arrives and leaves by fading.
+		out.merge({ enter = "fade", exit = "fade", by_word = false, angle = 0.0 }, true)
 	return out
 
 
@@ -97,8 +102,8 @@ func time_for(text: String) -> float:
 ## without those letters, half the number of characters.
 static func syllables(text: String) -> float:
 	var total := 0
-	var vowels := RegEx.create_from_string("[aeiouy]+")
-	for found in RegEx.create_from_string("[a-z']+|[0-9]").search_all(text.to_lower()):
+	var vowels := RegEx.create_from_string("[aeiouyà-æè-ïò-öø-ýÿœ]+")
+	for found in RegEx.create_from_string("[a-zß-öø-ÿœ']+|[0-9]").search_all(text.to_lower()):
 		var letters := found.get_string().replace("'", "")
 		var count := vowels.search_all(letters).size()
 		if count > 1 and letters.ends_with("e") and not letters.ends_with("le") and not letters.ends_with("ee"):

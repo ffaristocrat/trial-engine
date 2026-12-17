@@ -4,7 +4,7 @@ lines = [
 	{ wren.think = "The hands stopped at nine exactly." },
 	{ camera = "push_in", target = "clock" },
 	{ choice = ["open_case", "leave_it"] },
-	{ mira.sad = "It was running at dinner. I'd swear to it.", voice = "ch1_mira_012" },
+	{ mira.sad = "It was running at dinner. I'd swear to it." },
 	{ give = "stopped_clock" },
 ]
 

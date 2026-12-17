@@ -16,8 +16,7 @@ func start() -> void:
 	time_left = ctx.setting("time_limit")
 	var keys := Look.label(ctx.content.term("keys_blocks"), 15)
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	keys.add_theme_color_override("font_outline_color", Color.BLACK)
-	keys.add_theme_constant_override("outline_size", 8)
+	Look.outline(keys, 8)
 	add_child(keys)
 	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	keys.offset_top = -34
@@ -64,7 +63,8 @@ func clear(at: Vector2i) -> void:
 		return
 	if group.size() == 1:
 		sounds.effect("block")
-		time_left = maxf(time_left - SINGLE_COST, 0.1)
+		if time_left > 0.0:
+			time_left = maxf(time_left - SINGLE_COST, 0.1)
 	else:
 		sounds.effect("hit")
 	var changed := []

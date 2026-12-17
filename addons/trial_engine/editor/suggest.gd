@@ -17,7 +17,7 @@ func _init(content: RefCounted) -> void:
 	for kind: String in ["game", "graph", "scene", "world", "room", "character", "debate", "duel", "clues", "gifts", "skills", "styles"]:
 		_collect(Schema.format(kind), "")
 	for type: String in content.types:
-		_collect(Checks.segment_schema(type, content.types[type].definition), "")
+		_collect(Schema.segment(type, content.types[type].definition), "")
 	for name: String in Schema.definitions():
 		_collect(Schema.definitions()[name], "")
 
@@ -120,7 +120,7 @@ func _setting(path: String, before: String, lines: PackedStringArray, line: int)
 		var type := _type_in(lines, line)
 		if type == "":
 			return _content.types.keys() + Schema.format("segment").properties.keys()
-		return Checks.segment_schema(type, _content.types[type].definition).properties.keys()
+		return Schema.segment(type, _content.types[type].definition).properties.keys()
 	if kind == "scene" and open >= 0:
 		return _content.names("character") + Schema.definitions().line.properties.keys()
 	if kind == "debate" and section == "statement":

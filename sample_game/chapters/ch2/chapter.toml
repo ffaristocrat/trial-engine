@@ -4,6 +4,7 @@ title = "An Empty Stand"
 start = "opening"
 
 [segment.opening]
+music = "island"
 scene = "ch2_opening"
 next = "evening"
 

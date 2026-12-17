@@ -3,13 +3,23 @@ extends Control
 
 signal new_game
 signal load_game(slot: String)
+signal language_chosen(to: String)
+signal music_wanted(name: String)
 
 const Look := preload("look.gd")
 const Saves := preload("../state/saves.gd")
+const OptionsPage := preload("options_page.gd")
+const Credits := preload("credits.gd")
+
+## Set by the player screen after a language was chosen, to come straight back to the options.
+var opens_options := false
+var languages := {}
 
 var _content: RefCounted
 var _saves: Saves
 var _menu := Look.column()
+var _front := Control.new()
+var _page: Control
 var _waiting := true
 
 
@@ -20,15 +30,46 @@ func setup(content: RefCounted, saves: Saves) -> void:
 
 func _ready() -> void:
 	Look.fill(self)
+	var theme: Dictionary = _content.theme().get("title", {})
 	add_child(Look.backdrop())
-	Look.centre(self, _menu)
-	var name := Look.label(_content.game.get("title", ""), 52, Look.ACCENT)
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_menu.add_child(name)
+	var picture: String = _content.asset(theme.get("picture", ""))
+	if picture != "":
+		var behind := TextureRect.new()
+		behind.texture = load(picture)
+		behind.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		behind.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		behind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(Look.fill(behind))
+	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(Look.fill(_front))
+	match theme.get("side", "centre"):
+		"left":
+			_front.anchor_right = 0.45
+		"right":
+			_front.anchor_left = 0.55
+	Look.centre(_front, _menu)
+	var logo: String = _content.asset(theme.get("logo", ""))
+	if logo != "":
+		var mark := TextureRect.new()
+		mark.texture = load(logo)
+		mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		mark.custom_minimum_size = Vector2(460, 180)
+		_menu.add_child(mark)
+	else:
+		var name := Look.title(_content.game.get("title", ""), 52)
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		Look.outline(name, 12)
+		_menu.add_child(name)
 	# Browsers allow sound, mouse capture and gamepads only after the player presses something.
 	var press := Look.label(_content.term("press_start"), 22)
 	press.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Look.outline(press, 8)
 	_menu.add_child(press)
+	if opens_options:
+		_waiting = false
+		_show_menu()
+		open_options()
 
 
 func _input(event: InputEvent) -> void:
@@ -40,8 +81,33 @@ func _input(event: InputEvent) -> void:
 		_show_menu()
 
 
+func open_options() -> void:
+	var page := OptionsPage.new()
+	page.setup(_content, _saves)
+	page.languages = languages
+	page.language_chosen.connect(language_chosen.emit)
+	_open(page)
+
+
+func open_credits() -> void:
+	var page := Credits.new()
+	page.setup(_content)
+	_open(page)
+
+
+func _open(page: Control) -> void:
+	_page = page
+	_front.visible = false
+	add_child(page)
+	page.closed.connect(func() -> void:
+		page.queue_free()
+		_front.visible = true
+		Look.focus_first(_menu))
+
+
 func _show_menu() -> void:
 	_menu.get_child(1).queue_free()
+	music_wanted.emit(_content.theme().get("title", {}).get("music", ""))
 	if _saves.has_any():
 		_menu.add_child(Look.button(_content.term("continue"), func() -> void: load_game.emit(Saves.AUTO)))
 	_menu.add_child(Look.button(_content.term("new_game"), new_game.emit))
@@ -50,11 +116,14 @@ func _show_menu() -> void:
 		var save := _saves.read(slot)
 		if not save.is_empty():
 			_menu.add_child(Look.button("%s %s: %s" % [_content.term("load"), slot, save.label], load_game.emit.bind(slot)))
+	_menu.add_child(Look.button(_content.term("options"), open_options))
+	_menu.add_child(Look.button(_content.term("credits"), open_credits))
 	if not OS.has_feature("web"):
 		_menu.add_child(Look.button(_content.term("quit"), func() -> void: get_tree().quit()))
 	var endings := _saves.endings()
 	if endings.size() > 0:
 		var found := Look.label("%s: %s" % [_content.term("endings_found"), ", ".join(endings.map(func(name: String) -> String: return _content.term(name)))], 16)
 		found.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		Look.outline(found, 6)
 		_menu.add_child(found)
 	Look.focus_first(_menu)

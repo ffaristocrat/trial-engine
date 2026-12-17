@@ -7,12 +7,15 @@ const Content := preload("content.gd")
 const Conditions := preload("conditions.gd")
 const Schema := preload("schema.gd")
 const Markup := preload("../stage/markup.gd")
+const Translating := preload("translation.gd")
 const Settings := preload("../trial/settings.gd")
 const RouteBot := preload("../flow/route_bot.gd")
 
 const GRAPH_SETTINGS := ["campaign", "chapter", "trial", "graph", "number", "title", "room", "start"]
 const AUDIO := ["ogg", "wav", "mp3"]
 const PICTURES := ["png", "webp", "svg", "jpg"]
+const NO_FONT := "no font here has the character '%s'; on the web it shows as an empty box"
+const ABOVE := "; settings for the whole file go above the first [section]"
 const READABLE := ["flag", "has", "bond", "visited", "chapter", "time"]
 
 var content: Content
@@ -36,7 +39,8 @@ func _init(of: Content) -> void:
 ## Runs every check. Routes are walked only when the files themselves are in order.
 func run() -> void:
 	problems = content.problems.duplicate()
-	if content.files.is_empty():
+	if content.files.is_empty() or not content.problems.is_empty():
+		# While a file cannot be read, everything in it would look missing, and that would hide the cause.
 		return
 	for path: String in content.files:
 		_check_file(path)
@@ -44,6 +48,7 @@ func run() -> void:
 		if not _flags_set.has(flag):
 			_report(_flags_read[flag][0], _flags_read[flag][1], "reads 'flag.%s', which nothing ever sets%s"
 					% [flag, Schema.suggest(flag, _flags_set.keys())])
+	_check_translations()
 	if errors().is_empty():
 		bot = RouteBot.new(content)
 		bot.walk(func(graph: String, id: String, message: String) -> void:
@@ -67,6 +72,28 @@ func _report(file: String, key: String, message: String, warning := false) -> vo
 		if problem.file == file and problem.line == line and problem.message == message:
 			return
 	problems.append({ file = file, line = line, column = 1, message = message, warning = warning })
+
+
+func _report_line(file: String, line: int, message: String, warning := false) -> void:
+	problems.append({ file = file, line = line, column = 1, message = message, warning = warning })
+
+
+## A translation with a mistake would show broken marks, or a target that nobody can hit.
+func _check_translations() -> void:
+	var files := Translating.files(content)
+	for language: String in files:
+		var po := Translating.read(files[language])
+		for error in po.errors:
+			_report_line(files[language], error.line, error.message)
+		for entry in po.entries:
+			if entry.translation == "" or entry.fuzzy:
+				continue
+			var mistake := Translating.mistake(entry, content.styles().get("style", {}))
+			if mistake != "":
+				_report_line(files[language], entry.line, mistake)
+			var letter := _letter_without_font(entry.translation)
+			if letter != "":
+				_report_line(files[language], entry.line, NO_FONT % letter, true)
 
 
 ## Notes that something in the game folder is needed but not there. `path` has no extension if any will do.
@@ -96,11 +123,14 @@ func _check_file(path: String) -> void:
 			_check_world(path)
 		"skills":
 			_check_skills(path)
+		"theme":
+			_check_theme(path)
 
 
 func _check_value(value: Variant, schema: Dictionary, path: String, key: String) -> void:
 	Schema.check(value, schema, key,
-			func(at: String, message: String) -> void: _report(path, at, message),
+			func(at: String, message: String) -> void:
+				_report(path, at, message + (ABOVE if message.contains("is not a setting") and _belongs_above(path, at) else "")),
 			func(at: String, found: Variant, rule: Dictionary) -> void: _visit(path, at, found, rule))
 
 
@@ -110,29 +140,52 @@ func _visit(path: String, at: String, value: Variant, rule: Dictionary) -> void:
 	if rule.has("x-key-names"):
 		for name: String in value:
 			if not rule.get("properties", {}).has(name):
+				if _belongs_above(path, at + "/" + name):
+					_report(path, at + "/" + name, "'%s' is not a setting here%s" % [name, ABOVE])
+					continue
 				_check_name(path, at + "/" + name, name, rule["x-key-names"], rule.get("properties", {}).keys())
 	if rule.has("x-condition"):
 		_check_condition(path, at, value)
-	if rule.has("x-file") and content.asset(value, path) == "":
+	if rule.has("x-file") and value != "" and content.asset(value, path) == "":
 		_need(value if content.files[path].kind != "room" else path.get_base_dir().path_join(value), path, at)
 	if rule.has("x-text"):
 		_check_letters(path, at, value)
 		for error: String in Markup.parse(value, content.styles().get("style", {})).errors:
 			_report(path, at, error)
+		if not content.files[path].kind in ["debate", "duel", "team_debate"]:
+			for span: Dictionary in Markup.parse(value, content.styles().get("style", {})).spans:
+				if span.has("target"):
+					_report(path, at, "there is no style called '%s'%s" % [span.target, Schema.suggest(span.target, Markup.STYLES.keys() + content.styles().get("style", {}).keys())])
+
+
+## True for a setting of the whole file that has ended up inside a section.
+func _belongs_above(path: String, at: String) -> bool:
+	return at.count("/") > 1 and Schema.format(content.files[path].kind).get("properties", {}).has(at.get_file()) \
+			and not content.names("character").has(at.get_file())
 
 
 ## Desktop systems fill in letters that a font lacks, but browsers show an empty box.
 func _check_letters(path: String, at: String, text: String) -> void:
+	var letter := _letter_without_font(text)
+	if letter != "":
+		_report(path, at, NO_FONT % letter, true)
+
+
+func _letter_without_font(text: String) -> String:
 	if _fonts.is_empty():
 		_fonts = [ThemeDB.fallback_font]
+		var own: Dictionary = content.theme().get("font", {})
+		for name: String in [own.get("main", "")] + own.get("others", []):
+			if content.asset(name) != "":
+				_fonts.append(load(content.asset(name)))
 		for name: String in content.styles().get("font", {}):
 			var file := content.asset(content.styles().font[name])
 			if file != "":
 				_fonts.append(load(file))
 	for letter in text:
 		if letter.unicode_at(0) > 126 and not _fonts.any(func(font: Font) -> bool: return font.has_char(letter.unicode_at(0))):
-			_report(path, at, "no font here has the character '%s'; on the web it shows as an empty box" % letter, true)
-			return
+			return letter
+	return ""
 
 
 func _check_name(path: String, at: String, name: String, kind: String, also := []) -> void:
@@ -218,7 +271,7 @@ func _check_segment(path: String, id: String, segment: Dictionary) -> void:
 		return
 	var type: String = found[0]
 	var definition: Dictionary = content.types[type].definition
-	var allowed := segment_schema(type, definition)
+	var allowed := Schema.segment(type, definition)
 	for key: String in segment:
 		if not allowed.properties.has(key):
 			_report(path, "%s/%s" % [at, key], "'%s' is not a setting for '%s' segments%s" % [key, type,
@@ -231,6 +284,8 @@ func _check_segment(path: String, id: String, segment: Dictionary) -> void:
 	_check_value(known, allowed, path, at)
 	if segment.has("when") and not segment.has("next"):
 		_report(path, at + "/when", "a segment with 'when' needs 'next', which is followed when it is skipped")
+	if segment.get("music", "") is String and segment.get("music", "") != "" and not _has_any("audio/" + segment.music, AUDIO):
+		_need("audio/" + segment.music, path, at + "/music")
 	if type == "end":
 		return
 	var rules: RefCounted = content.rules(type)
@@ -246,7 +301,7 @@ func _check_segment(path: String, id: String, segment: Dictionary) -> void:
 		for outcome: String in possible:
 			# A loss that leads nowhere means trying again.
 			if outcome != "failed" and not segment.get("on", {}).has(outcome):
-				_report(path, at, "segment '%s' can finish with '%s' but nothing handles it" % [id, outcome])
+				_report(path, at, "segment '%s' can finish with '%s' but nothing handles it; add next, or on.%s" % [id, outcome, outcome])
 
 
 func _suggest_type(segment: Dictionary) -> String:
@@ -255,15 +310,6 @@ func _suggest_type(segment: Dictionary) -> String:
 		if hint != "" and not Schema.format("segment").properties.has(key):
 			return hint
 	return ""
-
-
-## The full schema for one type of segment.
-static func segment_schema(type: String, definition: Dictionary) -> Dictionary:
-	var out: Dictionary = Schema.format("segment").duplicate(true)
-	out.properties.merge(Schema.expand(definition.get("keys", {})))
-	out.properties[type] = Schema.expand(definition.get("value", { type = "string" }))
-	out.required = [type] + definition.get("required", [])
-	return out
 
 
 func graph_endings(segment: Dictionary, path: String) -> Array:
@@ -358,6 +404,10 @@ func _check_room(path: String) -> void:
 		var other := content.find("room", str(exit.get("to", "")), path)
 		if other != "" and exit.has("at"):
 			_check_marker(exit.at, other, path, "/exits/%s/at" % name)
+			var doors: Array = content.data(other).get("exits", {}).keys()
+			if _nodes_in(other).is_empty() and not exit.at in doors:
+				# Without a scene the engine makes up a place to arrive, so this may be meant.
+				_report(path, "/exits/%s/at" % name, "the room '%s' has no scene yet, and no exit called '%s'%s" % [exit.to, exit.at, Schema.suggest(exit.at, doors)], true)
 	for name: String in data.get("spots", {}):
 		_check_marker(name, path, path, "/spots/" + name)
 	for name: String in data.get("variants", {}):
@@ -401,6 +451,20 @@ func _check_skills(path: String) -> void:
 			for setting: String in changes[group]:
 				if not known.has(setting):
 					_report(path, "/%s/change/%s/%s" % [name, group, setting], "'%s' is not a setting of %s%s" % [setting, group, Schema.suggest(setting, known.keys())])
+
+
+func _check_theme(path: String) -> void:
+	var data := content.data(path)
+	for name: String in data.get("color", {}):
+		if data.color[name] is String and not _is_color(data.color[name]):
+			_report(path, "/color/" + name, "'%s' is not a colour; use a name such as 'white', or #rrggbb" % data.color[name])
+	var music: Variant = data.get("title", {}).get("music", "")
+	if music is String and music != "" and not _has_any("audio/" + music, AUDIO):
+		_need("audio/" + music, path, "/title/music")
+
+
+static func _is_color(text: String) -> bool:
+	return Color.from_string(text, Color(-1, 0, 0)).r >= 0.0
 
 
 ## Everyone in a trial needs a seat of their own.

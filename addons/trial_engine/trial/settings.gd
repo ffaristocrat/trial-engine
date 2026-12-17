@@ -2,6 +2,8 @@
 extends RefCounted
 ## Works out a setting: its value for the difficulty, then what equipped skills change.
 
+const Options := preload("../ui/options.gd")
+
 const DIFFICULTIES := ["gentle", "normal", "harsh"]
 
 
@@ -22,7 +24,7 @@ static func value(content: RefCounted, state: RefCounted, type: String, name: St
 		for group: String in ["trial", type]:
 			if changes.get(group, {}).has(name):
 				found = change(found, changes[group][name])
-	return found
+	return Options.adjust(name, found)
 
 
 ## A change is a new value, or a table with `times`, `add` or both.

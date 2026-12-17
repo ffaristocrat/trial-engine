@@ -37,7 +37,7 @@ func wants_court() -> bool:
 
 func start() -> void:
 	_build_world()
-	var back := Look.panel(Color(0.04, 0.045, 0.08, 0.86), 14)
+	var back := Look.panel(Look.panel_color, 14)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back)
 	back.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -49,8 +49,7 @@ func start() -> void:
 	back.add_child(_question)
 	_keys.text = ctx.content.term("keys_drive")
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_keys.add_theme_color_override("font_outline_color", Color.BLACK)
-	_keys.add_theme_constant_override("outline_size", 8)
+	Look.outline(_keys, 8)
 	add_child(_keys)
 	_keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_keys.offset_top = -40
@@ -167,7 +166,7 @@ func _lay_row() -> void:
 	label.font_size = 160
 	label.pixel_size = 0.008
 	label.outline_size = 30
-	label.modulate = Look.ACCENT
+	label.modulate = Look.accent
 	label.position.y = 0.9
 	_put(label, "letter", lanes[0], 0.4)
 	for i in 2:

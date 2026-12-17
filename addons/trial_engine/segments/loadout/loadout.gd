@@ -12,7 +12,7 @@ func begin(_config: Dictionary, ctx: SegmentContext) -> void:
 	_ctx = ctx
 	add_child(Look.backdrop())
 	var whole := Look.column(16)
-	whole.add_child(Look.label(ctx.content.term("skills"), 36, Look.ACCENT))
+	whole.add_child(Look.label(ctx.content.term("skills"), 36, Look.accent))
 	whole.add_child(_points)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -101,8 +101,8 @@ func _show() -> void:
 		row.add_theme_constant_override("separation", 16)
 		var words := Look.column(2)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.add_child(Look.label("%s  (%d)" % [skill.name, skill.cost], 22, Look.ACCENT if name in state.equipped() else Color.WHITE))
-		words.add_child(Look.label(skill.get("text", ""), 16, Color(0.75, 0.75, 0.85)))
+		words.add_child(Look.label("%s  (%d)" % [skill.name, skill.cost], 22, Look.accent if name in state.equipped() else Color.WHITE))
+		words.add_child(Look.label(skill.get("text", ""), 16, Look.dim))
 		row.add_child(words)
 		var button: Button
 		if not state.belongings("skills").has(name):

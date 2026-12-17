@@ -750,7 +750,7 @@ scene = "screens/dialogue.tscn"                # any segment type can have its o
 
 **Audio.** Music crossfades between variants, such as normal and lie-possible. The rhythm minigame keeps time with the system clock, corrected for audio delay, and has a calibration screen.
 
-**Translation.** Text stays in the data files in the game's first language. Godot can be taught to collect it into standard translation files, so translators never edit the originals.
+**Translation.** Text stays in the data files in the game's first language. The engine collects it into standard translation files, so translators never edit the originals. See "What phase 5 settled".
 
 ## 8. Tools for authors
 
@@ -914,6 +914,21 @@ clue = "library_key"                          # optional: the clue they make, wh
 ```
 
 In a bar, `l`, `d`, `u` and `r` are the left, down, up and right buttons, `-` holds what came before it, `*` mashes, and `.` rests.
+
+### What phase 5 settled
+
+- **Translation** uses gettext files, `translations/<language>.po` in the game folder. The schemas already mark every text a player sees (`x-text`, and `x-key-text` for answers that are keys), so one walk over them collects the texts and puts translations in their place. No segment type has to know about it. The same words said by two people are two entries.
+- **A reworded line** keeps its old translation, marked for checking, and shows the original until then. The checks report a translation that loses a mark.
+- **Language is chosen from the title screen only**, because the whole story is read again in the new language.
+- **`theme.toml`** sets colours, fonts, shapes and the title screen. `styles.toml` stays for what people say in trials. `[screens]` still replaces whole screens.
+- **Player aids are changes to settings**, as planned, in `ui/options.gd`. Three could not be: clocks that do not run, mistakes that cannot end a trial, and skipping.
+- **Skipping** is offered in the pause menu and after a loss, once the player has switched it on. It takes the first answer in the data that they could have given, with its effects.
+- **Controls** can all be changed. Two actions used at the same time swap buttons. Hints on screen use placeholders such as `{fire}`, so they name the real button.
+- **Music belongs to the story, not to a segment.** It plays on until another piece is named, crossfades, and is kept in saves. Rhythm battles and videos silence it while they last. The variant for when a lie is possible is not built.
+- **`background`** in a line of a scene puts a picture behind everyone.
+- **Export** has presets for Windows, macOS, Linux and the web. `cli/release.gd` lists what is left to do before a release. One download per chapter on the web is not built; the whole sample case is 3 MB besides Godot itself.
+- **The sample case has art and music**, drawn and composed by `tools/make_sample_art.py` and `tools/make_sample_audio.py`. Comic panels with a gap stay dark until they are right, or their picture would give the answer away.
+- **The guide is tested.** `tests/release_check.gd` builds the game from its first part, word for word, and checks that both endings can be reached.
 
 ## 11. Risks
 

@@ -1,5 +1,6 @@
 # game.toml: the one file the engine is given
 game = "stopped_clock"
+language = "en"                               # what it is written in; translations go in translations/
 title = "The Stopped Clock"
 start = "campaign"
 protagonist = "wren"

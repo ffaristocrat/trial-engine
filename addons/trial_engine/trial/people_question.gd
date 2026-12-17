@@ -26,10 +26,9 @@ func build(into: Control) -> void:
 	_selector = Selector.new()
 	add_child(Look.fill(_selector))
 	add_child(_keys)
-	_keys.text = ctx.content.term("keys_person")
+	_keys.text = Controls.hint(ctx.content, "keys_person")
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_keys.add_theme_color_override("font_outline_color", Color.BLACK)
-	_keys.add_theme_constant_override("outline_size", 8)
+	Look.outline(_keys, 8)
 	_keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_keys.offset_top = -40
 	var seated := people()

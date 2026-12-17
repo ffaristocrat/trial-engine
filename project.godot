@@ -3,6 +3,7 @@ config_version=5
 [application]
 
 config/name="Trial Engine"
+config/icon="res://sample_game/icon.svg"
 run/main_scene="res://addons/trial_engine/player.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
@@ -18,6 +19,7 @@ window/stretch/aspect="expand"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2
+textures/vram_compression/import_etc2_astc=true
 
 [trial_engine]
 

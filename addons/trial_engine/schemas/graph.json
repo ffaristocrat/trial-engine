@@ -110,6 +110,9 @@
 				"$ref": "#/definitions/speech"
 			},
 			"properties": {
+				"background": {
+					"type": "string"
+				},
 				"bond": {
 					"additionalProperties": {
 						"type": "integer"
@@ -118,6 +121,9 @@
 				},
 				"camera": {
 					"$ref": "#/definitions/camera"
+				},
+				"caption": {
+					"$ref": "#/definitions/text"
 				},
 				"choice": {
 					"items": {
@@ -594,6 +600,9 @@
 							"hint": {
 								"$ref": "#/definitions/hint"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -634,6 +643,9 @@
 							},
 							"hint": {
 								"$ref": "#/definitions/hint"
+							},
+							"music": {
+								"type": "string"
 							},
 							"next": {
 								"$ref": "#/definitions/routes"
@@ -688,6 +700,9 @@
 							"do": {
 								"$ref": "#/definitions/effects"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -734,6 +749,9 @@
 							"hint": {
 								"$ref": "#/definitions/hint"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -766,6 +784,9 @@
 							"duel": {
 								"type": "string"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -795,6 +816,9 @@
 								"$ref": "#/definitions/effects"
 							},
 							"end": {
+								"type": "string"
+							},
+							"music": {
 								"type": "string"
 							},
 							"next": {
@@ -833,6 +857,9 @@
 									"type": "string"
 								},
 								"type": "array"
+							},
+							"music": {
+								"type": "string"
 							},
 							"must_find": {
 								"items": {
@@ -877,6 +904,9 @@
 							"free_time": {
 								"type": "string"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -919,6 +949,9 @@
 								"minimum": 0,
 								"type": "integer"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -948,6 +981,9 @@
 								"$ref": "#/definitions/effects"
 							},
 							"graph": {
+								"type": "string"
+							},
+							"music": {
 								"type": "string"
 							},
 							"next": {
@@ -984,6 +1020,9 @@
 								},
 								"type": "array"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -1015,6 +1054,9 @@
 							"loadout": {
 								"type": "string"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -1044,6 +1086,9 @@
 								"$ref": "#/definitions/effects"
 							},
 							"movie": {
+								"type": "string"
+							},
+							"music": {
 								"type": "string"
 							},
 							"next": {
@@ -1107,6 +1152,9 @@
 							"hint": {
 								"$ref": "#/definitions/hint"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -1151,6 +1199,9 @@
 							"hint": {
 								"$ref": "#/definitions/hint"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -1186,6 +1237,9 @@
 							"do": {
 								"$ref": "#/definitions/effects"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -1217,6 +1271,9 @@
 							"do": {
 								"$ref": "#/definitions/effects"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -1247,6 +1304,9 @@
 						"properties": {
 							"do": {
 								"$ref": "#/definitions/effects"
+							},
+							"music": {
+								"type": "string"
 							},
 							"next": {
 								"$ref": "#/definitions/routes"
@@ -1288,6 +1348,9 @@
 							"hint": {
 								"$ref": "#/definitions/hint"
 							},
+							"music": {
+								"type": "string"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -1315,7 +1378,8 @@
 						},
 						"required": [
 							"spot",
-							"answers"
+							"answers",
+							"picture"
 						],
 						"type": "object"
 					},
@@ -1325,6 +1389,9 @@
 						"properties": {
 							"do": {
 								"$ref": "#/definitions/effects"
+							},
+							"music": {
+								"type": "string"
 							},
 							"next": {
 								"$ref": "#/definitions/routes"
@@ -1362,6 +1429,9 @@
 							},
 							"do": {
 								"$ref": "#/definitions/effects"
+							},
+							"music": {
+								"type": "string"
 							},
 							"next": {
 								"$ref": "#/definitions/routes"
@@ -1409,6 +1479,9 @@
 							},
 							"hint": {
 								"$ref": "#/definitions/hint"
+							},
+							"music": {
+								"type": "string"
 							},
 							"next": {
 								"$ref": "#/definitions/routes"

@@ -1,0 +1,4 @@
+# Shown from the title screen. The engine adds the licences it has to show.
+[[section]]
+title = "Story"
+lines = ["Your name"]

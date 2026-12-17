@@ -1,0 +1,14 @@
+# Who made the game, in the order shown. The engine adds the licences it has to show.
+type = "object"
+required = ["section"]
+additionalProperties = false
+
+[properties.section]
+type = "array"
+
+[properties.section.items]
+type = "object"
+required = ["lines"]
+additionalProperties = false
+properties.title = { "$ref" = "#/definitions/text" }
+properties.lines = { type = "array", items = { "$ref" = "#/definitions/text" } }

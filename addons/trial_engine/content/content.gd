@@ -5,6 +5,7 @@ extends RefCounted
 
 const Reader := preload("toml_reader.gd")
 const Rules := preload("../segments/segment_rules.gd")
+const Translating := preload("translation.gd")
 
 const ENGINE := "res://addons/trial_engine"
 const PACK := "res://trial_engine.pack"
@@ -15,7 +16,7 @@ const KIND_KEYS := { game = "game", campaign = "graph", chapter = "graph", trial
 		graph = "graph", room = "room", debate = "debate", duel = "duel", reconstruct = "reconstruct",
 		team_debate = "team_debate", rhythm = "rhythm", character = "character", scene = "scene" }
 ## Files that hold a list of named things are known by their own name.
-const LISTS := ["clues", "gifts", "skills", "strings", "styles"]
+const LISTS := ["clues", "gifts", "skills", "strings", "styles", "theme", "credits"]
 
 var root := ""  # the game folder
 var game := {}
@@ -23,11 +24,16 @@ var files := {}  # path -> { kind, name, data, lines }
 var types := {}  # segment type -> { definition, folder, rules }
 var strings := {}
 var trial_settings := {}  # what every trial segment shares
+var licence := ""  # the engine's own, for the credits
+## The language in use, or "" for the one the game is written in.
+var language := ""
 ## Mistakes that stopped a file from being read: { file, line, column, message }
 var problems: Array[Dictionary] = []
 
+var _first_name := ""  # what the original language calls itself, once translated
 var _by_name := {}  # kind -> name -> [paths]
 var _lists := {}  # list -> name -> its data
+var _translations := {}  # in an exported game: language -> { name, changes }
 
 
 static func game_file() -> String:
@@ -45,6 +51,7 @@ func open(path := "", edits := {}) -> void:
 	_read_types(ENGINE + "/segments", {})
 	strings = _read_engine_file(ENGINE + "/ui/strings.toml")
 	trial_settings = _read_engine_file(ENGINE + "/trial/settings.toml").get("settings", {})
+	licence = FileAccess.get_file_as_string(ENGINE + "/LICENSE")
 	if not FileAccess.file_exists(path):
 		_problem(path, 0, 0, "the game file does not exist")
 		return
@@ -99,6 +106,50 @@ func styles() -> Dictionary:
 	return _lists.get("styles", {})
 
 
+## The game's look: colours, fonts and title screen. See formats/theme.toml.
+func theme() -> Dictionary:
+	return _lists.get("theme", {})
+
+
+func credits() -> Array:
+	return _lists.get("credits", {}).get("section", [])
+
+
+## Every language the game can be played in, the original first: { language: its own name }. The original
+## is "" unless the game file names it.
+func languages() -> Dictionary:
+	var out := { game.get("language", ""): strings.get("language_name", "") if language == "" else _first_name }
+	for code: String in _translations:
+		out[code] = _translations[code].name
+	if _translations.is_empty() and root != "":
+		for code: String in Translating.files(self):
+			out[code] = _name_of(Translating.read(Translating.files(self)[code]), code)
+	return out
+
+
+## Puts every text into another language. What has no translation stays in the original. A content that
+## has been translated cannot go back, so open the game again for that.
+func translate(to: String) -> bool:
+	if to == "" or to == game.get("language", "") or language != "":
+		return false
+	_first_name = strings.get("language_name", "")
+	if _translations.has(to):
+		Translating.apply(self, _translations[to].changes)
+	elif Translating.files(self).has(to):
+		Translating.apply(self, Translating.changes(self, Translating.read(Translating.files(self)[to])))
+	else:
+		return false
+	language = to
+	return true
+
+
+static func _name_of(po: RefCounted, code: String) -> String:
+	for entry: Dictionary in po.entries:
+		if entry.context == "screen:language_name" and entry.translation != "":
+			return entry.translation
+	return code
+
+
 ## An on-screen term.
 func term(name: String) -> String:
 	return strings.get(name, name.capitalize())
@@ -121,10 +172,15 @@ func line_of(path: String, key: String) -> int:
 	return lines.get(key, 1)
 
 
-## A file named in the data, given from the game folder or from beside the file that names it.
+## A file named in the data, given from the game folder or from beside the file that names it. While a
+## translation is in use, sign.fr.png is used instead of sign.png, if there is one.
 func asset(name: String, from := "") -> String:
 	for folder: String in [from.get_base_dir(), root]:
 		var path := folder.path_join(name).simplify_path()
+		if language != "" and name != "" and folder != "":
+			var own := "%s.%s.%s" % [path.get_basename(), language, path.get_extension()]
+			if ResourceLoader.exists(own):
+				return own
 		if name != "" and folder != "" and ResourceLoader.exists(path):
 			return path
 	return ""
@@ -138,7 +194,12 @@ func pack() -> PackedByteArray:
 	var kinds := {}
 	for type: String in types:
 		kinds[type] = { definition = types[type].definition, folder = types[type].folder }
-	return var_to_bytes({ root = root, files = kept, types = kinds,
+	var translations := {}
+	var found := Translating.files(self)
+	for code: String in found:
+		var po: RefCounted = Translating.read(found[code])
+		translations[code] = { name = _name_of(po, code), changes = Translating.changes(self, po) }
+	return var_to_bytes({ root = root, files = kept, types = kinds, translations = translations, licence = licence,
 			strings = _read_engine_file(ENGINE + "/ui/strings.toml"), trial_settings = trial_settings }) \
 			.compress(FileAccess.COMPRESSION_GZIP)
 
@@ -153,6 +214,8 @@ func _unpack() -> void:
 	files = packed.files
 	strings = packed.strings
 	trial_settings = packed.trial_settings
+	licence = packed.licence
+	_translations = packed.translations
 	for type: String in packed.types:
 		_add_type(type, packed.types[type].definition, packed.types[type].folder)
 	_index()

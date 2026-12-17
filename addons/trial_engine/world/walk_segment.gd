@@ -31,7 +31,7 @@ var _using_pad := false
 var _requested := {}  # room scenes loading in the background
 var _prompt := Look.label("", 22)
 var _dot := Look.label("·", 30)
-var _title := Look.label("", 22, Look.ACCENT)
+var _title := Look.label("", 22, Look.accent)
 var _status := Look.label("", 18)
 var _toast := Look.label("", 22)
 var _toast_for := 0.0
@@ -276,7 +276,7 @@ func _process(delta: float) -> void:
 	_prompt.visible = not _focused.is_empty()
 	_dot.visible = free
 	if _prompt.visible:
-		_prompt.text = "[%s]  %s" % ["A" if _using_pad else "E", _prompt_for(_focused)]
+		_prompt.text = "[%s]  %s" % [Controls.name_of(ctx.content, "trial_use", _using_pad), _prompt_for(_focused)]
 
 
 func _notification(what: int) -> void:
@@ -428,8 +428,7 @@ func _build_screen() -> void:
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(Look.fill(layer))
 	for label: Label in [_prompt, _dot, _title, _status, _toast]:
-		label.add_theme_color_override("font_outline_color", Color.BLACK)
-		label.add_theme_constant_override("outline_size", 8)
+		Look.outline(label, 8)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		layer.add_child(label)
 	for label: Label in [_prompt, _dot, _toast]:

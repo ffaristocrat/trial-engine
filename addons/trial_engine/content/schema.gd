@@ -7,6 +7,7 @@ extends RefCounted
 ##   x-condition = true      this text is a condition
 ##   x-file = true           this text is the path of a file in the game folder
 ##   x-text = true           this text is shown to the player and may hold marks
+##   x-key-text = true       the keys of this table are shown to the player
 ## `include` copies the properties of a shared definition into this one.
 
 static var _definitions := {}
@@ -27,6 +28,15 @@ static func format(kind: String) -> Dictionary:
 		var path := "res://addons/trial_engine/formats/%s.toml" % kind
 		_formats[kind] = expand(_read(path)) if FileAccess.file_exists(path) else {}
 	return _formats[kind]
+
+
+## The full schema for one type of segment.
+static func segment(type: String, definition: Dictionary) -> Dictionary:
+	var out: Dictionary = format("segment").duplicate(true)
+	out.properties.merge(expand(definition.get("keys", {})))
+	out.properties[type] = expand(definition.get("value", { type = "string" }))
+	out.required = [type] + definition.get("required", [])
+	return out
 
 
 static func expand(schema: Variant) -> Variant:

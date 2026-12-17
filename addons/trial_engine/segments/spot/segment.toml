@@ -2,7 +2,7 @@ segment_type = "spot"
 about = "A question answered by pointing at a place in a picture."
 scene = "spot.tscn"
 can_fail = true
-required = ["answers"]
+required = ["answers", "picture"]
 value = { "$ref" = "#/definitions/text" }
 
 [keys]

@@ -8,6 +8,7 @@ const DEBATE := GAME + "chapters/ch1/debates/time_of_death.toml"
 const TextStyle := preload("res://addons/trial_engine/trial/text_style.gd")
 const Motion := preload("res://addons/trial_engine/trial/motion.gd")
 const Settings := preload("res://addons/trial_engine/trial/settings.gd")
+const Options := preload("res://addons/trial_engine/ui/options.gd")
 
 var failures := 0
 var passed := 0
@@ -23,6 +24,7 @@ func _run() -> void:
 	player = load("res://addons/trial_engine/player.tscn").instantiate()
 	player.game_file = GAME + "game.toml"
 	root.add_child(player)
+	Options.reset()  # not whatever this computer's player has chosen
 	player.saves.folder = "user://saves/trial_check"
 	await _frames(3)
 	_check_styles()

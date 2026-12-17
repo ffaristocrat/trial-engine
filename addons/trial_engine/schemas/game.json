@@ -110,6 +110,9 @@
 				"$ref": "#/definitions/speech"
 			},
 			"properties": {
+				"background": {
+					"type": "string"
+				},
 				"bond": {
 					"additionalProperties": {
 						"type": "integer"
@@ -118,6 +121,9 @@
 				},
 				"camera": {
 					"$ref": "#/definitions/camera"
+				},
+				"caption": {
+					"$ref": "#/definitions/text"
 				},
 				"choice": {
 					"items": {
@@ -557,6 +563,9 @@
 	},
 	"properties": {
 		"game": {
+			"type": "string"
+		},
+		"language": {
 			"type": "string"
 		},
 		"progress": {

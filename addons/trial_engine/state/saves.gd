@@ -3,6 +3,7 @@ extends RefCounted
 ## Files hold plain values only, so a save from a stranger cannot run anything.
 
 const Options := preload("../ui/options.gd")
+const Controls := preload("../ui/controls.gd")
 
 const VERSION := 1
 const MARK := "TRIALSAV"  # the first bytes of every save
@@ -72,13 +73,23 @@ func set_difficulty(name: String) -> void:
 
 ## Puts the player's own choices into effect.
 func load_options() -> void:
-	Options.sound_delay = _player_file().get_value("player", "sound_delay", 0.0)
-
-
-func set_sound_delay(seconds: float) -> void:
-	Options.sound_delay = seconds
 	var file := _player_file()
-	file.set_value("player", "sound_delay", seconds)
+	Options.reset()
+	for name: String in Options.DEFAULTS:
+		var value: Variant = file.get_value("options", name, Options.DEFAULTS[name])
+		if typeof(value) == typeof(Options.DEFAULTS[name]):
+			Options.now[name] = value.duplicate(true) if value is Dictionary else value
+	Options.sound_delay = file.get_value("player", "sound_delay", 0.0)
+	Options.set_volumes()
+	Options.set_window()
+	Controls.use(Options.now.keys)
+
+
+func save_options() -> void:
+	var file := _player_file()
+	for name: String in Options.DEFAULTS:
+		file.set_value("options", name, Options.now[name])
+	file.set_value("player", "sound_delay", Options.sound_delay)
 	DirAccess.make_dir_recursive_absolute(folder)
 	file.save(folder + "/player.cfg")
 

@@ -5,11 +5,11 @@ extends "../../trial/trial_segment.gd"
 ## are put together in order. If that fails, the opponent recovers and has to be worn down again.
 
 const Pads := preload("pads.gd")
-const Options := preload("../../ui/options.gd")
 
 const LEAD_IN := 4  # beats before a stage begins
 const PERFECT := 0.4  # of the window
 const BUTTONS := ["l", "d", "u", "r"]
+const ACTIONS := [["trial_beat_left", "l"], ["trial_beat_down", "d"], ["trial_beat_up", "u"], ["trial_beat_right", "r"]]
 const WEIGHT := { tap = 1.0, hold = 2.0, mash = 2.0 }  # what each kind does to the opponent
 const FOR_GOOD := 0.7  # how much of that a hit that is only good does
 
@@ -43,22 +43,23 @@ var _then: Callable
 var _pads := Pads.new()
 var _phrase := Look.label("", 32)
 var _verdict := Look.label("", 26)
-var _slots := Look.label("", 34, Look.ACCENT)
+var _slots := Look.label("", 34, Look.accent)
 var _keys := Look.label("", 15)
 
 
 func start() -> void:
 	_data = ctx.find("rhythm", config.rhythm)
 	_song = AudioStreamPlayer.new()
+	_song.bus = "Music"
 	add_child(_song)
+	ctx.hush()
 	_pads.stages = _data.stage.size()
 	_pads.opponent = ctx.content.get_named("character", _data.opponent).get("name", "")
 	add_child(Look.fill(_pads))
 	for label: Label in [_phrase, _verdict, _slots]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.add_theme_color_override("font_outline_color", Color.BLACK)
-		label.add_theme_constant_override("outline_size", 12)
+		Look.outline(label, 12)
 		add_child(label)
 		label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_phrase.offset_top = 92
@@ -68,14 +69,14 @@ func start() -> void:
 	_verdict.anchor_left = 0.74
 	_verdict.anchor_top = 0.66
 	_slots.offset_top = 150
-	_keys.add_theme_color_override("font_outline_color", Color.BLACK)
-	_keys.add_theme_constant_override("outline_size", 8)
+	Look.outline(_keys, 8)
 	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_keys)
 	_keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_keys.offset_left = 24
-	_keys.offset_top = -24
+	_keys.offset_bottom = -12
+	_keys.offset_top = -12
 	_show_keys()
 	_begin_stage(0)
 
@@ -223,9 +224,14 @@ func _keep_time(delta: float) -> void:
 	if _song.stream != null:
 		if time >= 0.0 and not _song.playing:
 			# At the start, and again if the song runs out before the stage is won.
-			_song_from = time if _song_at > 0.0 else 0.0
+			if _song_at > 0.0:
+				# It ended a frame ago at most, so go by its length and not by when that was noticed.
+				var ended := _song_from + _song.stream.get_length()
+				_song_from = ended if absf(time - ended) < 0.2 else time
+			else:
+				_song_from = 0.0
 			_song_at = 0.0
-			_song.play(time - _song_from)
+			_song.play(maxf(time - _song_from, 0.0))
 		elif _song.playing:
 			var at := _song.get_playback_position()
 			if at < _song_at - 1.0:
@@ -247,6 +253,13 @@ func _judge_passed() -> void:
 	for note in notes:
 		if _hold > 0.0 or _over:
 			return
+		if note.kind == "*" and not note.done and Options.now.hold_to_mash and now >= note.time and _pads.held.size() > 0:
+			# Holding any button down is as good as mashing it.
+			note.presses += 1
+			if now >= note.time + (note.end - note.time) * 0.6:
+				note.done = true
+				_hit(WEIGHT.mash, "perfect")
+			continue
 		if note.done:
 			continue
 		if note.started:
@@ -400,6 +413,8 @@ func _fail_last(why: String) -> void:
 
 ## Running out of time in the last part is a failed try, not a lost battle.
 func run_clock(delta: float) -> void:
+	if Options.no_clock():
+		return
 	time_left = maxf(time_left - delta, 0.0)
 	gauges.time_left = time_left
 	gauges.queue_redraw()
@@ -416,8 +431,10 @@ func _show_slots() -> void:
 
 func _show_keys() -> void:
 	var term := "keys_pieces" if assembling else "keys_rhythm"
-	_keys.text = ctx.content.term(term + "_pad" if _pads.using_pad else term).replace("   ", "\n")
-	_pads.ready_text = ctx.content.term("fever_ready_pad" if _pads.using_pad else "fever_ready")
+	_keys.text = Controls.hint(ctx.content, term, _pads.using_pad).replace("   ", "\n")
+	for action: Array in ACTIONS:
+		_pads.letters[action[1]] = Controls.name_of(ctx.content, action[0], true)
+	_pads.ready_text = Controls.hint(ctx.content, "fever_ready", _pads.using_pad)
 
 
 func _notification(what: int) -> void:
@@ -436,7 +453,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
-	for action: Array in [["trial_beat_left", "l"], ["trial_beat_down", "d"], ["trial_beat_up", "u"], ["trial_beat_right", "r"]]:
+	for action: Array in ACTIONS:
 		if event.is_action_pressed(action[0]):
 			press(action[1])
 		elif event.is_action_released(action[0]):

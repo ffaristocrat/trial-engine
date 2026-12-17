@@ -17,8 +17,8 @@ func begin(config: Dictionary, ctx: SegmentContext) -> void:
 	var rules: RefCounted = content.rules(type)
 	add_child(Look.backdrop(Color(0.1, 0.09, 0.15)))
 	var list := Look.column(8)
-	list.add_child(Look.label(type.capitalize(), 34, Look.ACCENT))
-	list.add_child(Look.label(rules.definition.get("about", ""), 18, Color(0.75, 0.75, 0.85)))
+	list.add_child(Look.label(type.capitalize(), 34, Look.accent))
+	list.add_child(Look.label(rules.definition.get("about", ""), 18, Look.dim))
 	if config[type] is String:
 		var about := Look.label(Markup.parse(config[type]).text, 24)
 		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

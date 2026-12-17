@@ -1,23 +1,143 @@
 extends RefCounted
-## The engine's plain default look, shared by its screens. A game replaces whole screens instead of this.
+## The look that all the engine's screens share. A game changes it in theme.toml, or replaces whole screens.
 
-const BACK := Color(0.07, 0.075, 0.12)
-const ACCENT := Color(1.0, 0.75, 0.15)
+const Options := preload("options.gd")
+
+const COLORS := { back = "#12131f", accent = "#ffbf26", text = "#ffffff", dim = "#bfbfd9", panel = "#0a0b14eb",
+		button = "#262a3d", button_text = "#ffffff", outline = "#000000", health = "#f25966", focus = "#66ccff" }
+
+static var back := Color(COLORS.back)
+static var accent := Color(COLORS.accent)
+static var text_color := Color(COLORS.text)
+static var dim := Color(COLORS.dim)
+static var panel_color := Color(COLORS.panel)
+static var outline_color := Color(COLORS.outline)
+static var health := Color(COLORS.health)
+static var focus := Color(COLORS.focus)
+static var corner := 8
+static var border := 0
+static var title_font: Font  # null for the main one
+
+static var _first_font: Font  # Godot's own, before any game changed it
 
 
-static func label(text: String, size := 22, color := Color.WHITE) -> Label:
+## Takes on a game's look. It becomes the default for everything on screen, including scenes of the game's own.
+static func use(content: RefCounted) -> void:
+	var theme: Dictionary = content.theme()
+	var colors := {}
+	for name: String in COLORS:
+		colors[name] = Color.from_string(theme.get("color", {}).get(name, COLORS[name]), Color(COLORS[name]))
+	back = colors.back
+	accent = colors.accent
+	text_color = colors.text
+	dim = colors.dim
+	panel_color = colors.panel
+	outline_color = colors.outline
+	health = colors.health
+	focus = colors.focus
+	corner = theme.get("shape", {}).get("corner", 8)
+	border = theme.get("shape", {}).get("border", 0)
+	var out := ThemeDB.get_default_theme()
+	_use_fonts(content, theme.get("font", {}), out)
+	for type: String in ["Button", "OptionButton"]:
+		out.set_stylebox("normal", type, _box(colors.button, 12))
+		out.set_stylebox("hover", type, _box(colors.button.lightened(0.12), 12))
+		out.set_stylebox("pressed", type, _box(colors.button.darkened(0.2), 12))
+		out.set_stylebox("disabled", type, _box(Color(colors.button, colors.button.a * 0.45), 12))
+		var ring := _box(Color.TRANSPARENT, 12)
+		ring.set_border_width_all(3)
+		ring.border_color = accent
+		ring.draw_center = false
+		out.set_stylebox("focus", type, ring)
+		for state: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+			out.set_color(state, type, colors.button_text)
+		out.set_color("font_disabled_color", type, Color(colors.button_text, 0.45))
+	out.set_color("font_color", "Label", text_color)
+	out.set_color("default_color", "RichTextLabel", text_color)
+	var base: String = content.asset(theme.get("base", ""))
+	if base != "":
+		out.merge_with(load(base))
+
+
+static func _use_fonts(content: RefCounted, names: Dictionary, theme: Theme) -> void:
+	if _first_font == null:
+		_first_font = ThemeDB.fallback_font
+	var fonts := {}
+	for name: String in ["main", "title"]:
+		var path: String = content.asset(names.get(name, ""))
+		fonts[name] = load(path) if path != "" else null
+	var main: Font = fonts.main if fonts.main != null else _first_font
+	var others: Array[Font] = []
+	for name: String in names.get("others", []):
+		var path: String = content.asset(name)
+		if path != "":
+			others.append(load(path))
+	if others.size() > 0:
+		main = main.duplicate()
+		main.fallbacks = others
+	if fonts.title != null and others.size() > 0:
+		fonts.title = fonts.title.duplicate()
+		fonts.title.fallbacks = others
+	title_font = fonts.title
+	ThemeDB.fallback_font = main
+	theme.default_font = main
+
+
+static func _box(color: Color, margin: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_content_margin_all(margin)
+	box.content_margin_top = margin * 0.5
+	box.content_margin_bottom = margin * 0.5
+	box.set_corner_radius_all(corner)
+	box.set_border_width_all(border)
+	box.border_color = accent
+	return box
+
+
+## A text size after the player's own choice.
+static func scaled(size: int) -> int:
+	return roundi(size * Options.now.text_size)
+
+
+## Gives everything already on screen the text size the player has just chosen.
+static func resize(node: Node) -> void:
+	if node.has_meta("text_size"):
+		for part: String in ["normal_font_size", "italics_font_size"] if node is RichTextLabel else ["font_size"]:
+			node.add_theme_font_size_override(part, scaled(node.get_meta("text_size")))
+	for child in node.get_children():
+		resize(child)
+
+
+static func label(text: String, size := 22, color := text_color) -> Label:
 	var out := Label.new()
 	out.text = text
-	out.add_theme_font_size_override("font_size", size)
+	out.set_meta("text_size", size)
+	out.add_theme_font_size_override("font_size", scaled(size))
 	out.add_theme_color_override("font_color", color)
 	return out
+
+
+## A heading, in the game's title font.
+static func title(text: String, size := 36) -> Label:
+	var out := label(text, size, accent)
+	if title_font != null:
+		out.add_theme_font_override("font", title_font)
+	return out
+
+
+## Makes text readable over any picture.
+static func outline(label: Label, width: int) -> void:
+	label.add_theme_color_override("font_outline_color", outline_color)
+	label.add_theme_constant_override("outline_size", width)
 
 
 static func button(text: String, pressed: Callable) -> Button:
 	var out := Button.new()
 	out.text = text
 	out.custom_minimum_size = Vector2(340, 46)
-	out.add_theme_font_size_override("font_size", 20)
+	out.set_meta("text_size", 20)
+	out.add_theme_font_size_override("font_size", scaled(20))
 	if pressed.is_valid():
 		out.pressed.connect(pressed)
 	return out
@@ -36,11 +156,13 @@ static func difficulty_button(content: RefCounted, now: String, chosen: Callable
 	return out
 
 
-static func panel(color := Color(0.04, 0.045, 0.08, 0.92), margin := 22) -> PanelContainer:
+static func panel(color := panel_color, margin := 22) -> PanelContainer:
 	var box := StyleBoxFlat.new()
 	box.bg_color = color
 	box.set_content_margin_all(margin)
-	box.set_corner_radius_all(8)
+	box.set_corner_radius_all(corner)
+	box.set_border_width_all(border)
+	box.border_color = accent
 	var out := PanelContainer.new()
 	out.add_theme_stylebox_override("panel", box)
 	return out
@@ -57,7 +179,7 @@ static func fill(node: Control) -> Control:
 	return node
 
 
-static func backdrop(color := BACK) -> ColorRect:
+static func backdrop(color := back) -> ColorRect:
 	var out := ColorRect.new()
 	out.color = color
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE

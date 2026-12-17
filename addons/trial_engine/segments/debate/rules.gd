@@ -63,7 +63,7 @@ func _check_statement(statement: Dictionary, path: String, at: String, content: 
 		for target: String in statement.get(kind, {}):
 			used.append(target)
 			if not target in marks:
-				report.call(path, "%s/%s/%s" % [at, kind, target], "target '%s' is not marked in the text" % target)
+				report.call(path, "%s/%s/%s" % [at, kind, target], "target '%s' is not marked in the text%s" % [target, "; what is marked: [%s]" % "], [".join(marks) if marks.size() > 0 else ""])
 		if not kind in ["weak", "support"]:
 			continue
 		for target: String in statement.get(kind, {}):

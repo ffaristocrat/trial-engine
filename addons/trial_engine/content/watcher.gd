@@ -2,7 +2,7 @@
 extends RefCounted
 ## Tells whether any file of a game has been saved, added or removed, whatever editor did it.
 
-const KINDS := ["toml", "tscn"]
+const KINDS := ["toml", "tscn", "po"]
 
 
 ## A number that changes whenever the files do.

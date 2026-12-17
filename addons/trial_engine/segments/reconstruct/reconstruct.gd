@@ -131,7 +131,7 @@ func _show_page() -> void:
 		var button := Look.button(_data.piece[piece].name, pick_up.bind(piece))
 		button.custom_minimum_size = Vector2(170, 44)
 		button.set_meta("piece", piece)
-		button.modulate = Look.ACCENT if piece == held else Color.WHITE
+		button.modulate = Look.accent if piece == held else Color.WHITE
 		_tray.add_child(button)
 	_check.disabled = placed.size() < gaps().size()
 	if held != "":
@@ -162,8 +162,11 @@ func _make_panel(panel: Dictionary, piece: String, told: bool, pressed: Callable
 		picture.clip_contents = true
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inside.add_child(Look.fill(picture))
+		if panel.has("gap") and not told:
+			# Only a shadow of what happened, or the picture would answer the question.
+			picture.modulate = Color(0.05, 0.05, 0.07)
 	if panel.has("gap"):
-		var slot := Look.label("[ %s ]" % (_data.piece[piece].name if piece != "" else "?"), 22, Look.ACCENT)
+		var slot := Look.label("[ %s ]" % (_data.piece[piece].name if piece != "" else "?"), 22, Look.accent)
 		slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inside.add_child(slot)
@@ -182,12 +185,16 @@ func _make_panel(panel: Dictionary, piece: String, told: bool, pressed: Callable
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caption.add_theme_color_override("font_outline_color", Color.BLACK)
-	caption.add_theme_constant_override("outline_size", 6)
-	inside.add_child(Look.fill(caption))
-	caption.offset_left = 14
-	caption.offset_right = -14
-	caption.offset_bottom = -12
+	Look.outline(caption, 6)
+	if path != "":
+		# A strip behind the words, which a busy picture would hide.
+		var strip := StyleBoxFlat.new()
+		strip.bg_color = Look.panel_color
+		strip.set_content_margin_all(10)
+		caption.add_theme_stylebox_override("normal", strip)
+	inside.add_child(caption)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	return frame
 
 

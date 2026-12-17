@@ -3,29 +3,34 @@ hint = "Think about what each thing was used for, and when."
 
 [piece.library_key]
 name = "Library key"
+image = "pictures/clues/library_key.svg"
 
 [piece.hairpin]
 name = "Hairpin"
+image = "pictures/comic/hairpin.svg"
 
 [piece.umbrella]
 name = "Umbrella"
+image = "pictures/clues/wet_umbrella.svg"
 
 [piece.coins]
 name = "Purse of coins"
+image = "pictures/comic/coins.svg"
 
 [piece.logbook]                               # belongs nowhere
 name = "Chime log"
+image = "pictures/clues/chime_log.svg"
 
 [[page]]
 panels = [
-	{ text = "In the afternoon, Cass paid Mira to say she would hear the clock chime nine.", hint = "Someone was paid.", gap = "coins" },
-	{ text = "At half past eight, Cass signed for the only spare key.", hint = "How did they get in?", gap = "library_key" },
-	{ text = "Odell was winding his clock, as he always did." },
+	{ text = "In the afternoon, Cass paid Mira to say she would hear the clock chime nine.", hint = "Someone was paid.", gap = "coins", image = "pictures/comic/paid.svg" },
+	{ text = "At half past eight, Cass signed for the only spare key.", hint = "How did they get in?", gap = "library_key", image = "pictures/comic/key.svg" },
+	{ text = "Odell was winding his clock, as he always did.", image = "pictures/comic/winding.svg" },
 ]
 
 [[page]]
 panels = [
-	{ text = "Cass jammed the gears. The hands stopped at nine, but the bell never rang.", hint = "What stopped the clock?", gap = "hairpin" },
-	{ text = "Then through the rain and back by the greenhouse, to stand beside Jonas.", hint = "It was raining.", gap = "umbrella" },
-	{ text = "And everyone waited for a chime that only Mira would hear." },
+	{ text = "Cass jammed the gears. The hands stopped at nine, but the bell never rang.", hint = "What stopped the clock?", gap = "hairpin", image = "pictures/comic/jammed.svg" },
+	{ text = "Then through the rain and back by the greenhouse, to stand beside Jonas.", hint = "It was raining.", gap = "umbrella", image = "pictures/comic/rain.svg" },
+	{ text = "And everyone waited for a chime that only Mira would hear.", image = "pictures/comic/silence.svg" },
 ]

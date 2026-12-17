@@ -1,5 +1,6 @@
 scene = "bad_ending"
 lines = [
-	{ text = "The wrong name is read out. The clock in the library starts again on its own." },
+	{ background = "pictures/title.svg", music = "", text = "The wrong name is read out. The clock in the library starts again on its own." },
+	{ sound = "chime", caption = "The library clock chimes" },
 	{ wren.sad = "It's chiming. It's chiming nine." },
 ]

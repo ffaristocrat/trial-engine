@@ -89,6 +89,20 @@ func finish(outcome: String) -> void:
 		_enter(next)
 
 
+## Moves past a part the player would rather not play, as if they had got it right: the first outcome in
+## the data that is possible now.
+func skip() -> void:
+	var rules: RefCounted = content.rules(type())
+	var possible := {}
+	for result: Dictionary in rules.results(segment(), content, graph(), state, func(now: State) -> String: return str(now.data)):
+		possible.get_or_add(result.outcome, result.state)
+	for way: Dictionary in rules.ways(segment(), content, graph()):
+		if possible.has(way.outcome):
+			state = possible[way.outcome]
+			finish(way.outcome)
+			return
+
+
 ## Topics of a segment that offers a choice of routes, as { index, route }. Each can be picked once.
 func open_picks() -> Array:
 	var out := []
@@ -212,6 +226,7 @@ func _enter(id: String) -> void:
 			continue
 		state.data.pov = now.get("pov", frames[-1].pov)
 		state.apply(now.get("do", {}))
+		state.data.music = now.get("music", state.data.music)
 		if now.has("graph"):
 			var path: String = content.find("graph", now.graph, graph())
 			if path == "":

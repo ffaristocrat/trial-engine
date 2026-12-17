@@ -3,6 +3,7 @@ extends Segment
 
 const Look := preload("../ui/look.gd")
 const Controls := preload("../ui/controls.gd")
+const Options := preload("../ui/options.gd")
 const Markup := preload("../stage/markup.gd")
 const Sounds := preload("../stage/sounds.gd")
 const Courtroom := preload("courtroom.gd")
@@ -22,7 +23,7 @@ var uses_mouse := false
 var _over := false
 var _notice := Look.label("", 26)
 var _notice_for := 0.0
-var _banner := Look.label("", 64, Look.ACCENT)
+var _banner := Look.label("", 64, Look.accent)
 
 
 func begin(of_config: Dictionary, of_ctx: SegmentContext) -> void:
@@ -45,8 +46,7 @@ func begin(of_config: Dictionary, of_ctx: SegmentContext) -> void:
 	add_child(Look.fill(gauges))
 	start()
 	for label: Label in [_notice, _banner]:
-		label.add_theme_color_override("font_outline_color", Color.BLACK)
-		label.add_theme_constant_override("outline_size", 12)
+		Look.outline(label, 12)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(label)
@@ -80,7 +80,7 @@ func mistake(text: String) -> void:
 	if _over:
 		return
 	mistakes += 1
-	ctx.state().data.health = health() - 1
+	ctx.state().data.health = maxi(health() - 1, 1 if Options.now.no_losing else 0)
 	gauges.health = health()
 	gauges.queue_redraw()
 	sounds.effect("mistake")
@@ -161,6 +161,8 @@ func _process(delta: float) -> void:
 
 ## Counts down, and loses the segment at nothing. Call it every frame in which time passes.
 func run_clock(delta: float) -> void:
+	if Options.no_clock():
+		time_left = -1.0
 	if time_left >= 0.0 and not _over:
 		time_left = maxf(time_left - delta, 0.0)
 		if time_left == 0.0:

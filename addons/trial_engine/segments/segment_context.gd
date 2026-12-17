@@ -6,6 +6,8 @@ extends RefCounted
 signal checkpointed
 ## The story has moved to another segment without this one finishing.
 signal moved
+## Another piece of music is wanted.
+signal music_changed(name: String)
 
 const Runner := preload("../flow/runner.gd")
 const Settings := preload("../trial/settings.gd")
@@ -31,6 +33,7 @@ func beside(path: String) -> SegmentContext:
 	var other := SegmentContext.new(_runner)
 	other.from = path
 	other.checkpointed.connect(checkpointed.emit)
+	other.music_changed.connect(music_changed.emit)
 	return other
 
 
@@ -81,6 +84,17 @@ func trial_room() -> String:
 		if data.has("trial") and data.has("room"):
 			return content.find("room", data.room, _runner.frames[i].graph)
 	return ""
+
+
+## Changes the music, for this segment and those after it.
+func music(name: String) -> void:
+	_runner.state.data.music = name
+	music_changed.emit(name)
+
+
+## Stops the music while this segment plays something of its own.
+func hush() -> void:
+	music_changed.emit("")
 
 
 func meet(character: String) -> void:

@@ -1,6 +1,6 @@
 scene = "finale"
 lines = [
-	{ text = "The ferry comes back on the first clear morning." },
+	{ background = "pictures/island_morning.svg", music = "farewell", text = "The ferry comes back on the first clear morning." },
 	{ jonas.smile = "I wound the clock. Someone has to." },
 	{ mira.smile = "I'll keep the log.", when = "flag.mira_confided" },
 	{ wren.default = "Goodbye, then. Mind the third stair." },

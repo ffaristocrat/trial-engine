@@ -5,10 +5,12 @@ title = "The Stopped Clock"
 start = "arrival"
 
 [segment.arrival]
+music = "island"                              # audio/island.ogg; plays on until another is named
 scene = "arrival"
 next = "first_day"
 
 [segment.first_day]
+music = "halls"
 do.coins = 3                                  # pocket money for the gift machine
 free_time = "daily"                           # world file: who is where
 rooms = ["hall_2f", "library", "greenhouse"]
@@ -16,6 +18,7 @@ slots = 2                                     # roam, talk, give gifts, spend 2 
 next = "discovery"
 
 [segment.discovery]
+music = ""                                    # silence
 movie = "movies/ch1_discovery.tscn"           # a movie can be a video or a Godot scene
 subtitles = [
 	{ at = 0.5, until = 3.0, text = "The library, the next morning." },
@@ -24,6 +27,7 @@ subtitles = [
 next = "investigation"
 
 [segment.investigation]
+music = "halls"
 do.status.odell = "dead"
 explore = "investigation"                     # world file
 rooms = ["hall_2f", "library", "greenhouse"]
@@ -36,17 +40,20 @@ loadout = "trial"
 next = "trial"
 
 [segment.trial]
+music = "stand"
 graph = "trial"
 on.case_closed = "sentence"
 on.accomplice_spared = "quiet_morning"
 on.wrong_verdict = "ends_wrong"
 
 [segment.sentence]
+music = "farewell"
 movie = "movies/ch1_sentence.tscn"
 subtitles = [{ at = 0.5, text = "Cass leaves by the last ferry. Nobody waves." }]
 next = "ends_closed"
 
 [segment.quiet_morning]
+music = "farewell"
 scene = "quiet_morning"
 next = "ends_spared"
 

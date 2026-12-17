@@ -1,6 +1,6 @@
 # Trial Engine
 
-A Godot 4.8 addon that runs mystery games built around trials, from TOML files. The format is described in the design plan, under `docs/` in the engine's own repository.
+A Godot 4.8 addon that runs mystery games built around trials, from TOML files. **To make a game, read the [author guide](GUIDE.md).** This page is a shorter reference.
 
 ## Start a game
 
@@ -29,6 +29,8 @@ godot --path . -- --from=chapters/ch1/trial.toml:ballot --give=wet_umbrella --se
 ```
 
 A debug web build takes the same in its address: `index.html?from=chapters/ch1/trial.toml:ballot`.
+
+Two more commands: `cli/translate.gd -- fr` makes or updates a translation, and `cli/release.gd` lists what is left to do before a release. Both run like `check.gd`.
 
 ## Build a room
 
@@ -73,11 +75,11 @@ dead = "art/memorial.png"
 
 Firing, hits and mistakes have made-up sounds until `audio/` has files called `fire`, `hit`, `block`, `mistake`, `absorb`, `pick`, `win`, `beat` or `bar`.
 
-Players whose sound arrives late, as with wireless headphones, can set **Sound timing** in the pause menu by tapping along. The rhythm minigame allows for it.
+Players whose sound arrives late, as with wireless headphones, can set **Sound timing** in the options by tapping along. The rhythm minigame allows for it.
 
 ## Add a segment type
 
-Make a folder in `segments/` inside your game folder, named after the type, with a `segment.toml`. Copy one from `addons/trial_engine/segments/` to start. It lists the settings the type takes and the outcomes it can have, and that alone is enough for the checks, the route bot and a stand-in. To make it playable, add a scene whose script extends `Segment`, and name it in `scene`. If its outcomes depend on other files, add a `rules.gd` that extends `segments/segment_rules.gd`.
+Make a folder in `segments/` inside your game folder, named after the type, with a `segment.toml`. Copy one from `addons/trial_engine/segments/` to start. It lists the settings the type takes and the outcomes it can have, and that alone is enough for the checks, the route bot and a stand-in. To make it playable, add a scene whose script extends `Segment`, and name it in `scene`. Mark every text the player sees with `"$ref" = "#/definitions/text"`, so that it can be translated. If its outcomes depend on other files, add a `rules.gd` that extends `segments/segment_rules.gd`.
 
 For VS Code, run this after adding a type, so that its suggestions stay up to date:
 
@@ -89,12 +91,12 @@ godot --headless --path . -s addons/trial_engine/cli/write_schemas.gd
 
 | Folder | What it does |
 |---|---|
-| `content/` | Reads TOML, finds things by name, checks everything |
+| `content/` | Reads TOML, finds things by name, checks everything, translates |
 | `formats/` | What each kind of file may contain |
 | `state/` | Clues, flags, bonds and so on; saves |
 | `flow/` | Runs the graphs; the route bot |
 | `segments/` | One folder per segment type |
 | `trial/` | The courtroom, statements and their motions, health, settings, and what trial segments share |
 | `world/` | Rooms, walking, and what every walking segment shares |
-| `stage/`, `ui/` | Characters, sound, text marks; title, pause and handbook screens |
+| `stage/`, `ui/` | Characters, sound, music, text marks; title, pause, options, credits and handbook screens; the look they share |
 | `editor/`, `cli/` | The Godot plugin, export step and command-line tools |

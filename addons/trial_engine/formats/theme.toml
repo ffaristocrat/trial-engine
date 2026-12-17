@@ -1,0 +1,46 @@
+# How menus, boxes and gauges look. Everything is optional. What people say in trials is in styles.toml.
+type = "object"
+additionalProperties = false
+
+[properties.color]
+type = "object"
+additionalProperties = false
+
+[properties.color.properties]
+back = { type = "string" }                            # behind menus
+accent = { type = "string" }                          # titles, names, whatever is chosen
+text = { type = "string" }
+dim = { type = "string" }                             # small print
+panel = { type = "string" }                           # behind text; may be see-through, as in #101420e6
+button = { type = "string" }
+button_text = { type = "string" }
+outline = { type = "string" }                         # round text that has a picture behind it
+health = { type = "string" }
+focus = { type = "string" }
+
+[properties.font]
+type = "object"
+additionalProperties = false
+properties.main = { type = "string", x-file = true }
+properties.title = { type = "string", x-file = true } # headings
+properties.others = { type = "array", items = { type = "string", x-file = true } }    # tried for letters the main font lacks
+
+[properties.shape]
+type = "object"
+additionalProperties = false
+properties.corner = { type = "integer", minimum = 0 } # how round corners are, in pixels
+properties.border = { type = "integer", minimum = 0 } # the line round panels and buttons
+
+# The title screen.
+[properties.title]
+type = "object"
+additionalProperties = false
+properties.picture = { type = "string", x-file = true }
+properties.logo = { type = "string", x-file = true }  # instead of the game's name
+properties.music = { type = "string" }                # a name in audio/, as in scenes
+properties.side = { type = "string", enum = ["left", "centre", "right"] }
+
+# A Godot theme, for anything the settings above do not reach.
+[properties.base]
+type = "string"
+x-file = true

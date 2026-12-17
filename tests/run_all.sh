@@ -17,7 +17,7 @@ run() {
 		echo "ok      $name: $line"
 	fi
 }
-for test in engine school trial minigame feel_tests; do
+for test in engine school trial minigame release feel_tests; do
 	run $test godot --headless --path . --fixed-fps 60 -s tests/${test}_check.gd
 done
 run editor godot --headless --path . -s tests/editor_check.gd

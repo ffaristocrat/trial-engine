@@ -22,5 +22,5 @@ func _export_begin(_features: PackedStringArray, _is_debug: bool, _path: String,
 
 
 func _export_file(path: String, _type: String, _features: PackedStringArray) -> void:
-	if path.get_extension() == "toml":
+	if path.get_extension() in ["toml", "po", "pot"]:
 		skip()

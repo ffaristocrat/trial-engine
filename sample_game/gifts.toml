@@ -1,11 +1,13 @@
 [ships_log]
 name = "Ship's Log"
+image = "pictures/gifts/ships_log.svg"
 text = "Forty years of weather, in tiny handwriting."
 tags = ["book"]
 price = 12
 
 [green_tea]
 name = "Green Tea"
+image = "pictures/gifts/green_tea.svg"
 text = "Smells of cut grass."
 tags = ["tea"]
 price = 4
@@ -13,6 +15,7 @@ machine = true
 
 [tin_whistle]
 name = "Tin Whistle"
+image = "pictures/gifts/tin_whistle.svg"
 text = "Loud. Very loud."
 tags = ["noisy"]
 price = 3
@@ -20,4 +23,5 @@ machine = true
 
 [pressed_flower]
 name = "Pressed Flower"
+image = "pictures/gifts/pressed_flower.svg"
 text = "A gift from Mira, kept flat between two logbooks."

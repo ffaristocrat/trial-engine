@@ -4,6 +4,7 @@ additionalProperties = false
 
 [properties]
 game = { type = "string" }
+language = { type = "string" }                         # the one it is written in, such as "en"
 title = { "$ref" = "#/definitions/text" }
 start = { type = "string", x-names = "graph" }
 protagonist = { type = "string", x-names = "character" }

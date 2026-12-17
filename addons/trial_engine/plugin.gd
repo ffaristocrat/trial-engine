@@ -7,6 +7,8 @@ const Highlighter := preload("editor/toml_highlighter.gd")
 const StoryPanel := preload("editor/story_panel.gd")
 const Workspace := preload("editor/workspace.gd")
 const Exporter := preload("editor/exporter.gd")
+const Translating := preload("content/translation.gd")
+const TRANSLATE := "Update Story Translations"
 
 var _highlighter: Highlighter
 var _panel: StoryPanel
@@ -33,9 +35,24 @@ func _enter_tree() -> void:
 		_workspace.open_file(file, line))
 	_exporter = Exporter.new()
 	add_export_plugin(_exporter)
+	add_tool_menu_item(TRANSLATE, _update_translations)
+
+
+## Writes translations/template.pot, and brings every language there up to date.
+func _update_translations() -> void:
+	var content := Content.new()
+	content.open()
+	if not content.problems.is_empty():
+		push_error("Story: mend the mistakes in Story Checks first")
+		return
+	print("Translations: %d texts in translations/template.pot" % Translating.write_template(content))
+	for language: String in Translating.files(content):
+		var done := Translating.update(content, language)
+		print("  %s: %d of %d done, %d to check" % [language, done.done, done.total, done.unsure])
 
 
 func _exit_tree() -> void:
+	remove_tool_menu_item(TRANSLATE)
 	EditorInterface.get_script_editor().unregister_syntax_highlighter(_highlighter)
 	remove_control_from_bottom_panel(_panel)
 	_panel.queue_free()

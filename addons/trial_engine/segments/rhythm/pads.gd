@@ -1,12 +1,13 @@
 extends Control
 ## The four buttons, the beats closing in on them, and the opponent's health.
 
+const Look := preload("../../ui/look.gd")
+
 const AHEAD := 1.3  # seconds before a beat that its ring appears
 const PAD := 40.0  # radius
 const APART := 118.0
 const PLACES := { l = Vector2(-1, 0), d = Vector2(0, 0.82), u = Vector2(0, -0.82), r = Vector2(1, 0) }
 const COLORS := { l = Color(0.35, 0.7, 1.0), d = Color(0.4, 0.85, 0.5), u = Color(1.0, 0.8, 0.3), r = Color(1.0, 0.42, 0.45) }
-const LETTERS := { l = "X", d = "A", u = "Y", r = "B" }  # on a gamepad, by where they sit
 const FEVER := Color(1.0, 0.55, 0.95)
 
 var notes: Array = []
@@ -19,6 +20,7 @@ var health := 1.0
 var stages := 3
 var opponent := ""
 var using_pad := false
+var letters := { l = "X", d = "A", u = "Y", r = "B" }  # what a gamepad calls them
 var ready_text := ""  # what to say once fever can be started
 var pieces := {}  # button -> text, in the last part
 
@@ -72,14 +74,14 @@ func _draw_pad(button: String) -> void:
 	draw_circle(at, PAD + lit * 7.0, color.darkened(0.55).lerp(color, maxf(lit, 0.75 if held.get(button, false) else 0.0)))
 	draw_arc(at, PAD, 0, TAU, 48, color, 3.0, true)
 	if using_pad:
-		_text(LETTERS[button], at + Vector2(0, 11), 30, Color.WHITE)
+		_text(letters[button], at + Vector2(0, 11), 30, Color.WHITE)
 	else:
 		var way: Vector2 = PLACES[button].normalized()
 		var across := Vector2(-way.y, way.x)
 		draw_colored_polygon([at + way * 17, at - way * 10 + across * 15, at - way * 10 - across * 15], Color.WHITE)
 	if pieces.has(button):
 		# Beside the button, on the outside, so that nothing lies under anything else.
-		var width := ThemeDB.fallback_font.get_string_size(pieces[button], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		var width := ThemeDB.fallback_font.get_string_size(pieces[button], HORIZONTAL_ALIGNMENT_LEFT, -1, Look.scaled(26)).x
 		_text(pieces[button], at + Vector2((PAD + 18 + width / 2.0) * (-1.0 if button == "l" else 1.0), 9), 26, color.lightened(0.5))
 
 
@@ -139,6 +141,7 @@ func _draw_health() -> void:
 
 func _text(text: String, at: Vector2, height: int, color: Color) -> void:
 	var font := ThemeDB.fallback_font
+	height = Look.scaled(height)
 	var from := at - Vector2(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, height).x / 2.0, 0)
 	draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, height, 10, Color.BLACK)
 	draw_string(font, from, text, HORIZONTAL_ALIGNMENT_LEFT, -1, height, color)

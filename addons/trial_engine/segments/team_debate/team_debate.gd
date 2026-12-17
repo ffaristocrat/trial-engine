@@ -14,7 +14,7 @@ var _answered := false
 func start() -> void:
 	_data = ctx.find("team_debate", config.team_debate)
 	super()
-	_keys.text = ctx.content.term("keys_team")
+	_keys.text = Controls.hint(ctx.content, "keys_team")
 	_next_clash()
 
 

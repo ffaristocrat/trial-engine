@@ -6,8 +6,8 @@ required = ["answers"]
 value = { "$ref" = "#/definitions/text" }             # the question
 
 [keys]
-answers = { type = "object", additionalProperties = { "$ref" = "#/definitions/answer" } }
-decoys = { type = "array", items = { type = "string" } }    # wrong answers
+answers = { type = "object", x-key-text = true, additionalProperties = { "$ref" = "#/definitions/answer" } }
+decoys = { type = "array", items = { type = "string", x-text = true } }    # wrong answers
 hint = { "$ref" = "#/definitions/hint" }
 
 [settings]

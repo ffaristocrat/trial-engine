@@ -4,11 +4,10 @@ extends SceneTree
 ##   godot --headless --path . -s addons/trial_engine/cli/write_schemas.gd
 
 const Content := preload("../content/content.gd")
-const Checks := preload("../content/checks.gd")
 const Schema := preload("../content/schema.gd")
 
 const FOLDER := "res://addons/trial_engine/schemas"
-const KINDS := ["game", "graph", "scene", "world", "room", "character", "debate", "duel", "reconstruct", "team_debate", "rhythm", "clues", "gifts", "skills", "strings", "styles"]
+const KINDS := ["game", "graph", "scene", "world", "room", "character", "debate", "duel", "reconstruct", "team_debate", "rhythm", "clues", "gifts", "skills", "strings", "styles", "theme", "credits"]
 
 
 func _initialize() -> void:
@@ -33,7 +32,7 @@ func _segments(content: Content) -> Array:
 	var types := content.types.keys()
 	types.sort()
 	for type: String in types:
-		var schema := Checks.segment_schema(type, content.types[type].definition)
+		var schema := Schema.segment(type, content.types[type].definition)
 		schema.description = content.types[type].definition.get("about", "")
 		out.append(schema)
 	return out

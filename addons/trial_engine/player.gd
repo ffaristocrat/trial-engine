@@ -15,6 +15,8 @@ const Title := preload("ui/title.gd")
 const PauseMenu := preload("ui/pause_menu.gd")
 const Handbook := preload("ui/handbook.gd")
 const Controls := preload("ui/controls.gd")
+const Options := preload("ui/options.gd")
+const Music := preload("stage/music.gd")
 const Watcher := preload("content/watcher.gd")
 const StandIn := preload("segments/stand_in.gd")
 
@@ -26,6 +28,7 @@ var game_file := ""
 var content: Content
 var runner: Runner
 var saves: Saves
+var music := Music.new()
 ## Whatever fills the screen now: the title, a segment, or an ending.
 var screen: Control
 
@@ -33,6 +36,7 @@ var _pause: PauseMenu
 var _handbook: Handbook
 var _stamp := 0  # when the game's files last changed
 var _notice: Label
+var _languages := {}
 var _testing := false  # started part way through, so the player's own saves are left alone
 
 
@@ -45,6 +49,10 @@ func _ready() -> void:
 	content.open(game_file)
 	saves = Saves.new(content)
 	saves.load_options()
+	Look.use(content)
+	_languages = content.languages()
+	add_child(music)
+	music.use(content)
 	var request := _play_request()
 	if OS.is_debug_build() and not content.files.is_empty() and content.files.values()[0].has("lines"):
 		var checks := Checks.new(content)
@@ -55,6 +63,7 @@ func _ready() -> void:
 	if not content.problems.is_empty():
 		_show_problems(content.problems, request)
 		return
+	content.translate(_language())
 	_open(request)
 	_watch()
 
@@ -95,14 +104,22 @@ func load_game(slot: String) -> void:
 	_arrive()
 
 
-func show_title() -> void:
+func show_title(in_options := false) -> void:
 	runner = null
 	_testing = false
 	var path: String = content.asset(content.game.get("screens", {}).get("title", ""))
 	var title: Control = load(path).instantiate() if path != "" else Title.new()
 	title.setup(content, saves)
+	if title.has_signal("language_chosen"):
+		title.languages = _languages
+		title.opens_options = in_options
+		title.language_chosen.connect(_choose_language)
 	title.new_game.connect(new_game)
 	title.load_game.connect(load_game)
+	if title.has_signal("music_wanted"):
+		title.music_wanted.connect(music.play)
+	else:
+		music.play("")
 	_show(title)
 
 
@@ -112,6 +129,10 @@ func play_from(place: String, changes := {}) -> bool:
 	if found.is_empty():
 		return false
 	_testing = true
+	var items := content.names("clue") + content.names("gift")
+	for name: String in changes.get("give", []) + changes.get("take", []):
+		if not name in items:
+			printerr("There is no clue or gift called '%s'%s" % [name, Checks.Schema.suggest(name, items)])
 	runner = Runner.new(content)
 	runner.frames = found.snapshot.frames
 	runner.state.data = found.snapshot.state.duplicate(true)
@@ -131,6 +152,10 @@ func pause() -> void:
 		_unpause()
 		runner.retry()
 		_arrive())
+	_pause.can_skip = content.types[runner.type()].definition.get("can_fail", false)
+	_pause.skip.connect(func() -> void:
+		_unpause()
+		_skip())
 	_pause.to_title.connect(func() -> void:
 		_unpause()
 		show_title())
@@ -187,7 +212,11 @@ func reload() -> void:
 		# Keep playing the old version until the mistake is mended.
 		notice(Checks.describe(checks.errors()[0]))
 		return
+	fresh.translate(_language())
 	content = fresh
+	Look.use(content)
+	_languages = content.languages()
+	music.use(content)
 	notice("Reloaded")
 	if runner == null or runner.is_over():
 		return
@@ -200,13 +229,39 @@ func reload() -> void:
 	_arrive()
 
 
+## The language to play in: the player's choice, or else the computer's own if the game has it.
+func _language() -> String:
+	if Options.now.language != "":
+		return Options.now.language
+	for code: String in [OS.get_locale(), OS.get_locale_language()]:
+		if _languages.has(code):
+			return code
+	return ""
+
+
+func _choose_language(to: String) -> void:
+	# The original may have no name of its own, but "" would mean that nothing was chosen.
+	Options.now.language = to if to != "" else "original"
+	saves.save_options()
+	var fresh := Content.new()
+	fresh.open(game_file)
+	fresh.translate(_language())
+	content = fresh
+	music.use(content)
+	show_title(true)
+
+
+func _skip() -> void:
+	runner.skip()
+	_arrive()
+
+
 ## A line at the bottom of the screen, for whoever is testing.
 func notice(text: String) -> void:
 	if _notice != null:
 		_notice.queue_free()
-	_notice = Look.label(text, 16, Look.ACCENT)
-	_notice.add_theme_color_override("font_outline_color", Color.BLACK)
-	_notice.add_theme_constant_override("outline_size", 6)
+	_notice = Look.label(text, 16, Look.accent)
+	Look.outline(_notice, 6)
 	_notice.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 6)
 	_notice.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_notice.z_index = 100
@@ -220,13 +275,21 @@ func _unpause() -> void:
 	_pause.queue_free()
 	_pause = null
 	screen.process_mode = Node.PROCESS_MODE_INHERIT
+	if screen.has_method("show_keys"):
+		screen.show_keys()  # the player may have changed them
 	Look.focus_first(screen)
 
 
 func _open(request: Dictionary) -> void:
 	if request.is_empty() or not play_from(request.place, request.changes):
 		if not request.is_empty():
-			push_error("No route leads to %s" % request.place)
+			var place: String = request.place
+			var ids: Array = content.data(place.get_base_dir()).get("segment", {}).keys()
+			var why := "No route leads to '%s' in %s" % [place.get_file(), place.get_base_dir()]
+			if not place.get_file() in ids:
+				why = "There is no segment called '%s' in %s%s" % [place.get_file(), place.get_base_dir(), Checks.Schema.suggest(place.get_file(), ids)]
+			printerr(why)
+			notice.call_deferred(why)
 		show_title()
 
 
@@ -258,7 +321,7 @@ func _show_segment(stand_in: bool) -> void:
 			var again := outcome == &"failed" and not runner.can_fail_forward()
 			runner.finish(outcome)
 			if again:
-				_show_message.call_deferred(content.term("you_lost"), _arrive, "try_again")
+				_show_message.call_deferred(content.term("you_lost"), _arrive, "try_again", true)
 			else:
 				_arrive.call_deferred(), CONNECT_ONE_SHOT)
 	if segment.has_signal("picked"):
@@ -269,6 +332,8 @@ func _show_segment(stand_in: bool) -> void:
 	ctx.checkpointed.connect(func() -> void:
 		if screen == segment and not _testing:
 			_save(Saves.AUTO))
+	ctx.music_changed.connect(music.play)
+	music.play(runner.state.data.music)
 	ctx.moved.connect(func() -> void: _arrive.call_deferred())
 	_show(segment)
 	segment.begin(runner.segment(), ctx)
@@ -288,14 +353,16 @@ func _show(next: Control) -> void:
 	next.create_tween().tween_property(next, "modulate:a", 1.0, 0.2)
 
 
-func _show_message(text: String, after: Callable, button := "to_title") -> void:
+func _show_message(text: String, after: Callable, button := "to_title", skippable := false) -> void:
 	var page := Control.new()
 	page.add_child(Look.backdrop())
 	var list := Look.column(30)
-	var words := Look.label(text, 40, Look.ACCENT)
+	var words := Look.title(text, 40)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	list.add_child(words)
 	list.add_child(Look.button(content.term(button), after))
+	if skippable and Options.now.can_skip:
+		list.add_child(Look.button(content.term("skip_part"), _skip))
 	Look.centre(page, list)
 	_show(page)
 	Look.focus_first(list)
@@ -305,7 +372,7 @@ func _show_problems(problems: Array, request: Dictionary) -> void:
 	var page := Control.new()
 	page.add_child(Look.backdrop())
 	var list := Look.column()
-	list.add_child(Look.label(content.term("problems_found"), 30, Look.ACCENT))
+	list.add_child(Look.label(content.term("problems_found"), 30, Look.accent))
 	for problem: Dictionary in problems.slice(0, 14):
 		list.add_child(Look.label(Checks.describe(problem), 16))
 		print(Checks.describe(problem))

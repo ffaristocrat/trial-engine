@@ -6,9 +6,9 @@ required = ["answers"]
 value = { "$ref" = "#/definitions/text" }
 
 [keys]
-answers = { type = "object", additionalProperties = { "$ref" = "#/definitions/answer" } }
+answers = { type = "object", x-key-text = true, additionalProperties = { "$ref" = "#/definitions/answer" } }
 hint = { "$ref" = "#/definitions/hint" }
-decoys = { type = "string" }                          # letters to mix in, instead of any from A to Z
+decoys = { type = "string", x-text = true }                          # letters to mix in, instead of any from A to Z
 
 [settings]
 time_limit = { gentle = 0, normal = 120, harsh = 75 }       # seconds; 0 = none

@@ -1,12 +1,12 @@
 # Handoff
 
-*16 December 2026. Read this first, then the [design plan](Engine%20design%20plan.md).*
+*17 December 2026. Read this first, then the [design plan](Engine%20design%20plan.md).*
 
 ## Where things stand
 
-Phases 1 to 4 of the plan are built. The whole sample case plays without a stand-in, including a short mock trial in the quiet version of chapter 2 that uses the last four minigames.
+All five phases of the plan are built. The sample case is finished, with its own pictures and music, and there is an author guide: `addons/trial_engine/GUIDE.md`.
 
-**Next: phase 5, the release kit:** themes, translation, export, accessibility, an author guide and a finished sample case. It is done when someone else makes a short game from the guide.
+**Next:** the plan leaves bonus modes and platformer sections for after phase 5. Before that, the owner still has to judge how the minigames and options feel.
 
 Start with `addons/trial_engine/README.md`, which says where everything is.
 
@@ -43,9 +43,9 @@ Section 9 of the plan lists the technical choices that follow from these, with r
 - `tools/check_names.py` is the banned-word check. It runs on every commit through `.githooks/`. Git does not copy that setting with a clone, so a new clone needs `git config core.hooksPath .githooks` once.
 - The word list was drafted without the owner's own list. To add more words, pipe them in one per line: `tools/check_names.py --add < words.txt`. Keep that text file outside the repository.
 
-## Phases 1 to 4 (done)
+## Phases 1 to 5 (done)
 
-Press F5 to play the sample case. To run every test, from the repository root (about three minutes):
+Press F5 to play the sample case. To run every test, from the repository root (about four minutes):
 
 ```bash
 tests/run_all.sh
@@ -53,15 +53,15 @@ tests/run_all.sh
 
 It ends by opening a window for the mouse test, because a panel can only swallow mouse events when there is one. Leave the mouse alone for that part, or add `--no-window` to skip it. It also fails if a test breaks off with a script error, which Godot alone would report as a success.
 
-`trial_check.gd` covers phase 3, the spelling question and the duel: aiming and firing with real input, lanes, lies, absorbing, losing, every question, the vote, the comic and skills. `editor_check.gd` covers the Story Editor's suggestions and graph layout.
+`release_check.gd` covers phase 5: translation, themes, every option, changing controls, skipping, credits, and the game in the author guide. `trial_check.gd` covers phase 3, the spelling question and the duel: aiming and firing with real input, lanes, lies, absorbing, losing, every question, the vote, the comic and skills. `editor_check.gd` covers the Story Editor's suggestions and graph layout.
 
 `minigame_check.gd` covers the team debate, rhythm, driving and blocks. `school_check.gd` covers phase 2: walking with real input, finding clues, saves part way through, bonds and gifts, protagonist changes, the gift machine, stand-in rooms, the handbook and reloading.
 
-`engine_check.gd` tests the reader, the checks (with 37 planted mistakes), the graph runner, saves and the packed file, then plays through the real screens at random until every segment has been seen: three whole games, then starts from places not seen yet.
+`engine_check.gd` tests the reader, the checks (with 42 planted mistakes), the graph runner, saves and the packed file, then plays through the real screens at random until every segment has been seen: three whole games, then starts from places not seen yet.
 
 Tested by hand in throwaway copies, so not covered by that command: the plugin inside the real editor (checks on save, play from here, file colouring, the Story Editor), the export step (a packed game ran without its TOML files), and `tools/new_game.sh`.
 
-**The web version passed on 16 December 2026.** In a browser, the sample case started, played to the end with mouse and keyboard, kept its save through a page reload, and played a video. To try it, with Godot 4.8's export templates installed (they are on the owner's Mac):
+**The web version passed on 16 December 2026**, and its title, options, rooms, comic and rhythm battle again on the 17th. In a browser, the sample case started, played to the end with mouse and keyboard, kept its save through a page reload, and played a video. To try it, with Godot 4.8's export templates installed (they are on the owner's Mac):
 
 ```bash
 mkdir -p build/web && touch build/.gdignore && godot --headless --path . --export-debug Web build/web/index.html
@@ -80,11 +80,16 @@ python3 -m http.server 8060 --bind 127.0.0.1 --directory build/web
 - People are chosen by looking around the courtroom, at the owner's request. The owner is happy with lists for the other questions (`present`, `choice` and topics).
 - The owner has not judged the debate in its final form. Its numbers come from phase 0, but the camera moves, lanes, health and difficulty values are guesses.
 - The music does not change when a lie is possible, which the plan suggests.
-- Look sensitivity and inverted look are fixed. Settings belong to phase 5.
 - The route check tries the things a world offers in any order, so it can test a few combinations that no player could reach.
 - The owner asked for the rhythm battle to be rebuilt with four buttons, holds, mashing, faster stages, fever and a four-piece finish. That is done, and they have not played the new version yet.
 - The owner has not said much about the other phase 4 minigames. Their speeds, timings and difficulty are guesses.
-- Rhythm has been tested only with the engine's own beat, never with a real song, and the sound delay only by simulated taps.
+- Rhythm has been measured against the sample's songs: beats and music stay within about 30 ms of each other. Nobody has played it to them yet, and the sound delay has been tested only by simulated taps.
+- No human has listened to the sample's music. It was made from written notes by a script.
+- The exported Mac game starts. The Windows and Linux ones were only built, never run.
+- No real translation exists. The tests replace every text in the sample case and check that it can still be finished. Languages written right to left, or without spaces between words, have not been tried.
+- On the web, changed controls are shown by their place on a US keyboard, because a browser does not say what is printed on a key.
+- The options have not been tried by anyone who needs them.
+- An agent that had never seen the engine made a 30-file case from the author guide alone, with no mistakes left on its second check. Its complaints led to better messages and a fuller guide. No person has tried the guide yet, which is the real test for phase 5.
 - The mouse test failed twice in about 15 runs while it was being written, on a different check each time. The real mouse moving is the likely cause but was not proven. The test now says if that happened.
 
 ## Phase 0 (a good base, gamepad still open)
@@ -157,5 +162,5 @@ python3 tests/check_names_test.py
 ## Still open
 
 - The web version has been tried only in the Claude app's built-in browser, not in Safari, Firefox or on a phone.
-- The sample game's art and sound need a licence of their own. CC0 was suggested but not decided.
+- The sample game's pictures and sound now exist, and need a licence of their own. CC0 was suggested but not decided. Until then the repository's MIT licence covers them.
 - The legal position needs a proper check before a public release. The owner has the notes.

@@ -30,14 +30,10 @@ func voice(character: String, name: String) -> void:
 	_start("voice", "characters/%s/%s/%s" % [character, folder, name])
 
 
-## An empty name stops the music.
-func music(name: String) -> void:
-	_start("music", "audio/%s" % name)
-
-
 func _start(channel: String, name: String) -> void:
 	if not _players.has(channel):
 		_players[channel] = AudioStreamPlayer.new()
+		_players[channel].bus = "Voices" if channel == "voice" else "Sounds"
 		add_child(_players[channel])
 	var player: AudioStreamPlayer = _players[channel]
 	player.stop()

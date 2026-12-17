@@ -7,4 +7,5 @@ next = { "$ref" = "#/definitions/routes" }
 on = { type = "object", additionalProperties = { "$ref" = "#/definitions/routes" } }
 do = { "$ref" = "#/definitions/effects" }
 when = { "$ref" = "#/definitions/condition" }
+music = { type = "string" }                           # in audio/; plays on until another is named, and "" stops it
 pov = { type = "string", x-names = "character" }

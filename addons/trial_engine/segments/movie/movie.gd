@@ -33,6 +33,7 @@ func begin(config: Dictionary, ctx: SegmentContext) -> void:
 			scene.connect("finished", _finish)
 	else:
 		add_child(Look.backdrop(Color.BLACK))
+		ctx.hush()
 		_video = VideoStreamPlayer.new()
 		_video.stream = movie
 		_video.expand = true
@@ -48,8 +49,7 @@ func begin(config: Dictionary, ctx: SegmentContext) -> void:
 	_line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 40)
 	_line.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_line.add_theme_color_override("font_outline_color", Color.BLACK)
-	_line.add_theme_constant_override("outline_size", 10)
+	Look.outline(_line, 10)
 	add_child(_line)
 
 

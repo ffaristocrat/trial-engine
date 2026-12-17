@@ -4,10 +4,12 @@ title = "A Quiet Week"
 start = "opening"
 
 [segment.opening]
+music = "halls"
 scene = "ch2_quiet_opening"
 next = "mock_trial"
 
 [segment.mock_trial]
+music = "stand"
 graph = "mock_trial"                          # a game among friends, with four more minigames
 next = "ends"
 

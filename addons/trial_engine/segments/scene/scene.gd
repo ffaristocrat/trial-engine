@@ -2,6 +2,8 @@ extends Segment
 ## Plays a dialogue scene: lines one by one, commands in between, and choices.
 
 const Look := preload("../../ui/look.gd")
+const Options := preload("../../ui/options.gd")
+const TextStyle := preload("../../trial/text_style.gd")
 const Markup := preload("../../stage/markup.gd")
 const Portraits := preload("../../stage/portraits.gd")
 const Sounds := preload("../../stage/sounds.gd")
@@ -11,6 +13,7 @@ const Courtroom := preload("../../trial/courtroom.gd")
 const LETTERS_PER_SECOND := 45.0
 const TEXT_SIZE := 26
 const MOST_ON_STAGE := 3
+const BOX_HEIGHT := 176.0  # for the usual text size
 
 ## Set before `begin` to play over a room: nothing is drawn behind, and characters `in_view`
 ## already get no portrait.
@@ -28,11 +31,14 @@ var _on_stage: Array[String] = []
 var _pictures := {}  # character -> TextureRect
 var _portraits: Portraits
 var _sounds: Sounds
+var _background := TextureRect.new()
 var _stage := HBoxContainer.new()
 var _box := Look.panel()
-var _name := Look.label("", 22, Look.ACCENT)
+var _name := Look.label("", 22, Look.accent)
 var _text := RichTextLabel.new()
+var _caption := Look.label("", 18, Look.dim)
 var _choices := Look.column(10)
+var _reads_for := 0.0  # seconds until a line moves on by itself
 
 
 func begin(config: Dictionary, ctx: SegmentContext) -> void:
@@ -54,6 +60,8 @@ func choices() -> Array:
 func advance() -> void:
 	if _over or choices().size() > 0:
 		return
+	if not _typing:
+		_caption.visible = false
 	if _typing:
 		_letters = INF
 		_show_letters()
@@ -71,8 +79,12 @@ func _process(delta: float) -> void:
 	if _court != null:
 		_court.advance(delta)
 	if _typing:
-		_letters += delta * LETTERS_PER_SECOND
+		_letters += delta * Options.letters_per_second(LETTERS_PER_SECOND)
 		_show_letters()
+	elif Options.now.auto_read and not _over and _box.visible and choices().is_empty():
+		_reads_for -= delta
+		if _reads_for <= 0.0:
+			_next()
 
 
 func _show_letters() -> void:
@@ -86,10 +98,15 @@ func _next() -> void:
 		if not _ctx.is_open(line):
 			continue
 		_ctx.apply(line)
+		if line.has("caption"):
+			_caption.text = "[ %s ]" % Markup.parse(line.caption).text
+			_caption.visible = Options.now.captions
 		if line.has("sound"):
 			_sounds.play(line.sound)
 		if line.has("music"):
-			_sounds.music(line.music)
+			_ctx.music(line.music)
+		if line.has("background"):
+			_show_background(line.background)
 		if line.has("outcome"):
 			_finish(line.outcome)
 			return
@@ -118,6 +135,12 @@ func _next() -> void:
 	_finish("done")
 
 
+## A picture behind everyone. "" goes back to none.
+func _show_background(name: String) -> void:
+	var path: String = _ctx.content.asset(name, _ctx.from)
+	_background.texture = load(path) if path != "" else null
+
+
 func _finish(outcome: String) -> void:
 	_over = true
 	finished.emit(outcome, {})
@@ -125,10 +148,12 @@ func _finish(outcome: String) -> void:
 
 func _say(character: String, pose: String, source: String) -> void:
 	_box.visible = true
+	_box.offset_top = -24.0 - BOX_HEIGHT * Options.now.text_size
 	_name.text = _ctx.content.get_named("character", character, _ctx.from).get("name", "") if character != "" else ""
 	_name.visible = character != ""
 	var styles: Dictionary = _ctx.content.styles()
-	var spoken := Markup.to_bbcode(source, styles.get("style", {}), TEXT_SIZE, _fonts(styles))
+	_reads_for = TextStyle.new(_ctx.content).time_for(Markup.parse(source, styles.get("style", {})).text) * 0.6 + 1.0
+	var spoken := Markup.to_bbcode(source, styles.get("style", {}), Look.scaled(TEXT_SIZE), _fonts(styles))
 	_text.text = spoken if character != "" else "[i]%s[/i]" % spoken
 	_letters = 0.0
 	_typing = true
@@ -193,6 +218,10 @@ func _build() -> void:
 		_court.build(_ctx.trial_room(), _ctx)
 	elif not over_room:
 		add_child(Look.backdrop())
+	_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(Look.fill(_background))
 	_stage.alignment = BoxContainer.ALIGNMENT_CENTER
 	_stage.add_theme_constant_override("separation", 60)
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -204,7 +233,7 @@ func _build() -> void:
 	_box.anchor_right = 0.92
 	_box.anchor_top = 1.0
 	_box.anchor_bottom = 1.0
-	_box.offset_top = -200
+	_box.offset_top = -24.0 - BOX_HEIGHT * Options.now.text_size
 	_box.offset_bottom = -24
 	add_child(_box)
 	var lines := Look.column(6)
@@ -213,8 +242,10 @@ func _build() -> void:
 	_text.bbcode_enabled = true
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_text.add_theme_font_size_override("normal_font_size", TEXT_SIZE)
-	_text.add_theme_font_size_override("italics_font_size", TEXT_SIZE)
+	_text.set_meta("text_size", TEXT_SIZE)
+	Look.resize(_text)
+	_caption.visible = false
+	lines.add_child(_caption)
 	lines.add_child(_name)
 	lines.add_child(_text)
 	var middle := CenterContainer.new()

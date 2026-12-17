@@ -14,7 +14,7 @@ var _sounds: Sounds
 var _time := 0.0
 var _next := EVERY
 var _offs: Array[float] = []
-var _count := Look.label("", 40, Look.ACCENT)
+var _count := Look.label("", 40, Look.accent)
 
 
 func setup(content: RefCounted) -> void:

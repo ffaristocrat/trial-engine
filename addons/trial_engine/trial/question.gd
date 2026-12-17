@@ -8,7 +8,7 @@ var _body := Control.new()
 func start() -> void:
 	if court != null:
 		court.look(ctx.player(), "wide")
-	var back := Look.panel(Color(0.04, 0.045, 0.08, 0.86), 16)
+	var back := Look.panel(Look.panel_color, 16)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back)
 	back.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)

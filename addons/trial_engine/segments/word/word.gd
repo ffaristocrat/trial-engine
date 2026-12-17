@@ -37,7 +37,7 @@ func start() -> void:
 	if court != null:
 		court.look(ctx.player(), "wide")
 	start_aiming()
-	var back := Look.panel(Color(0.04, 0.045, 0.08, 0.86), 14)
+	var back := Look.panel(Look.panel_color, 14)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back)
 	back.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -48,8 +48,7 @@ func start() -> void:
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	back.add_child(_prompt)
 	_slots.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_slots.add_theme_color_override("font_outline_color", Color.BLACK)
-	_slots.add_theme_constant_override("outline_size", 14)
+	Look.outline(_slots, 14)
 	_slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_slots)
 	_slots.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -58,7 +57,7 @@ func start() -> void:
 
 
 func keys_text() -> String:
-	return ctx.content.term("keys_word_pad" if _using_pad else "keys_word")
+	return Controls.hint(ctx.content, "keys_word", _using_pad)
 
 
 ## Answers that still fit what has been spelled.

@@ -36,7 +36,7 @@ func _show_clue(clue: String) -> void:
 		_detail.remove_child(child)
 		child.queue_free()
 	var data: Dictionary = ctx.state().clue_now(clue, ctx.graph)
-	_detail.add_child(Look.label(data.get("name", clue), 26, Look.ACCENT))
+	_detail.add_child(Look.label(data.get("name", clue), 26, Look.accent))
 	var path: String = ctx.content.asset(data.get("image", ""))
 	if path != "":
 		var picture := TextureRect.new()
