@@ -22,6 +22,11 @@ static func setup() -> void:
 	_add("trial_previous", [_key(KEY_Q), _mouse(MOUSE_BUTTON_WHEEL_UP), _pad(JOY_BUTTON_LEFT_SHOULDER), _pad(JOY_BUTTON_DPAD_LEFT)])
 	_add("trial_lie", [_key(KEY_F), _pad(JOY_BUTTON_X)])
 	_add("trial_absorb", [_key(KEY_R), _mouse(MOUSE_BUTTON_RIGHT), _pad(JOY_BUTTON_B)])
+	_add("trial_beat_left", [_key(KEY_LEFT), _key(KEY_A), _pad(JOY_BUTTON_X), _pad(JOY_BUTTON_DPAD_LEFT)])
+	_add("trial_beat_down", [_key(KEY_DOWN), _key(KEY_S), _pad(JOY_BUTTON_A), _pad(JOY_BUTTON_DPAD_DOWN)])
+	_add("trial_beat_up", [_key(KEY_UP), _key(KEY_W), _pad(JOY_BUTTON_Y), _pad(JOY_BUTTON_DPAD_UP)])
+	_add("trial_beat_right", [_key(KEY_RIGHT), _key(KEY_D), _pad(JOY_BUTTON_B), _pad(JOY_BUTTON_DPAD_RIGHT)])
+	_add("trial_fever", [_key(KEY_SPACE), _pad(JOY_BUTTON_LEFT_SHOULDER), _pad(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add("trial_stand_in", [_key(KEY_F2)])
 
 

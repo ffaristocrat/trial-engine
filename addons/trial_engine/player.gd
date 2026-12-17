@@ -61,7 +61,8 @@ func _ready() -> void:
 
 ## The handbook comes before buttons see the key, because Tab would move between them instead.
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("trial_handbook") and not event.is_echo() and screen is Segment and _handbook == null and _pause == null:
+	if event.is_action_pressed("trial_handbook") and not event.is_echo() and screen is Segment and _handbook == null and _pause == null \
+			and (not screen.has_method("can_open_handbook") or screen.can_open_handbook()):
 		get_viewport().set_input_as_handled()
 		open_handbook()
 

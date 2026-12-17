@@ -53,6 +53,8 @@ const MISTAKES := [
 	["comic with a missing piece", "chapters/ch1/comics/the_night.toml", "gap = \"hairpin\"", "gap = \"hair_pin\"", 0, "no [piece.hair_pin]"],
 	["place not in the picture", TRIAL, "answers.greenhouse", "answers.boathouse", 0, "nothing called 'boathouse'"],
 	["culprit without a seat", "characters/cass/character.toml", "seat = 9", "# seat = 9", 0, "has no seat"],
+	["rhythm with an unknown beat", "chapters/ch2_quiet/eight_strokes.toml", "d - - .", "d - - x", 0, "can only have"],
+	["rhythm with three pieces", "chapters/ch2_quiet/eight_strokes.toml", "\"to the\", ", "", 0, "needs four pieces"],
 	["unknown camera move", DEBATE, "camera = \"close\"", "camera = \"closer\"", 0, "Did you mean 'close'"],
 	["unknown variant", WORLD, "variant = \"crime_scene\"", "variant = \"crime_scen\"", 0, "Did you mean 'crime_scene'"],
 	["question nobody can answer", TRIAL, "answers.library_key = \"solved\"", "answers.mira_statement = \"solved\"", 0, "cannot be finished"],
@@ -317,17 +319,26 @@ func _play_minigame(game: Control) -> void:
 		else:
 			game.choose(game._data.clash[game.clash].answer.keys()[0] if right else game.people().pick_random())
 	elif game.has_method("press"):
-		if not game._playing:
-			if game.last_phrase != null and randf() < 0.1:
-				game.choose(1)
-				game.answer_last_phrase()
+		if game._hold > 0.0:
+			return
+		if game.assembling:
+			for button: String in game.order:
+				if game.order[button] == game.placed or randf() < 0.03:
+					game.press(button)
+					return
 			return
 		for note: Dictionary in game.notes:
-			if not note.judged:
+			if not note.done:
 				game.time = note.time
-				game.press(note.kind if right else "?")
+				if note.kind == "*":
+					for i in note.need:
+						game.press("l")
+				else:
+					game.press(note.kind if right else "?")
+					if note.end > note.time:
+						game.time = note.end + 0.001
+						game._judge_passed()
 				return
-		game.time += 1.0
 	elif game.has_method("pass_gate"):
 		if game.gates_open:
 			game.pass_gate(game.config.answers.keys()[0] if right else "nowhere")

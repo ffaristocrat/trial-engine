@@ -882,7 +882,7 @@ All six minigames work without art or music, and each has its settings per diffi
 - **`word`:** letters drift through the courtroom in rows, and the player shoots the next one. Part of the word is given on easier settings. Several answers can be open at once. `decoys` replaces the letters that are mixed in.
 - **`duel`:** phrases grow as they come closer, and a sweep with the button held cuts them. Long ones take two cuts, and any that arrive cost health. Without the `free_aim` setting, one sweep can only be so long. Afterwards, `final` is answered with a clue. A phrase can be a table with `text`, `hits`, `style` and `motion`.
 - **`team_debate`:** each `[[clash]]` is something the other side says, and who on the player's side answers it. The player looks round the room, as in `person`, and the marker shows the marked words of what each can still say.
-- **`rhythm`:** a bar is text, where `x` and `o` are the two buttons and `.` is a rest. However many places a bar has, it lasts four beats. Without a `song`, the engine beats time. `final` works as in a duel, and is optional.
+- **`rhythm`** (the owner's design): four buttons, and beats that are tapped, held or mashed. Each one hit wears down the opponent's health. There are usually three stages, each faster, and a stage repeats until its share of that health is gone. Enough hits in a row make fever ready, when any button counts for a few seconds. At the end, four pieces of a clue are dealt to the four buttons and pressed in the right order. If that fails, or takes too long, the opponent recovers some health and the last stage has to be won again. Without a `song`, the engine beats time.
 - **`drive`:** letters on the road fill in the question, then there is a gate for each answer. `decoys` are the wrong ones. Two to four in all.
 - **`blocks`:** clearing a group of two or more turns the blocks beside it into the next kind. A single block can be broken, which costs time, so a board can always be finished. `picture` is what is underneath, and `found` is its caption.
 
@@ -899,17 +899,21 @@ answer.mira = "[a]Luck[/a] didn't stop it. A hairpin did."
 ```toml
 rhythm = "eight_strokes"
 opponent = "jonas"
-song = "audio/eight_strokes.ogg"              # optional
-tempo = 100                                   # beats per minute
-offset = 0.0                                  # seconds into the song at which the first bar begins
-bars = ["x . x .", "x . o x . o x ."]
-phrases = ["One for the ferry.", "Two for the stair."]    # one per bar
-ammo = ["library_key"]
 
-[final]                                       # optional
-text = "Give me one reason to [a]open that case again[/a]!"
-answers.library_key = "won"
+[[stage]]                                     # usually three, each faster
+tempo = 96                                    # beats per minute
+song = "audio/stage_1.ogg"                    # optional
+offset = 0.0                                  # seconds into the song at which the first bar begins
+bars = ["l . r .", "d - - .", "* - - -"]      # each lasts four beats, however many places it has
+phrases = ["One for the ferry.", "Two for the stair.", "Three for the ferns."]
+
+[final]
+text = "So what was never where it should have been?"
+pieces = ["the only", "spare key", "to the", "library"]    # in the right order; the engine mixes them up
+clue = "library_key"                          # optional: the clue they make, which the player must have
 ```
+
+In a bar, `l`, `d`, `u` and `r` are the left, down, up and right buttons, `-` holds what came before it, `*` mashes, and `.` rests.
 
 ## 11. Risks
 

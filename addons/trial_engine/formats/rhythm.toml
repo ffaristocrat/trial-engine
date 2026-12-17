@@ -1,24 +1,38 @@
-# A bar is a text of beats: x and o are the two buttons, and . is a rest. "x.x." is four beats, and
-# "x.xox.xo" fits eight into the same time. Spaces are ignored.
+# A battle in time to music, in stages. A bar is text, one place after another:
+#   l d u r   press left, down, up or right
+#   -         keep holding what came before it
+#   *         mash any buttons, for as long as the - after it lasts
+#   .         rest
+# However many places a bar has, it lasts four beats. Spaces are ignored.
 type = "object"
-required = ["rhythm", "opponent", "tempo", "bars"]
+required = ["rhythm", "opponent", "stage", "final"]
 additionalProperties = false
 
 [properties]
 rhythm = { type = "string" }
 opponent = { type = "string", x-names = "character" }
-song = { type = "string", x-file = true }
-tempo = { type = "number", minimum = 20 }             # beats per minute
-offset = { type = "number" }                          # seconds into the song at which the first bar begins
-bars = { type = "array", items = { type = "string" } }
-phrases = { type = "array", items = { "$ref" = "#/definitions/text" } }    # shown one per bar
+song = { type = "string", x-file = true }            # for every stage that has none of its own
 hint = { "$ref" = "#/definitions/hint" }
-ammo = { type = "array", items = { type = "string", x-names = "clue" } }
 
-# With this, the last phrase has to be answered with a clue. Without it, keeping time is enough.
+[properties.stage]
+type = "array"
+
+# Usually three, each faster than the last. A stage repeats until its share of the opponent's health is gone.
+[properties.stage.items]
+type = "object"
+required = ["tempo", "bars"]
+additionalProperties = false
+properties.tempo = { type = "number", minimum = 20 }  # beats per minute
+properties.song = { type = "string", x-file = true }
+properties.offset = { type = "number" }               # seconds into the song at which the first bar begins
+properties.bars = { type = "array", items = { type = "string" } }
+properties.phrases = { type = "array", items = { "$ref" = "#/definitions/text" } }    # shown one per bar
+
+# At the end, four pieces are put together in order, one on each button.
 [properties.final]
 type = "object"
-required = ["text", "answers"]
+required = ["text", "pieces"]
 additionalProperties = false
-properties.text = { "$ref" = "#/definitions/text" }
-properties.answers = { type = "object", x-key-names = "clue", additionalProperties = { "$ref" = "#/definitions/answer" } }
+properties.text = { "$ref" = "#/definitions/text" }   # what the opponent says
+properties.pieces = { type = "array", items = { "$ref" = "#/definitions/text" } }     # in the right order
+properties.clue = { type = "string", x-names = "clue" }    # the clue they make, which the player must have

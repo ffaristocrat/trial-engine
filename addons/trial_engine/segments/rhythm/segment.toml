@@ -1,10 +1,16 @@
 segment_type = "rhythm"
-about = "The player presses in time to music, and may then answer a last phrase with a clue."
+about = "The player wears an opponent down in time to music, then puts a clue together from four pieces."
 scene = "rhythm.tscn"
+outcomes = ["won"]
 can_fail = true
 value = { type = "string", x-names = "rhythm" }
 
 [settings]
 window = { gentle = 0.17, normal = 0.12, harsh = 0.085 }    # seconds off that still count
-misses_allowed = { gentle = 7, normal = 5, harsh = 3 }      # for each health lost
-aim_sway = 0
+misses_allowed = { gentle = 8, normal = 5, harsh = 3 }      # for each health lost
+needed = { gentle = 0.55, normal = 0.75, harsh = 0.9 }      # share of a stage's beats that clears it in one go
+mash_rate = { gentle = 3.5, normal = 5, harsh = 7 }         # presses a second, while mashing
+fever_hits = { gentle = 10, normal = 14, harsh = 20 }       # in a row, to be ready for fever
+fever_time = { gentle = 9, normal = 7, harsh = 5 }          # seconds
+final_time = { gentle = 12, normal = 8, harsh = 5 }         # seconds to put the pieces together
+recover = { gentle = 0.15, normal = 0.25, harsh = 0.35 }    # health the opponent wins back if that fails

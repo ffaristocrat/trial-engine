@@ -1,60 +1,83 @@
-extends "../../trial/ammo_segment.gd"
-## An argument held to a beat. Notes glide towards a ring, and the player presses the right button as each
-## one reaches it. Enough misses cost health. Then, if there is a last phrase, a clue answers it.
+extends "../../trial/trial_segment.gd"
+## A battle in time to music. Beats close in on four buttons; some are held, some are mashed. Each one
+## hit wears the opponent down. Every stage is faster, and repeats until its share of their health is gone.
+## Enough hits in a row fill a meter for fever, when any button will do. At the end, four pieces of a clue
+## are put together in order. If that fails, the opponent recovers and has to be worn down again.
 
-const Lane := preload("lane.gd")
+const Pads := preload("pads.gd")
 const Options := preload("../../ui/options.gd")
 
-const LEAD_IN := 4  # beats before the first bar
+const LEAD_IN := 4  # beats before a stage begins
 const PERFECT := 0.4  # of the window
+const BUTTONS := ["l", "d", "u", "r"]
+const WEIGHT := { tap = 1.0, hold = 2.0, mash = 2.0 }  # what each kind does to the opponent
+const FOR_GOOD := 0.7  # how much of that a hit that is only good does
 
-## { time, kind, judged }
+## { time, end, kind, started, done, presses, need }. `kind` is a button, or "*" for mashing.
 var notes: Array[Dictionary] = []
-var time := 0.0  # seconds into the song; below 0 while counting in
+var time := 0.0  # seconds into the stage's song; below the offset while counting in
+var stage := -1
 var misses := 0
 var combo := 0
+var opponent_health := 1.0
+var fever := 0.0  # from 0 to 1
+var fever_left := 0.0  # seconds
+## The last part: pieces placed so far, and which button holds which piece.
+var assembling := false
+var placed := 0
+var order := {}  # button -> place in the right order
 
 var _data := {}
-var _beat := 0.5  # seconds
+var _beat := 0.5
+var _length := 0.0  # seconds that a stage's bars last
+var _offset := 0.0
 var _song: AudioStreamPlayer
-var _last_beat := -LEAD_IN - 1
+var _song_from := 0.0  # when the song last began
+var _song_at := 0.0  # how far into it we were
+var _passes := 0  # times the bars of this stage have been laid out
+var _total := 1.0  # what one pass would do to the opponent
+var _last_beat := 0
 var _bar := -1
-var _playing := true
-var _lane := Lane.new()
-var _phrase := Look.label("", 34)
+var _hold := 0.0  # a pause between parts
+var _then: Callable
+var _pads := Pads.new()
+var _phrase := Look.label("", 32)
 var _verdict := Look.label("", 26)
+var _slots := Look.label("", 34, Look.ACCENT)
+var _keys := Look.label("", 15)
 
 
 func start() -> void:
 	_data = ctx.find("rhythm", config.rhythm)
-	_beat = 60.0 / _data.tempo
-	notes = lay_out(_data.bars, _beat, _data.get("offset", 0.0))
-	time = _data.get("offset", 0.0) - LEAD_IN * _beat
-	var path: String = ctx.content.asset(_data.get("song", ""), ctx.graph)
-	if path != "":
-		_song = AudioStreamPlayer.new()
-		_song.stream = load(path)
-		add_child(_song)
-	if court != null:
-		court.speak(_data.opponent)
-	_lane.notes = notes
-	add_child(Look.fill(_lane))
-	for label: Label in [_phrase, _verdict]:
+	_song = AudioStreamPlayer.new()
+	add_child(_song)
+	_pads.stages = _data.stage.size()
+	_pads.opponent = ctx.content.get_named("character", _data.opponent).get("name", "")
+	add_child(Look.fill(_pads))
+	for label: Label in [_phrase, _verdict, _slots]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.add_theme_constant_override("outline_size", 12)
 		add_child(label)
 		label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_phrase.offset_top = 90
+	_phrase.offset_top = 92
 	_phrase.offset_left = 120
 	_phrase.offset_right = -120
 	_phrase.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# Below the lane that the notes glide along.
-	_verdict.anchor_top = 0.83
-	_verdict.anchor_bottom = 0.83
-	_keys = corner_label(_keys, -40)
-	_keys.text = ctx.content.term("keys_rhythm")
+	_verdict.anchor_left = 0.74
+	_verdict.anchor_top = 0.66
+	_slots.offset_top = 150
+	_keys.add_theme_color_override("font_outline_color", Color.BLACK)
+	_keys.add_theme_constant_override("outline_size", 8)
+	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_keys)
+	_keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_keys.offset_left = 24
+	_keys.offset_top = -24
+	_show_keys()
+	_begin_stage(0)
 
 
 func hint() -> String:
@@ -62,127 +85,370 @@ func hint() -> String:
 
 
 func notice_height() -> float:
-	return 40.0
+	return -90.0
 
 
-func keys_text() -> String:
-	return ctx.content.term("keys_last_pad" if _using_pad else "keys_last") if _aiming else ctx.content.term("keys_rhythm")
+## The top button of a gamepad opens the handbook elsewhere, but here it keeps time.
+func can_open_handbook() -> bool:
+	return false
+
+
+func in_fever() -> bool:
+	return fever_left > 0.0
 
 
 ## Turns bars of text into notes. A bar is always four beats, however many places it has.
-static func lay_out(bars: Array, beat: float, offset: float) -> Array[Dictionary]:
+static func lay_out(bars: Array, beat: float, offset: float, mash_rate: float) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for i in bars.size():
 		var places: String = bars[i].replace(" ", "")
 		for j in places.length():
-			if places[j] in ["x", "o"]:
-				out.append({ time = offset + (i + float(j) / places.length()) * 4.0 * beat, kind = places[j], judged = false })
+			var each := 4.0 * beat / places.length()
+			var at := offset + i * 4.0 * beat + j * each
+			if places[j] in "ldur*":
+				# A mash always lasts at least its own place. A tap has no length until a hold follows it.
+				out.append({ time = at, end = at + each if places[j] == "*" else at, kind = places[j],
+						started = false, done = false, presses = 0, need = 0 })
+			elif places[j] == "-" and out.size() > 0:
+				out[-1].end = at + each
+	for note in out:
+		if note.kind == "*":
+			note.need = maxi(roundi((note.end - note.time) * mash_rate), 2)
 	return out
 
 
-## Presses a button now. The nearest note within the window is judged.
-func press(kind: String) -> void:
-	if _over or not _playing:
+func press(button: String) -> void:
+	_pads.held[button] = true
+	if _over or _hold > 0.0:
 		return
-	var heard := time - Options.sound_delay
+	if assembling:
+		_place(button)
+		return
+	var now := _heard()
+	for note in notes:
+		# A mash takes every press for as long as it lasts.
+		if note.kind == "*" and not note.done and now >= note.time - ctx.setting("window") and now <= note.end:
+			note.presses += 2 if in_fever() else 1
+			_light(button)
+			if note.presses >= note.need:
+				note.done = true
+				_hit(WEIGHT.mash, "perfect")
+			return
 	var window: float = ctx.setting("window")
 	for note in notes:
-		var off: float = absf(note.time - heard)
-		if note.judged or off > window:
+		var off: float = absf(note.time - now)
+		if note.done or note.started or note.kind == "*" or off > window:
 			continue
-		note.judged = true
-		if note.kind != kind:
+		if note.kind != button and not in_fever():
+			note.done = true
 			_miss()
 			return
-		combo += 1
-		_verdict.text = "%s  x%d" % [ctx.content.term("perfect" if off < window * PERFECT else "good"), combo]
-		_lane.flash = 1.0
-		_lane.flash_color = Lane.COLORS[kind]
+		_light(note.kind)
+		var verdict := "perfect" if in_fever() or off < window * PERFECT else "good"
+		if note.end > note.time:
+			note.started = true
+			note.button = button
+			_verdict.text = ctx.content.term("hold_on")
+		else:
+			note.done = true
+			_hit(WEIGHT.tap * (1.0 if verdict == "perfect" else FOR_GOOD), verdict)
 		return
+
+
+func release(button: String) -> void:
+	_pads.held.erase(button)
+	if _over or assembling:
+		return
+	for note in notes:
+		if note.started and not note.done and note.button == button and not in_fever():
+			note.done = true
+			# Letting go a little early is as good as letting go in time.
+			if note.end - _heard() <= ctx.setting("window") * 1.5:
+				_hit(WEIGHT.hold, "good")
+			else:
+				_miss()
+
+
+## Starts fever, if enough has been hit in a row.
+func start_fever() -> void:
+	if fever < 1.0 or in_fever() or assembling or _over:
+		return
+	fever = 0.0
+	fever_left = ctx.setting("fever_time")
+	sounds.effect("win")
+	_verdict.text = ctx.content.term("fever")
 
 
 func tick(delta: float) -> void:
-	if not _playing:
-		advance_aim(delta)
-		advance_last_phrase(delta)
-		return
-	_keep_time(delta)
-	_lane.time = time - Options.sound_delay
-	_lane.flash = maxf(_lane.flash - delta * 5.0, 0.0)
-	_lane.queue_redraw()
+	_pads.time = _heard()
+	_pads.fever = fever
+	_pads.fever_left = fever_left / ctx.setting("fever_time")
+	_pads.health = opponent_health
+	_pads.advance(delta)
 	if _over:
 		return
-	for note in notes:
-		if not note.judged and time - Options.sound_delay - note.time > ctx.setting("window"):
-			note.judged = true
-			_miss()
-	var bar := floori((time - _data.get("offset", 0.0)) / (_beat * 4.0))
+	if _hold > 0.0:
+		_hold -= delta
+		if _hold <= 0.0:
+			_then.call()
+		return
+	if assembling:
+		run_clock(delta)
+		return
+	_keep_time(delta)
+	fever_left = maxf(fever_left - delta, 0.0)
+	_judge_passed()
+	if _over or _hold > 0.0:
+		return
+	var bar := floori((time - _offset) / (_beat * 4.0))
 	if bar != _bar and bar >= 0:
 		_bar = bar
-		var phrases: Array = _data.get("phrases", [])
-		_phrase.text = Markup.parse(phrases[bar]).text if bar < phrases.size() else ""
+		var phrases: Array = _data.stage[stage].get("phrases", [])
+		var line: int = bar % _data.stage[stage].bars.size()
+		_phrase.text = Markup.parse(phrases[line]).text if line < phrases.size() else ""
 		if court != null and bar > 0 and bar % 2 == 0:
-			court.speak(_data.opponent, "default", Courtroom.AUTOMATIC[bar % Courtroom.AUTOMATIC.size()])
-	if bar >= _data.bars.size():
-		_end()
+			court.speak(_data.opponent, "default", Courtroom.AUTOMATIC[(bar + stage) % Courtroom.AUTOMATIC.size()])
+	if time > _offset + _passes * _length - Pads.AHEAD - 0.5:
+		_add_pass()
 
 
-## The game's own clock, nudged to follow the song, which is what the player hears.
+## The song as the player hears it, which may be a little late.
+func _heard() -> float:
+	return time - Options.sound_delay
+
+
+## The game's own clock, nudged to follow the song.
 func _keep_time(delta: float) -> void:
 	time += delta
-	if _song != null:
-		if time >= 0.0 and not _song.playing and _last_beat < 0:
-			_song.play(time)
+	if _song.stream != null:
+		if time >= 0.0 and not _song.playing:
+			# At the start, and again if the song runs out before the stage is won.
+			_song_from = time if _song_at > 0.0 else 0.0
+			_song_at = 0.0
+			_song.play(time - _song_from)
 		elif _song.playing:
-			var really := _song.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
-			time = lerpf(time, really, 0.1) if absf(really - time) < 0.2 else really
-	var beat := floori((time - _data.get("offset", 0.0)) / _beat)
-	if beat > _last_beat:
+			var at := _song.get_playback_position()
+			if at < _song_at - 1.0:
+				_song_from += _song_at  # it has looped
+			_song_at = at
+			var really := _song_from + at + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+			if absf(really - time) < 0.2:
+				time = lerpf(time, really, 0.1)
+	var beat := floori((time - _offset) / _beat)
+	if beat != _last_beat:
 		_last_beat = beat
 		# Without a song, and while counting in, the engine beats time itself.
-		if _song == null or beat < 0:
+		if _song.stream == null or beat < 0:
 			sounds.effect("bar" if posmod(beat, 4) == 0 else "beat")
+
+
+func _judge_passed() -> void:
+	var now := _heard()
+	for note in notes:
+		if _hold > 0.0 or _over:
+			return
+		if note.done:
+			continue
+		if note.started:
+			if now >= note.end:
+				note.done = true
+				_light(note.kind)
+				_hit(WEIGHT.hold, "perfect")
+		elif now > (note.end if note.kind == "*" else note.time + ctx.setting("window")):
+			note.done = true
+			_miss()
+
+
+func _hit(weight: float, verdict: String) -> void:
+	combo += 1
+	if not in_fever():
+		fever = minf(fever + 1.0 / ctx.setting("fever_hits"), 1.0)
+	_verdict.text = "%s  x%d" % [ctx.content.term(verdict), combo]
+	sounds.effect("pick")
+	var count: int = _data.stage.size()
+	opponent_health -= weight / (_total * ctx.setting("needed") * count)
+	var enough := 1.0 - float(stage + 1) / count
+	if opponent_health <= enough + 0.0001:
+		opponent_health = maxf(enough, 0.0)
+		_end_stage()
 
 
 func _miss() -> void:
 	misses += 1
 	combo = 0
+	if not in_fever():
+		fever = maxf(fever - 0.25, 0.0)
 	_verdict.text = ctx.content.term("missed")
 	if misses % int(ctx.setting("misses_allowed")) == 0:
-		mistake(ctx.content.term("missed"))
+		mistake(ctx.content.term("keep_time"))
 
 
-func _end() -> void:
-	_playing = false
-	_lane.visible = false
+func _light(button: String) -> void:
+	if button in BUTTONS:
+		_pads.flash[button] = 1.0
+
+
+func _begin_stage(to: int) -> void:
+	stage = to
+	assembling = false
+	_pads.pieces = {}
+	_slots.text = ""
+	time_left = -1.0
+	gauges.time_left = -1.0
+	var data: Dictionary = _data.stage[stage]
+	_beat = 60.0 / data.tempo
+	_offset = data.get("offset", 0.0)
+	_length = data.bars.size() * 4.0 * _beat
+	var path: String = ctx.content.asset(data.get("song", _data.get("song", "")), ctx.graph)
+	_song.stop()
+	_song.stream = load(path) if path != "" else null
+	if court != null:
+		court.speak(_data.opponent, "default", "steady")
+	banner(ctx.content.term("stage") % (stage + 1))
+	create_tween().tween_property(_banner, "modulate:a", 0.0, 0.4).set_delay(0.8)
+	time = _offset - LEAD_IN * _beat
+	_song_from = 0.0
+	_song_at = 0.0
+	_bar = -1
+	_last_beat = -LEAD_IN - 1
+	notes = []
+	_passes = 0
+	_add_pass()
+	_total = 0.0
+	for note in notes:
+		_total += WEIGHT.mash if note.kind == "*" else WEIGHT.hold if note.end > note.time else WEIGHT.tap
+	_show_keys()
+
+
+## Lays out the stage's bars once more, straight after the last time. The next pass is added before this
+## one ends, so that its first beats can be seen coming.
+func _add_pass() -> void:
+	notes = notes.filter(func(note: Dictionary) -> bool: return not note.done)
+	notes.append_array(lay_out(_data.stage[stage].bars, _beat, _offset + _passes * _length, ctx.setting("mash_rate")))
+	_passes += 1
+	_pads.notes = notes
+
+
+func _end_stage() -> void:
+	notes = []
+	_pads.notes = notes
 	_phrase.text = ""
+	fever_left = 0.0
+	sounds.effect("hit")
+	if court != null:
+		court.shake()
+	_song.stop()
+	_hold = 0.7
+	_then = _begin_stage.bind(stage + 1) if stage + 1 < _data.stage.size() else _begin_last
+
+
+## The last part. The pieces are dealt out to the buttons at random.
+func _begin_last() -> void:
+	assembling = true
+	placed = 0
+	var places := [0, 1, 2, 3]
+	places.shuffle()
+	_pads.pieces = {}
+	for i in 4:
+		order[BUTTONS[i]] = places[i]
+		_pads.pieces[BUTTONS[i]] = Markup.parse(_data.final.pieces[places[i]]).text
+	time_left = ctx.setting("final_time")
+	_phrase.text = Markup.parse(_data.final.text).text
 	_verdict.text = ""
-	if _song != null:
-		create_tween().tween_property(_song, "volume_db", -40.0, 1.0)
-	if not _data.has("final"):
-		sounds.effect("win")
-		finish("won", 0.8)
-		return
 	if court != null:
 		court.speak(_data.opponent, "default", "push_in")
-	start_aiming()
-	start_ammo(_data.get("ammo", []))
-	start_last_phrase(_data.final, _data.opponent)
+	_show_slots()
+	_show_keys()
+
+
+func _place(button: String) -> void:
+	if not _pads.pieces.has(button):
+		return
+	if order[button] != placed:
+		_fail_last(ctx.content.term("wrong_order"))
+		return
+	placed += 1
+	_light(button)
+	_pads.pieces.erase(button)
+	sounds.effect("hit")
+	_show_slots()
+	if placed == 4:
+		_pads.visible = false
+		_phrase.text = ""
+		if court != null:
+			court.shake()
+		sounds.effect("win")
+		var clue: String = _data.final.get("clue", "")
+		banner(ctx.content.get_named("clue", clue).get("name", ctx.content.term("call_weak")) if clue != "" else ctx.content.term("call_weak"))
+		finish("won", 1.4)
+
+
+## The opponent wins some health back, and has to be worn down again from the last stage.
+func _fail_last(why: String) -> void:
+	opponent_health = minf(opponent_health + ctx.setting("recover"), 1.0)
+	assembling = false
+	time_left = -1.0
+	gauges.time_left = -1.0
+	gauges.queue_redraw()
+	_pads.pieces = {}
+	_phrase.text = ""
+	_slots.text = ""
+	mistake(why)
+	_hold = 1.1
+	_then = _begin_stage.bind(_data.stage.size() - 1)
+
+
+## Running out of time in the last part is a failed try, not a lost battle.
+func run_clock(delta: float) -> void:
+	time_left = maxf(time_left - delta, 0.0)
+	gauges.time_left = time_left
+	gauges.queue_redraw()
+	if time_left == 0.0:
+		_fail_last(ctx.content.term("out_of_time"))
+
+
+func _show_slots() -> void:
+	var words := []
+	for i in 4:
+		words.append(Markup.parse(_data.final.pieces[i]).text if i < placed else "___")
+	_slots.text = "  ".join(words)
+
+
+func _show_keys() -> void:
+	var term := "keys_pieces" if assembling else "keys_rhythm"
+	_keys.text = ctx.content.term(term + "_pad" if _pads.using_pad else term).replace("   ", "\n")
+	_pads.ready_text = ctx.content.term("fever_ready_pad" if _pads.using_pad else "fever_ready")
 
 
 func _notification(what: int) -> void:
 	super(what)
-	if _song != null and what in [NOTIFICATION_DISABLED, NOTIFICATION_ENABLED]:
+	if what in [NOTIFICATION_DISABLED, NOTIFICATION_ENABLED] and _song != null:
 		_song.stream_paused = what == NOTIFICATION_DISABLED
 
 
+func _input(event: InputEvent) -> void:
+	var pad := event is InputEventJoypadButton
+	if (pad or event is InputEventKey or event is InputEventMouseButton) and pad != _pads.using_pad:
+		_pads.using_pad = pad
+		_show_keys()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not _playing:
-		super(event)
+	if event.is_echo():
 		return
-	if event.is_echo() or (event is InputEventJoypadMotion and not (event.is_action("trial_fire") and Input.is_action_just_pressed("trial_fire"))):
-		return
-	if event.is_action_pressed("trial_fire") or event.is_action_pressed("ui_left"):
-		press("x")
-	elif event.is_action_pressed("trial_absorb") or event.is_action_pressed("ui_right"):
-		press("o")
+	for action: Array in [["trial_beat_left", "l"], ["trial_beat_down", "d"], ["trial_beat_up", "u"], ["trial_beat_right", "r"]]:
+		if event.is_action_pressed(action[0]):
+			press(action[1])
+		elif event.is_action_released(action[0]):
+			release(action[1])
+	if event.is_action_pressed("trial_fever"):
+		start_fever()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		# The buttons on the screen can be clicked or touched as well.
+		if event.pressed:
+			var button := _pads.button_at(event.position)
+			if button != "":
+				press(button)
+		else:
+			for button: String in _pads.held.keys():
+				release(button)

@@ -57,7 +57,7 @@ It ends by opening a window for the mouse test, because a panel can only swallow
 
 `minigame_check.gd` covers the team debate, rhythm, driving and blocks. `school_check.gd` covers phase 2: walking with real input, finding clues, saves part way through, bonds and gifts, protagonist changes, the gift machine, stand-in rooms, the handbook and reloading.
 
-`engine_check.gd` tests the reader, the checks (with 35 planted mistakes), the graph runner, saves and the packed file, then plays through the real screens at random until every segment has been seen: three whole games, then starts from places not seen yet.
+`engine_check.gd` tests the reader, the checks (with 37 planted mistakes), the graph runner, saves and the packed file, then plays through the real screens at random until every segment has been seen: three whole games, then starts from places not seen yet.
 
 Tested by hand in throwaway copies, so not covered by that command: the plugin inside the real editor (checks on save, play from here, file colouring, the Story Editor), the export step (a packed game ran without its TOML files), and `tools/new_game.sh`.
 
@@ -82,7 +82,8 @@ python3 -m http.server 8060 --bind 127.0.0.1 --directory build/web
 - The music does not change when a lie is possible, which the plan suggests.
 - Look sensitivity and inverted look are fixed. Settings belong to phase 5.
 - The route check tries the things a world offers in any order, so it can test a few combinations that no player could reach.
-- The owner has not played the phase 4 minigames. Their speeds, timings and difficulty are guesses.
+- The owner asked for the rhythm battle to be rebuilt with four buttons, holds, mashing, faster stages, fever and a four-piece finish. That is done, and they have not played the new version yet.
+- The owner has not said much about the other phase 4 minigames. Their speeds, timings and difficulty are guesses.
 - Rhythm has been tested only with the engine's own beat, never with a real song, and the sound delay only by simulated taps.
 - The mouse test failed twice in about 15 runs while it was being written, on a different check each time. The real mouse moving is the likely cause but was not proven. The test now says if that happened.
 

@@ -1212,7 +1212,7 @@
 					},
 					{
 						"additionalProperties": false,
-						"description": "The player presses in time to music, and may then answer a last phrase with a clue.",
+						"description": "The player wears an opponent down in time to music, then puts a clue together from four pieces.",
 						"properties": {
 							"do": {
 								"$ref": "#/definitions/effects"

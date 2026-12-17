@@ -556,26 +556,17 @@
 		}
 	},
 	"properties": {
-		"ammo": {
-			"items": {
-				"type": "string"
-			},
-			"type": "array"
-		},
-		"bars": {
-			"items": {
-				"type": "string"
-			},
-			"type": "array"
-		},
 		"final": {
 			"additionalProperties": false,
 			"properties": {
-				"answers": {
-					"additionalProperties": {
-						"$ref": "#/definitions/answer"
+				"clue": {
+					"type": "string"
+				},
+				"pieces": {
+					"items": {
+						"$ref": "#/definitions/text"
 					},
-					"type": "object"
+					"type": "array"
 				},
 				"text": {
 					"$ref": "#/definitions/text"
@@ -583,24 +574,15 @@
 			},
 			"required": [
 				"text",
-				"answers"
+				"pieces"
 			],
 			"type": "object"
 		},
 		"hint": {
 			"$ref": "#/definitions/hint"
 		},
-		"offset": {
-			"type": "number"
-		},
 		"opponent": {
 			"type": "string"
-		},
-		"phrases": {
-			"items": {
-				"$ref": "#/definitions/text"
-			},
-			"type": "array"
 		},
 		"rhythm": {
 			"type": "string"
@@ -608,16 +590,47 @@
 		"song": {
 			"type": "string"
 		},
-		"tempo": {
-			"minimum": 20,
-			"type": "number"
+		"stage": {
+			"items": {
+				"additionalProperties": false,
+				"properties": {
+					"bars": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"offset": {
+						"type": "number"
+					},
+					"phrases": {
+						"items": {
+							"$ref": "#/definitions/text"
+						},
+						"type": "array"
+					},
+					"song": {
+						"type": "string"
+					},
+					"tempo": {
+						"minimum": 20,
+						"type": "number"
+					}
+				},
+				"required": [
+					"tempo",
+					"bars"
+				],
+				"type": "object"
+			},
+			"type": "array"
 		}
 	},
 	"required": [
 		"rhythm",
 		"opponent",
-		"tempo",
-		"bars"
+		"stage",
+		"final"
 	],
 	"type": "object"
 }

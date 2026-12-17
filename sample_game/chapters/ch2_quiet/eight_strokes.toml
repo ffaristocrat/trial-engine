@@ -1,10 +1,24 @@
+# l d u r are the four buttons, - holds, * mashes, and . rests. No song yet, so the engine beats time.
 rhythm = "eight_strokes"
 opponent = "jonas"
-tempo = 100                                   # no song yet, so the engine beats time
-bars = ["x . x .", "x . x x", "x o x o", "x . o x . o x .", "x x o .", "x o x x o x x o"]
-phrases = ["One for the ferry.", "Two for the stair.", "Three for the ferns.", "Four for the rain.", "Five for the key.", "And the rest for Odell."]
-ammo = ["library_key", "stopped_clock"]
+hint = "It hangs on a hook in the hall."
+
+[[stage]]
+tempo = 96
+bars = ["l . r .", "l . r r", "d - - .", "u . d ."]
+phrases = ["One for the ferry.", "Two for the stair.", "Three for the ferns.", "Four for the rain."]
+
+[[stage]]
+tempo = 116
+bars = ["l r l r", "u - - .", "d . u . d . u .", "* - - -"]
+phrases = ["Five for the key.", "Six for the page.", "Seven for the log.", "Eight! Eight! Eight!"]
+
+[[stage]]
+tempo = 138
+bars = ["l d u r", "l . r l . r d .", "u - - - d - - -", "* - - - l . r ."]
+phrases = ["I counted every one.", "Every night.", "Every year.", "And nobody ever asked!"]
 
 [final]
-text = "So give me one reason to [a]open that case again[/a]!"
-answers.library_key = "won"
+text = "So what was never where it should have been?"
+pieces = ["the only", "spare key", "to the", "library"]
+clue = "library_key"

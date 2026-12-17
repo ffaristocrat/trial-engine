@@ -135,8 +135,8 @@ func _run() -> void:
 
 	var song := await _open(QUIET + "in_time")
 	song.time = song.notes[0].time - 0.05
-	await _click(MIDDLE)
-	check(song.combo == 1, "a click keeps time")
+	await _click(song._pads.place_of("l"))
+	check(song.combo == 1, "a click on a button keeps time")
 
 	var sides := await _open(QUIET + "sides")
 	sides._listening = 0.01
