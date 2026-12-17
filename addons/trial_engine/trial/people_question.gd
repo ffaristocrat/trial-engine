@@ -165,7 +165,7 @@ func _build_portraits(into: Control) -> void:
 		var button := Look.button("", choose.bind(who))
 		button.custom_minimum_size = Vector2(170, 230)
 		var face := TextureRect.new()
-		face.texture = portraits.picture(who, "default", ctx.state().data.status.get(who, ""))
+		face.texture = portraits.picture(who, "default", ctx.state().data.status.get(who, "")) if ctx.state().is_alive(who) else portraits.memorial(who)
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		face.mouse_filter = Control.MOUSE_FILTER_IGNORE

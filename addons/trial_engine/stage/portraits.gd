@@ -5,6 +5,8 @@ const KINDS := ["png", "webp", "svg", "jpg"]
 const WIDTH := 220
 const HEIGHT := 460
 
+static var _memorials := {}
+
 var _content: RefCounted
 var _drawn := {}
 
@@ -26,6 +28,44 @@ func picture(character: String, pose: String, status := "") -> Texture2D:
 	if not _drawn.has(character):
 		_drawn[character] = _draw(Color.from_string(_content.data(path).get("color", ""), Color.from_hsv(hash(character) % 100 / 100.0, 0.4, 0.7)))
 	return _drawn[character]
+
+
+## A framed picture of someone who has died, in grey and crossed out.
+func memorial(character: String) -> Texture2D:
+	var whole := picture(character, "default", "dead")
+	var key := "%s/%s" % [character, whole.resource_path]
+	if not _memorials.has(key):
+		_memorials[key] = _cross_out(whole.get_image())
+	return _memorials[key]
+
+
+static func _cross_out(from: Image) -> Texture2D:
+	const SIZE := 256
+	const FRAME := 14
+	var face := from.duplicate() as Image
+	if face.is_compressed():
+		face.decompress()
+	face.convert(Image.FORMAT_RGBA8)
+	# Head and shoulders: a square from the top of the picture.
+	var side := mini(face.get_width(), face.get_height())
+	face = face.get_region(Rect2i((face.get_width() - side) / 2, 0, side, side))
+	face.resize(SIZE, SIZE)
+	var out := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	for y in SIZE:
+		for x in SIZE:
+			var edge := mini(mini(x, y), mini(SIZE - 1 - x, SIZE - 1 - y))
+			if edge < FRAME:
+				out.set_pixel(x, y, Color(0.08, 0.07, 0.08) if edge < FRAME - 4 else Color(0.5, 0.46, 0.4))
+				continue
+			var color := face.get_pixel(x, y)
+			var grey := lerpf(0.36, color.get_luminance() * 0.85, color.a)
+			# Two strokes from corner to corner.
+			if mini(absi(x - y), absi(x + y - SIZE)) < 15 and edge > FRAME + 8:
+				out.set_pixel(x, y, Color(0.8, 0.12, 0.14))
+			else:
+				out.set_pixel(x, y, Color(grey, grey, grey * 1.04))
+	out.generate_mipmaps()
+	return ImageTexture.create_from_image(out)
 
 
 ## The folder of a set of sprites, then those it falls back on.

@@ -290,7 +290,9 @@ func _check_court_scene() -> void:
 	var ahead: Vector3 = -court.camera.global_basis.z
 	var to: Vector3 = (court._seats.jonas + Vector3.UP * 1.35 - court.camera.global_position).normalized()
 	check(ahead.angle_to(to) < 0.12, "and looks at them")
-	check(not court._people.has("odell"), "the dead do not stand")
+	check(not court._people.has("odell") and court._pictures.has("odell"), "the dead have a picture instead")
+	var face: Image = court._pictures.odell.texture.get_image()
+	check(face.get_pixel(128, 128).r > 0.7 and face.get_pixel(128, 128).g < 0.2 and is_equal_approx(face.get_pixel(128, 60).r, face.get_pixel(128, 60).g), "in grey, with a red cross")
 
 
 func _check_questions() -> void:
@@ -363,7 +365,7 @@ func _check_questions() -> void:
 
 func _check_vote() -> void:
 	var vote: Control = await _open("ballot")
-	check(not "odell" in vote.people() and vote.people().size() == 4, "only the living can be accused")
+	check(vote.people().size() == 5 and "odell" in vote.people(), "anyone can be accused, even the dead")
 	vote.choose("jonas")
 	check(await _until(func() -> bool: return player.runner.segment_id() == "bad_ending", 400), "the wrong vote has its ending")
 	vote = await _open("ballot")

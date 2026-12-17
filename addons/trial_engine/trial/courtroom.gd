@@ -5,6 +5,7 @@ extends Node3D
 const Portraits := preload("../stage/portraits.gd")
 
 const PERSON_HEIGHT := 1.7
+const PICTURE_SIZE := 0.8
 const FACE := 1.35  # height the camera looks at
 const MOVE_TIME := 0.4
 const DISTANCE := 4.2
@@ -44,6 +45,7 @@ var _ctx: SegmentContext
 var _room: Node3D
 var _portraits: Portraits
 var _people := {}  # character -> Sprite3D
+var _pictures := {}  # the same, for the dead
 var _seats := {}  # character -> position on the floor
 var _centre := Vector3.ZERO
 var _named_move := false  # whether the data chose the current move
@@ -161,12 +163,15 @@ func advance(delta: float) -> void:
 	_talked_for += delta
 	_shake = maxf(_shake - delta * 4.0, 0.0)
 	_place_camera()
-	for name: String in _people:
-		var to: Vector3 = camera.global_position - _people[name].global_position
-		_people[name].rotation.y = atan2(to.x, to.z)
+	for flat: Sprite3D in _people.values() + _pictures.values():
+		var to := camera.global_position - flat.global_position
+		flat.rotation.y = atan2(to.x, to.z)
 
 
 func _seat(name: String, at: Vector3) -> void:
+	if not _ctx.state().is_alive(name):
+		_hang_picture(name, at)
+		return
 	var person := Sprite3D.new()
 	var picture := _portraits.picture(name, "default", _ctx.state().data.status.get(name, ""))
 	person.texture = picture
@@ -176,11 +181,20 @@ func _seat(name: String, at: Vector3) -> void:
 	person.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(person)
 	person.global_position = at
-	if _ctx.state().is_alive(name):
-		_people[name] = person
-	else:
-		# The dead keep their place, as a dark outline.
-		person.modulate = Color(0.12, 0.12, 0.16)
+	_people[name] = person
+
+
+## The dead keep their place, as a crossed-out picture on a stand.
+func _hang_picture(name: String, at: Vector3) -> void:
+	var picture := Sprite3D.new()
+	picture.texture = _portraits.memorial(name)
+	picture.pixel_size = PICTURE_SIZE / picture.texture.get_height()
+	picture.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(picture)
+	picture.global_position = at + Vector3.UP * (PERSON_HEIGHT - PICTURE_SIZE / 2.0)
+	_pictures[name] = picture
+	var below := PERSON_HEIGHT - PICTURE_SIZE
+	_box(self, Vector3(0.05, below, 0.05), at + Vector3.UP * below / 2.0, 0.0, Color(0.1, 0.09, 0.1))
 
 
 func _shot(who: String, move: String) -> Array:

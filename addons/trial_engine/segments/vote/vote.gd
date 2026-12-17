@@ -4,11 +4,6 @@ extends "../../trial/people_question.gd"
 const PER_VOTE := 0.14
 
 
-## Only the living can be accused.
-func people() -> Array:
-	return super().filter(func(who: String) -> bool: return ctx.state().is_alive(who))
-
-
 func choose(who: String) -> void:
 	if _over:
 		return
