@@ -74,6 +74,7 @@ font = { type = "string", x-names = "font" }
 size = { type = "number", minimum = 0 }
 color = { type = "string" }
 target_color = { type = "string" }
+support_color = { type = "string" }                   # phrases to agree with
 outline = { type = "string" }
 strip = { type = "string" }
 
@@ -116,7 +117,7 @@ choice = { type = "array", items = { type = "string" } }
 outcome = { type = "string" }                         # ends the scene with this outcome
 when = { "$ref" = "#/definitions/condition" }
 voice = { type = "string" }
-camera = { type = "string" }
+camera = { "$ref" = "#/definitions/camera" }
 target = { type = "string" }
 sound = { type = "string" }
 music = { type = "string" }
@@ -146,3 +147,13 @@ include = ["route"]
 required = ["to"]
 additionalProperties = false
 properties.text = { "$ref" = "#/definitions/text" }
+
+# Camera moves in the courtroom. Without one, the camera picks its own.
+[camera]
+type = "string"
+enum = ["steady", "left", "right", "low", "high", "tilt_left", "tilt_right", "close", "wide", "push_in", "pull_out"]
+
+# Shown after a few mistakes, depending on the difficulty.
+[hint]
+type = "string"
+x-text = true

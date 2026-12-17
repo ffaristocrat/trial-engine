@@ -1,13 +1,23 @@
 # skills.toml
 [steady_hands]                                # earned from Mira's bond events
 name = "Steady Hands"
+text = "More time to aim, and less sway."
 cost = 4
 change.debate.aim_sway = { times = 0.6 }
+change.trial.focus_time = { add = 3 }
 
 [open_guard]
 name = "Open Guard"
+text = "Move freely in duels, with a little longer to win."
 cost = 6
-price = { bond_points = 3 }
+price = { bond_points = 2 }
 excludes = ["steady_hands"]
 change.duel.free_aim = true
 change.duel.time_limit = { add = 15 }
+
+[thick_skin]
+name = "Thick Skin"
+text = "Two more mistakes before losing."
+cost = 3
+price = { bond_points = 1 }
+change.trial.health = { add = 2 }

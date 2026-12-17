@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[node name="FloorPlan" type="Control"]
+custom_minimum_size = Vector2(760, 420)
+
+[node name="paper" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 760.0
+offset_bottom = 420.0
+color = Color(0.87, 0.84, 0.75, 1)
+
+[node name="library" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 30.0
+offset_right = 330.0
+offset_bottom = 200.0
+color = Color(0.62, 0.5, 0.42, 1)
+
+[node name="Name" type="Label" parent="library"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+text = "Library"
+
+[node name="hall" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 215.0
+offset_right = 730.0
+offset_bottom = 275.0
+color = Color(0.5, 0.5, 0.58, 1)
+
+[node name="Name" type="Label" parent="hall"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+text = "Second-floor hall"
+
+[node name="greenhouse" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 500.0
+offset_top = 290.0
+offset_right = 730.0
+offset_bottom = 395.0
+color = Color(0.4, 0.58, 0.46, 1)
+
+[node name="Name" type="Label" parent="greenhouse"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+text = "Greenhouse"
+
+[node name="dormitory" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 345.0
+offset_top = 30.0
+offset_right = 730.0
+offset_bottom = 200.0
+color = Color(0.55, 0.47, 0.6, 1)
+
+[node name="Name" type="Label" parent="dormitory"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+text = "Dormitory"

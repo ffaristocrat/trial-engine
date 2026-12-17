@@ -8,7 +8,7 @@ const Checks := preload("../content/checks.gd")
 const Schema := preload("../content/schema.gd")
 
 const FOLDER := "res://addons/trial_engine/schemas"
-const KINDS := ["game", "graph", "scene", "world", "room", "character", "debate", "duel", "clues", "gifts", "skills", "strings", "styles"]
+const KINDS := ["game", "graph", "scene", "world", "room", "character", "debate", "duel", "reconstruct", "clues", "gifts", "skills", "strings", "styles"]
 
 
 func _initialize() -> void:

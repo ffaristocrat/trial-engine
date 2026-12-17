@@ -1,0 +1,31 @@
+reconstruct = "the_night"
+hint = "Think about what each thing was used for, and when."
+
+[piece.library_key]
+name = "Library key"
+
+[piece.hairpin]
+name = "Hairpin"
+
+[piece.umbrella]
+name = "Umbrella"
+
+[piece.coins]
+name = "Purse of coins"
+
+[piece.logbook]                               # belongs nowhere
+name = "Chime log"
+
+[[page]]
+panels = [
+	{ text = "In the afternoon, Cass paid Mira to say she would hear the clock chime nine.", hint = "Someone was paid.", gap = "coins" },
+	{ text = "At half past eight, Cass signed for the only spare key.", hint = "How did they get in?", gap = "library_key" },
+	{ text = "Odell was winding his clock, as he always did." },
+]
+
+[[page]]
+panels = [
+	{ text = "Cass jammed the gears. The hands stopped at nine, but the bell never rang.", hint = "What stopped the clock?", gap = "hairpin" },
+	{ text = "Then through the rain and back by the greenhouse, to stand beside Jonas.", hint = "It was raining.", gap = "umbrella" },
+	{ text = "And everyone waited for a chime that only Mira would hear." },
+]

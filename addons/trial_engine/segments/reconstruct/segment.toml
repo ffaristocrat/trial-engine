@@ -1,5 +1,6 @@
 segment_type = "reconstruct"
 about = "The player fills the gaps in a comic that retells the crime."
+scene = "reconstruct.tscn"
 outcomes = ["done"]
 can_fail = true
-value = { type = "string" }                            # its file is designed together with the minigame
+value = { type = "string", x-names = "reconstruct" }

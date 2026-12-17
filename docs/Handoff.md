@@ -4,9 +4,9 @@
 
 ## Where things stand
 
-Phases 1 and 2 of the plan are built. The sample case plays from start to every ending. Dialogue, movies, saves, rooms, investigation, free time, bonds, gifts and the handbook are real. Trial segments are still stand-ins where you pick the outcome.
+Phases 1 to 3 of the plan are built. A whole chapter plays for real, apart from the minigames of phase 4.
 
-**Next: phase 3, the core trial.** That covers the courtroom, camera, gauges, skills, `debate` with every variant, the four question prompts, `reconstruct`, `vote`, the graph view and the text-editing story panel. The aiming test in `feel_tests/` has the debate's movement, hit areas and text styles, and the plan has their format and numbers.
+**Next: phase 4, the other minigames:** `word`, `duel`, `team_debate`, `rhythm`, `drive` and `blocks`, in any order. Each replaces its stand-in. The sample case uses `word` and `duel`, so those two come first. `duel` has a file format already; the last four still need theirs designed. `trial/trial_segment.gd` gives each the courtroom, health, mistakes and hints.
 
 Start with `addons/trial_engine/README.md`, which says where everything is.
 
@@ -43,7 +43,7 @@ Section 9 of the plan lists the technical choices that follow from these, with r
 - `tools/check_names.py` is the banned-word check. It runs on every commit through `.githooks/`. Git does not copy that setting with a clone, so a new clone needs `git config core.hooksPath .githooks` once.
 - The word list was drafted without the owner's own list. To add more words, pipe them in one per line: `tools/check_names.py --add < words.txt`. Keep that text file outside the repository.
 
-## Phases 1 and 2 (done)
+## Phases 1 to 3 (done)
 
 Press F5 to play the sample case. The tests, from the repository root (the first takes over a minute):
 
@@ -55,13 +55,21 @@ godot --headless --path . --fixed-fps 60 -s tests/engine_check.gd
 godot --headless --path . --fixed-fps 60 -s tests/school_check.gd
 ```
 
+```bash
+godot --headless --path . --fixed-fps 60 -s tests/trial_check.gd
+```
+
+```bash
+godot --headless --path . -s tests/editor_check.gd
+```
+
+The third covers phase 3: aiming and firing with real input, lanes, lies, absorbing, losing, every question, the vote, the comic and skills. The fourth covers the Story Editor's suggestions and graph layout.
+
 The second covers phase 2: walking with real input, finding clues, saves part way through, bonds and gifts, protagonist changes, the gift machine, stand-in rooms, the handbook and reloading.
 
-The first one:
+The first tests the reader, the checks (with 34 planted mistakes), the graph runner, saves and the packed file, then plays through the real screens at random until every segment has been seen: three whole games, then starts from places not seen yet.
 
-tests the reader, the checks (with 29 planted mistakes), the graph runner, saves and the packed file, then plays the sample case through its real screens until every segment has been seen.
-
-Tested by hand in throwaway copies, so not covered by that command: the plugin inside the real editor (checks on save, play from here, file colouring), the export step (a packed game ran without its TOML files), and `tools/new_game.sh`.
+Tested by hand in throwaway copies, so not covered by that command: the plugin inside the real editor (checks on save, play from here, file colouring, the Story Editor), the export step (a packed game ran without its TOML files), and `tools/new_game.sh`.
 
 **The web version passed on 16 December 2026.** In a browser, the sample case started, played to the end with mouse and keyboard, kept its save through a page reload, and played a video. To try it, with Godot 4.8's export templates installed (they are on the owner's Mac):
 
@@ -78,10 +86,12 @@ python3 -m http.server 8060 --bind 127.0.0.1 --directory build/web
 - The VS Code schemas, and `.taplo.toml`, have not been tried in VS Code.
 - Mouse look in a web browser. The app's built-in browser refuses to capture the mouse. Walking by keyboard, doors and the handbook worked there.
 - No real gamepad has been tried for walking either.
-- A line's `camera` setting does nothing yet. Conversations in rooms ease in close by themselves.
+- A line's `camera` setting works only in a trial. Conversations in rooms ease in close by themselves.
+- The owner has not judged the debate in its final form. Its numbers come from phase 0, but the camera moves, lanes, health and difficulty values are guesses.
+- The music does not change when a lie is possible, which the plan suggests.
 - Look sensitivity and inverted look are fixed. Settings belong to phase 5.
 - The route check tries the things a world offers in any order, so it can test a few combinations that no player could reach.
-- Duels and debates check their files, but `team_debate`, `rhythm`, `drive`, `blocks` and `reconstruct` have no file format yet. Each is designed with its minigame.
+- `team_debate`, `rhythm`, `drive` and `blocks` have no file format yet. Each is designed with its minigame.
 
 ## Phase 0 (a good base, gamepad still open)
 
@@ -115,7 +125,7 @@ python3 tests/check_names_test.py
 **Godot's editor**
 
 - `.toml` files already show up in the FileSystem dock and open in Godot's text editor. Do not register a resource loader for them, or a double-click will open them in the Inspector instead.
-- Plugins cannot open a text file at a given line in that editor. The text-editing story panel planned for phase 3 exists partly for this reason. Phase 1's Story panel only lists mistakes and segments.
+- Plugins cannot open a text file at a given line in that editor. The Story Editor exists partly for this reason.
 - Plugins can colour `.toml` files, using `EditorSyntaxHighlighter` and `ScriptEditor.register_syntax_highlighter()`.
 - A script that runs inside the editor needs `@tool`. Without it, its static variables are empty, which once made a test pass when it should have failed.
 - You can test editor behaviour without a display. Enable a small plugin that runs the test and quits, then run `godot --headless --editor --path <project>`. Give it a time limit, because a script error otherwise leaves it hanging.
@@ -133,6 +143,8 @@ python3 tests/check_names_test.py
 
 **Writing engine code**
 
+- Godot 4.8 files main screens and bottom panels by title, and remembers where each was. Two with the same title end up together, so a new panel needs a title never used before.
+- Sizes in an editor plugin need `EditorInterface.get_editor_scale()`, or they are half size on a Retina screen.
 - Godot uses Tab to move between buttons, so the handbook key is read in `_input`, before buttons see it.
 - `set_anchors_preset()` on a label inside a layout that has no size yet leaves it in the corner. Use `set_anchors_and_offsets_preset()`.
 - When something is added to the saved state, old saves do not have it. `resume()` fills the gaps from a fresh state.

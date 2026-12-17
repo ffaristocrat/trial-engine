@@ -48,6 +48,8 @@ func spend_time(thing: Dictionary) -> void:
 	var who: String = thing.name
 	var event: Dictionary = ctx.state().next_bond_event(who, ctx.graph)
 	_used += 1
+	var points: Dictionary = ctx.state().belongings("bond_points")
+	points.amount = points.get("amount", 0) + 1
 	if event.is_empty():
 		ctx.apply({ bond = { who: 1 } })
 		toast(ctx.content.term("quiet_hour") % _name(who))

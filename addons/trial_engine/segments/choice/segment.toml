@@ -1,16 +1,20 @@
 segment_type = "choice"
 about = "A question answered by picking one of several texts."
+scene = "choice.tscn"
 can_fail = true
 required = ["options"]
 value = { "$ref" = "#/definitions/text" }
+
+[keys.hint]
+"$ref" = "#/definitions/hint"
 
 [keys.options]
 type = "array"
 
 [keys.options.items]
 type = "object"
-required = ["text", "outcome"]
+required = ["text"]
 additionalProperties = false
 properties.text = { "$ref" = "#/definitions/text" }
-properties.outcome = { type = "string" }
+properties.outcome = { type = "string" }             # without one, the option is a wrong answer
 properties.when = { "$ref" = "#/definitions/condition" }

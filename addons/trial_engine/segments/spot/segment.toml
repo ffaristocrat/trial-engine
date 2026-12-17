@@ -1,10 +1,12 @@
 segment_type = "spot"
 about = "A question answered by pointing at a place in a picture."
+scene = "spot.tscn"
 can_fail = true
 required = ["answers"]
 value = { "$ref" = "#/definitions/text" }
 
 [keys]
+hint = { "$ref" = "#/definitions/hint" }
 answers = { type = "object", additionalProperties = { "$ref" = "#/definitions/answer" } }
 otherwise = { type = "string" }
 picture = { type = "string", x-file = true }

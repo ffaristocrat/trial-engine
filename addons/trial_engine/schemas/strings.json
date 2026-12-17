@@ -14,6 +14,22 @@
 				}
 			]
 		},
+		"camera": {
+			"enum": [
+				"steady",
+				"left",
+				"right",
+				"low",
+				"high",
+				"tilt_left",
+				"tilt_right",
+				"close",
+				"wide",
+				"push_in",
+				"pull_out"
+			],
+			"type": "string"
+		},
 		"condition": {
 			"type": "string"
 		},
@@ -75,6 +91,9 @@
 			},
 			"type": "object"
 		},
+		"hint": {
+			"type": "string"
+		},
 		"items": {
 			"anyOf": [
 				{
@@ -100,7 +119,7 @@
 					"type": "object"
 				},
 				"camera": {
-					"type": "string"
+					"$ref": "#/definitions/camera"
 				},
 				"choice": {
 					"items": {
@@ -364,6 +383,9 @@
 					"type": "number"
 				},
 				"strip": {
+					"type": "string"
+				},
+				"support_color": {
 					"type": "string"
 				},
 				"target_color": {

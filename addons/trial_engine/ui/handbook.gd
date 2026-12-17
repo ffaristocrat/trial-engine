@@ -105,18 +105,9 @@ func _show_map() -> void:
 
 func _show_clues() -> void:
 	for clue: String in _runner.state.belongings("clues"):
-		var data := clue_now(clue)
+		var data: Dictionary = _runner.state.clue_now(clue, _runner.graph())
 		_list.add_child(Look.button(data.get("name", clue), func() -> void:
 			_show_detail(data.get("name", clue), [data.get("text", "")], _picture(data))))
-
-
-## A clue as it stands now: the last of its versions whose condition holds.
-func clue_now(clue: String) -> Dictionary:
-	var data: Dictionary = _content.get_named("clue", clue).duplicate()
-	for version: Dictionary in data.get("versions", []):
-		if _runner.state.holds(version.when, _runner.graph()):
-			data.merge(version, true)
-	return data
 
 
 func _show_people() -> void:

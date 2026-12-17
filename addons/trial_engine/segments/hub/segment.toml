@@ -1,5 +1,6 @@
 segment_type = "hub"
 about = "The player picks the next topic. Each can be picked once, and the hub is done when none are left."
+scene = "hub.tscn"
 outcomes = ["done"]
 picks = "hub"                                         # this setting holds routes to pick from
 value = { type = "array", items = { "$ref" = "#/definitions/topic" } }

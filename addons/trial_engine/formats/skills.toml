@@ -7,6 +7,6 @@ additionalProperties = false
 properties.name = { "$ref" = "#/definitions/text" }
 properties.text = { "$ref" = "#/definitions/text" }
 properties.cost = { type = "integer", minimum = 0 }
-properties.price = { type = "object", additionalProperties = { type = "integer" } }
+properties.price = { type = "object", additionalProperties = false, properties = { bond_points = { type = "integer" }, coins = { type = "integer" } } }
 properties.excludes = { type = "array", items = { type = "string", x-names = "skill" } }
-properties.change = { type = "object", x-key-names = "segment_type", additionalProperties = { type = "object", additionalProperties = true } }
+properties.change = { type = "object", x-key-names = "setting_group", additionalProperties = { type = "object", additionalProperties = true } }

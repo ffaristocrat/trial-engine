@@ -1,0 +1,251 @@
+extends Node3D
+## The trial room: everyone at their seat, and a camera that follows whoever speaks.
+## The camera's numbers come from the aiming test in phase 0.
+
+const Portraits := preload("../stage/portraits.gd")
+
+const PERSON_HEIGHT := 1.7
+const FACE := 1.35  # height the camera looks at
+const MOVE_TIME := 0.4
+const DISTANCE := 4.2
+const PULL_BACK := 1.2  # metres, for half a turn round the room
+const TEXT_DISTANCE := 3.1
+const DRIFT := 0.06  # metres per second
+const FOLLOW := 2.5  # degrees the camera turns towards the reticle
+const FOV := 42.0
+const SHAKE := 1.2  # degrees
+const STAND_IN_RADIUS := 6.0
+
+## Named camera moves: metres to the side, height, roll in degrees, distance (x), and how that distance
+## changes each second.
+const MOVES := {
+	steady = [0.2, 0.0, 0.0, 1.0, 0.0],
+	left = [-0.6, 0.0, 0.0, 1.0, 0.0],
+	right = [0.6, 0.0, 0.0, 1.0, 0.0],
+	low = [0.3, -0.5, 0.0, 0.95, 0.0],
+	high = [-0.2, 0.7, 0.0, 1.05, 0.0],
+	tilt_left = [-0.5, 0.1, -4.0, 1.0, 0.0],
+	tilt_right = [0.5, 0.1, 4.0, 1.0, 0.0],
+	close = [0.1, 0.0, 0.0, 0.6, 0.0],
+	wide = [0.0, 0.5, 0.0, 1.9, 0.0],
+	push_in = [0.1, 0.0, 0.0, 1.0, -0.12],
+	pull_out = [0.0, 0.1, 0.0, 0.7, 0.1],
+}
+## What the automatic camera picks from, in turn.
+const AUTOMATIC := ["right", "tilt_right", "left", "low", "steady", "tilt_left", "high"]
+
+var camera := Camera3D.new()
+## Where the reticle is, from -1 to 1 each way. The camera leans towards it.
+var lean := Vector2.ZERO
+var speaker := ""
+
+var _ctx: SegmentContext
+var _room: Node3D
+var _portraits: Portraits
+var _people := {}  # character -> Sprite3D
+var _seats := {}  # character -> position on the floor
+var _centre := Vector3.ZERO
+var _named_move := false  # whether the data chose the current move
+var _turn := 0  # counts automatic moves
+var _from := []  # [angle, radius, side, height, roll, distance]
+var _to := []
+var _zoom := 0.0
+var _moved_for := 100.0
+var _talked_for := 0.0
+var _shake := 0.0
+
+
+func build(path: String, ctx: SegmentContext) -> void:
+	_ctx = ctx
+	_portraits = Portraits.new(ctx.content)
+	var seated := {}
+	for name: String in ctx.content.names("character"):
+		var seat: Variant = ctx.content.get_named("character", name).get("seat")
+		if seat is int:
+			seated[name] = seat
+	var file: String = ctx.content.asset(ctx.content.data(path).get("scene", ""), path)
+	_room = load(file).instantiate() if file != "" else _stand_in(seated.values().max() if seated.size() > 0 else 8)
+	add_child(_room)
+	if _room.find_children("*", "WorldEnvironment", true, false).is_empty():
+		_light()
+	var sum := Vector3.ZERO
+	for name: String in seated:
+		var marker := _room.find_child("seat_%d" % seated[name], true, false) as Node3D
+		if marker == null:
+			push_warning("The courtroom has no marker called 'seat_%d'" % seated[name])
+			continue
+		_seats[name] = marker.global_position
+		sum += marker.global_position
+		_seat(name, marker.global_position)
+	var middle := _room.find_child("centre", true, false) as Node3D
+	_centre = middle.global_position if middle != null else sum / maxf(_seats.size(), 1.0)
+	camera.fov = FOV
+	add_child(camera)
+	camera.make_current()
+	_to = _shot(ctx.player(), "wide")
+	_from = _to
+	_place_camera()
+
+
+## Turns the camera to someone. `move` names a camera move; without one, the next automatic one is used.
+func speak(who: String, pose := "default", move := "") -> void:
+	if _people.has(who):
+		_people[who].texture = _portraits.picture(who, pose, _ctx.state().data.status.get(who, ""))
+	for name: String in _people:
+		_people[name].modulate = Color.WHITE if name == who or who == "" else Color(0.6, 0.6, 0.68)
+	if who == speaker and move == "" and not _named_move:
+		return
+	_named_move = move != ""
+	if move == "":
+		move = AUTOMATIC[_turn % AUTOMATIC.size()] if _seats.has(who) else "wide"
+		_turn += 1
+	speaker = who
+	look(who, move)
+
+
+func look(who: String, move: String) -> void:
+	_from = _now()
+	_to = _shot(who, move)
+	_moved_for = 0.0
+	_talked_for = 0.0
+
+
+## True once the camera is nearly there, which is when a statement should appear.
+func is_settling() -> bool:
+	return _moved_for >= MOVE_TIME * 0.8
+
+
+func shake() -> void:
+	_shake = 1.0
+
+
+## A place for text, `up` metres above the usual line, as it will look once the camera has arrived. It is
+## always the same distance away, so text is the same size however close the camera is to the speaker.
+func text_place(up: float) -> Transform3D:
+	var view := _view(_to)
+	return Transform3D(view.basis, view.origin - view.basis.z * TEXT_DISTANCE + view.basis.y * (up - 0.35))
+
+
+func advance(delta: float) -> void:
+	_moved_for += delta
+	_talked_for += delta
+	_shake = maxf(_shake - delta * 4.0, 0.0)
+	_place_camera()
+	for name: String in _people:
+		var to: Vector3 = camera.global_position - _people[name].global_position
+		_people[name].rotation.y = atan2(to.x, to.z)
+
+
+func _seat(name: String, at: Vector3) -> void:
+	var person := Sprite3D.new()
+	var picture := _portraits.picture(name, "default", _ctx.state().data.status.get(name, ""))
+	person.texture = picture
+	person.pixel_size = PERSON_HEIGHT / picture.get_height()
+	person.offset.y = picture.get_height() / 2.0
+	person.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	person.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(person)
+	person.global_position = at
+	if _ctx.state().is_alive(name):
+		_people[name] = person
+	else:
+		# The dead keep their place, as a dark outline.
+		person.modulate = Color(0.12, 0.12, 0.16)
+
+
+func _shot(who: String, move: String) -> Array:
+	var seat: Vector3 = _seats.get(who, _centre + Vector3.BACK * STAND_IN_RADIUS)
+	var out := seat - _centre
+	var kind: Array = MOVES.get(move, MOVES.steady)
+	_zoom = kind[4]
+	var angle := atan2(out.x, out.z)
+	if _from.size() > 0:
+		# Swing the short way round.
+		angle = _from[0] + wrapf(angle - _from[0], -PI, PI)
+	return [angle, Vector2(out.x, out.z).length(), kind[0], kind[1], deg_to_rad(kind[2]), DISTANCE * kind[3]]
+
+
+func _progress() -> float:
+	return smoothstep(0.0, 1.0, minf(_moved_for / MOVE_TIME, 1.0))
+
+
+func _now() -> Array:
+	var done := _progress()
+	var out := []
+	for i in _to.size():
+		out.append(lerpf(_from[i], _to[i], done))
+	return out
+
+
+func _point(shot: Array) -> Vector3:
+	return _centre + Vector3(sin(shot[0]), 0, cos(shot[0])) * shot[1] + Vector3.UP * FACE
+
+
+func _view(shot: Array) -> Transform3D:
+	var toward := Vector3(sin(shot[0]), 0, cos(shot[0]))
+	var target := _point(shot)
+	var from: Vector3 = target - toward * shot[5] + Vector3.UP.cross(toward) * shot[2] + Vector3.UP * (0.1 + shot[3])
+	var view := Transform3D(Basis.IDENTITY, from).looking_at(target)
+	view.basis = view.basis * Basis(Vector3.BACK, shot[4])
+	return view
+
+
+func _place_camera() -> void:
+	var shot := _now()
+	shot[5] += sin(minf(_moved_for / MOVE_TIME, 1.0) * PI) * PULL_BACK * absf(_to[0] - _from[0]) / PI
+	shot[5] *= clampf(1.0 + _zoom * _talked_for, 0.55, 1.6)
+	var view := _view(shot)
+	view.origin += view.basis.x * _talked_for * DRIFT
+	view.basis = view.basis * Basis.from_euler(Vector3(-lean.y, -lean.x, 0) * deg_to_rad(FOLLOW))
+	if _shake > 0.0:
+		var jolt := _shake * _shake * deg_to_rad(SHAKE)
+		view.basis = view.basis * Basis.from_euler(Vector3(randf_range(-jolt, jolt), randf_range(-jolt, jolt), 0))
+	camera.global_transform = view.orthonormalized()
+
+
+func _light() -> void:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.06, 0.06, 0.1)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.85, 0.88, 1.0)
+	environment.ambient_light_energy = 0.55
+	var node := WorldEnvironment.new()
+	node.environment = environment
+	add_child(node)
+
+
+## A plain ring of stands, until the game has a courtroom of its own.
+func _stand_in(seats: int) -> Node3D:
+	var room := Node3D.new()
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0, 5, 0)
+	lamp.omni_range = 14.0
+	lamp.light_energy = 3.0
+	room.add_child(lamp)
+	_box(room, Vector3(22, 0.2, 22), Vector3(0, -0.1, 0), 0.0, Color(0.28, 0.22, 0.22))
+	for i in 24:
+		var angle := i * TAU / 24
+		_box(room, Vector3(2.7, 6, 0.3), Vector3(sin(angle), 0.3, cos(angle)) * 10.0, angle, Color(0.25, 0.27, 0.4).darkened(0.15 * (i % 2)))
+	for i in seats:
+		var angle := i * TAU / seats
+		var out := Vector3(sin(angle), 0, cos(angle))
+		var marker := Marker3D.new()
+		marker.name = "seat_%d" % (i + 1)
+		marker.position = out * STAND_IN_RADIUS
+		room.add_child(marker)
+		_box(room, Vector3(1.5, 0.9, 0.15), out * (STAND_IN_RADIUS - 0.55) + Vector3.UP * 0.45, angle, Color(0.45, 0.3, 0.2))
+	return room
+
+
+func _box(to: Node3D, size: Vector3, at: Vector3, turn: float, color: Color) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	mesh.material = material
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	node.rotation.y = turn
+	to.add_child(node)

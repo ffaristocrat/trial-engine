@@ -13,4 +13,5 @@ screens = { type = "object", additionalProperties = { type = "string", x-file = 
 type = "object"
 additionalProperties = false
 properties.shared = { type = "array", items = { type = "string", enum = ["clues", "gifts", "coins", "bonds", "skills", "level"] } }
+properties.skill_points = { type = "object", additionalProperties = false, properties = { start = { type = "integer" }, per_trial = { type = "integer" } } }
 properties.per_protagonist = { type = "array", items = { type = "string", enum = ["clues", "gifts", "coins", "bonds", "skills", "level"] } }

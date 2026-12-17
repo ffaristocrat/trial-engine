@@ -76,9 +76,14 @@ func finish(outcome: String) -> void:
 	if is_over():
 		return
 	passed = []
-	if outcome == "failed" and not can_fail_forward():
-		retry()
-		return
+	if outcome == "failed":
+		# However a loss goes on, it does so in full health.
+		if entry.has("state"):
+			entry.state.health = -1
+		state.data.health = -1
+		if not can_fail_forward():
+			retry()
+			return
 	var next := _leave(outcome)
 	if next != "":
 		_enter(next)
@@ -185,6 +190,8 @@ func _open_graph(path: String, pov: String) -> void:
 	var number: Variant = content.data(path).get("number")
 	if number is int:
 		state.data.chapter = number
+	if content.data(path).has("trial"):
+		state.data.health = -1
 
 
 func _enter(id: String) -> void:
@@ -215,6 +222,8 @@ func _enter(id: String) -> void:
 		elif now.has("end"):
 			var outcome: String = now.end
 			state.data.visited[place()] = true
+			if content.data(graph()).has("trial"):
+				state.belongings("level").amount = state.belongings("level").get("amount", 0) + 1
 			frames.pop_back()
 			if frames.is_empty():
 				ending = outcome

@@ -1,6 +1,7 @@
 segment_type = "vote"
 about = "Everyone votes on who did it."
-can_fail = false
+scene = "vote.tscn"
+can_fail = true
 required = ["answers"]
 value = { "$ref" = "#/definitions/text" }
 

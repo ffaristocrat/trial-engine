@@ -1,9 +1,11 @@
 segment_type = "person"
 about = "A question answered with a person."
+scene = "person.tscn"
 can_fail = true
 required = ["answers"]
 value = { "$ref" = "#/definitions/text" }
 
 [keys]
+hint = { "$ref" = "#/definitions/hint" }
 answers = { type = "object", x-key-names = "character", additionalProperties = { "$ref" = "#/definitions/answer" } }
 otherwise = { type = "string" }

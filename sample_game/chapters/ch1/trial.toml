@@ -36,6 +36,7 @@ hub = [
 	{ to = "who_had_key" },
 	{ to = "whose_umbrella", when = "has.wet_umbrella" },
 	{ to = "what_jammed_it", when = "not flag.knew_it_was_jammed" },
+	{ to = "which_way_back" },
 ]
 next = "name_culprit"
 
@@ -54,12 +55,28 @@ word = "What jammed the clock?"               # answered by spelling a word
 answers.HAIRPIN = "solved"
 next = "questions"
 
+[segment.which_way_back]
+spot = "Which way did they come back?"        # answered by pointing at a place in a picture
+picture = "pictures/floor_plan.tscn"
+answers.greenhouse = "solved"
+hint = "Their umbrella was still wet."
+next = "questions"
+
 [segment.name_culprit]
 person = "Who stopped the clock?"
 answers.cass = "named_cass"
 answers.mira = { outcome = "named_mira", when = "not visited.wrong_person" }
-on.named_cass = "reconstruction"
+on.named_cass = "reason"
 on.named_mira = "wrong_person"
+
+[segment.reason]
+choice = "Why stop the clock at nine?"
+options = [
+	{ text = "To make everyone late" },            # no outcome: a wrong answer
+	{ text = "So a paid witness could place the death after nine", outcome = "solved" },
+	{ text = "To stop Odell hearing the bell" },
+]
+next = "reconstruction"
 
 [segment.wrong_person]                        # a wrong answer that gets its own segment
 pov = "jonas"                                 # played as another character, then back

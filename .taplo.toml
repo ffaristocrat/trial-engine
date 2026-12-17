@@ -42,3 +42,7 @@ schema.path = "addons/trial_engine/schemas/skills.json"
 [[rule]]
 include = ["sample_game/styles.toml"]
 schema.path = "addons/trial_engine/schemas/styles.json"
+
+[[rule]]
+include = ["**/comics/*.toml"]
+schema.path = "addons/trial_engine/schemas/reconstruct.json"

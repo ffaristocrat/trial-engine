@@ -1,4 +1,12 @@
 segment_type = "debate"
 about = "The player fires clues at marked phrases while people argue."
 can_fail = true
+scene = "debate.tscn"
 value = { type = "string", x-names = "debate" }
+
+[settings]
+time_limit = 0                                        # seconds, if the debate does not say; 0 = none
+time_scale = { gentle = 1.5, normal = 1, harsh = 0.75 }    # on the debate's own time limit
+text_speed = { gentle = 0.8, normal = 1, harsh = 1.15 }
+hit_margin = { gentle = 0.03, normal = 0, harsh = 0 }      # metres of forgiveness round a phrase
+aim_sway = { gentle = 0, normal = 0, harsh = 5 }

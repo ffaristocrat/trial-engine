@@ -15,6 +15,13 @@ static func setup() -> void:
 	_add("trial_right", [_key(KEY_D), _key(KEY_RIGHT)])
 	_add("trial_handbook", [_key(KEY_TAB), _pad(JOY_BUTTON_Y)])
 	_add("trial_pause", [_key(KEY_ESCAPE), _key(KEY_P), _pad(JOY_BUTTON_START)])
+	_add("trial_fire", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT), _pad(JOY_BUTTON_A)])
+	_add("trial_slow", [_key(KEY_SPACE), _axis(JOY_AXIS_TRIGGER_LEFT)])
+	_add("trial_hurry", [_key(KEY_SHIFT), _pad(JOY_BUTTON_LEFT_STICK)])
+	_add("trial_next", [_key(KEY_E), _mouse(MOUSE_BUTTON_WHEEL_DOWN), _pad(JOY_BUTTON_RIGHT_SHOULDER), _pad(JOY_BUTTON_DPAD_RIGHT)])
+	_add("trial_previous", [_key(KEY_Q), _mouse(MOUSE_BUTTON_WHEEL_UP), _pad(JOY_BUTTON_LEFT_SHOULDER), _pad(JOY_BUTTON_DPAD_LEFT)])
+	_add("trial_lie", [_key(KEY_F), _pad(JOY_BUTTON_X)])
+	_add("trial_absorb", [_key(KEY_R), _mouse(MOUSE_BUTTON_RIGHT), _pad(JOY_BUTTON_B)])
 	_add("trial_stand_in", [_key(KEY_F2)])
 
 
@@ -49,6 +56,13 @@ static func _key(code: Key) -> InputEvent:
 static func _mouse(button: MouseButton) -> InputEvent:
 	var event := InputEventMouseButton.new()
 	event.button_index = button
+	return event
+
+
+static func _axis(axis: JoyAxis) -> InputEvent:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = 1.0
 	return event
 
 

@@ -77,6 +77,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func new_game() -> void:
 	runner = Runner.new(content)
+	runner.state.data.difficulty = saves.difficulty()
 	runner.start()
 	_arrive()
 
@@ -120,7 +121,7 @@ func pause() -> void:
 	if _pause != null:
 		return
 	_pause = PauseMenu.new()
-	_pause.setup(content, saves)
+	_pause.setup(content, saves, runner.state)
 	_pause.resumed.connect(_unpause)
 	_pause.restart.connect(func() -> void:
 		_unpause()
@@ -250,9 +251,13 @@ func _show_segment(stand_in: bool) -> void:
 	segment.finished.connect(func(outcome: StringName, _score: Dictionary) -> void:
 		# A segment that has already been left has no say any more.
 		if screen == segment:
+			var again := outcome == &"failed" and not runner.can_fail_forward()
 			runner.finish(outcome)
-			_arrive.call_deferred(), CONNECT_ONE_SHOT)
-	if segment is StandIn:
+			if again:
+				_show_message.call_deferred(content.term("you_lost"), _arrive, "try_again")
+			else:
+				_arrive.call_deferred(), CONNECT_ONE_SHOT)
+	if segment.has_signal("picked"):
 		segment.picked.connect(func(index: int) -> void:
 			runner.pick(index)
 			_arrive.call_deferred(), CONNECT_ONE_SHOT)
@@ -276,14 +281,14 @@ func _show(next: Control) -> void:
 	next.create_tween().tween_property(next, "modulate:a", 1.0, 0.2)
 
 
-func _show_message(text: String, after: Callable) -> void:
+func _show_message(text: String, after: Callable, button := "to_title") -> void:
 	var page := Control.new()
 	page.add_child(Look.backdrop())
 	var list := Look.column(30)
 	var words := Look.label(text, 40, Look.ACCENT)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	list.add_child(words)
-	list.add_child(Look.button(content.term("to_title"), after))
+	list.add_child(Look.button(content.term(button), after))
 	Look.centre(page, list)
 	_show(page)
 	Look.focus_first(list)
@@ -316,7 +321,12 @@ func _save(slot: String) -> void:
 ## Where to start, from the command line or the editor: { place, changes }, or {} for the title screen.
 func _play_request() -> Dictionary:
 	var given := {}
-	for arg in OS.get_cmdline_user_args():
+	var args := Array(OS.get_cmdline_user_args())
+	if OS.has_feature("web") and OS.is_debug_build():
+		# A test build takes them from its address: index.html?from=chapters/ch1/trial.toml:ballot
+		for part: String in str(JavaScriptBridge.eval("location.search")).trim_prefix("?").split("&", false):
+			args.append("--" + part.uri_decode())
+	for arg: String in args:
 		if arg.begins_with("--") and arg.contains("="):
 			given[arg.trim_prefix("--").get_slice("=", 0)] = arg.get_slice("=", 1)
 	if OS.has_feature("editor") and not given.has("from") and FileAccess.file_exists(REQUEST):

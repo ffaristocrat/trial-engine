@@ -1,0 +1,8 @@
+# Settings shared by everything in a trial. Each is one value, or one per difficulty.
+# Skills change them with change.trial.<name>.
+[settings]
+health = { gentle = 8, normal = 5, harsh = 3 }              # mistakes before losing
+focus_time = { gentle = 8, normal = 5, harsh = 3 }          # seconds of slowed time
+focus_refill = { gentle = 0.5, normal = 0.3, harsh = 0.2 }  # seconds won back per second
+focus_speed = 0.35                                          # how fast time passes while slowed
+hint_after = { gentle = 1, normal = 2, harsh = 0 }          # mistakes before the hint shows; 0 = never

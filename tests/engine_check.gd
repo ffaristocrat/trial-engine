@@ -26,16 +26,16 @@ const MISTAKES := [
 	["typo in a route", TRIAL, "= \"cover_story\"                #", "= \"cover_stroy\"                #", 14, "Did you mean 'cover_story'"],
 	["typo in a flag", TRIAL, "not flag.knew_it_was_jammed", "not flag.knew_it_was_jamed", 38, "Did you mean 'knew_it_was_jammed'"],
 	["debate outcome not handled", TRIAL, "on.sabotage = { to = \"questions\", set = \"knew_it_was_jammed\" }\n", "", 10, "sabotage"],
-	["loop with no way out", TRIAL, "on.named_cass = \"reconstruction\"", "on.named_cass = \"wrong_person\"", 0, "no ending can be reached"],
-	["lie with a clue the debate lacks", DEBATE, "lie.chime_log =", "lie.chime_logs =", 16, "ammo"],
-	["target not marked in the text", DEBATE, "The hands were [a]jammed with something[/a].", "The hands were jammed with something.", 20, "not marked"],
-	["mark never closed", DEBATE, "with something[/a]", "with something", 19, "never closed"],
+	["loop with no way out", TRIAL, "on.named_cass = \"reason\"", "on.named_cass = \"wrong_person\"", 0, "no ending can be reached"],
+	["lie with a clue the debate lacks", DEBATE, "lie.chime_log =", "lie.chime_logs =", 22, "ammo"],
+	["target not marked in the text", DEBATE, "The hands were [a]jammed with something[/a].", "The hands were jammed with something.", 26, "not marked"],
+	["mark never closed", DEBATE, "with something[/a]", "with something", 25, "never closed"],
 	["segment name used twice", TRIAL, "[segment.lie_exposed]", "[segment.opening]", 30, "twice"],
-	["file setting at the bottom", TRIAL, "end = \"wrong_verdict\"", "end = \"wrong_verdict\"\nroom = \"courtroom_2\"", 95, "above the first"],
+	["file setting at the bottom", TRIAL, "end = \"wrong_verdict\"", "end = \"wrong_verdict\"\nroom = \"courtroom_2\"", 112, "above the first"],
 	["comma forgotten between lines", CLOCK, "nine exactly.\" },", "nine exactly.\" }", 4, "comma"],
-	["closing quote forgotten", TRIAL, "\"Who stopped the clock?\"", "\"Who stopped the clock?", 58, "not closed"],
-	["text without quotes", TRIAL, "pov = \"jonas\"", "pov = jonas", 65, "quotes"],
-	["colon instead of =", TRIAL, "pov = \"jonas\"", "pov: \"jonas\"", 65, "instead of ':'"],
+	["closing quote forgotten", TRIAL, "\"Who stopped the clock?\"", "\"Who stopped the clock?", 66, "not closed"],
+	["text without quotes", TRIAL, "pov = \"jonas\"", "pov = jonas", 82, "quotes"],
+	["colon instead of =", TRIAL, "pov = \"jonas\"", "pov: \"jonas\"", 82, "instead of ':'"],
 	["closing bracket forgotten", CLOCK, "	{ give = \"stopped_clock\" },\n]", "	{ give = \"stopped_clock\" },", 3, "never closed"],
 	["choice without its branch", CLOCK, "\"leave_it\"]", "\"leave\"]", 6, "[branch.leave]"],
 	["misspelled setting", CHAPTER, "must_find =", "must_fnd =", 0, "Did you mean 'must_find'"],
@@ -48,6 +48,11 @@ const MISTAKES := [
 	["clue nobody can find", WORLD, "spots.key_hook = { scene = \"key_hook\" }", "", 0, "gives the clue 'library_key'"],
 	["marker that does not exist", WORLD, "at = \"landing\"", "at = \"lading\"", 0, "Did you mean 'landing'"],
 	["room with no way in", "rooms/hall_2f.toml", "stairs = { to = \"greenhouse\", at = \"greenhouse_door\" }", "", 0, "no exit leads from"],
+	["skill for a setting that does not exist", "skills.toml", "change.debate.aim_sway", "change.debate.aim_sawy", 0, "Did you mean 'aim_sway'"],
+	["seat taken twice", "characters/cass/character.toml", "seat = 9", "seat = 7", 0, "already has seat 7"],
+	["comic with a missing piece", "chapters/ch1/comics/the_night.toml", "gap = \"hairpin\"", "gap = \"hair_pin\"", 0, "no [piece.hair_pin]"],
+	["place not in the picture", TRIAL, "answers.greenhouse", "answers.boathouse", 0, "nothing called 'boathouse'"],
+	["unknown camera move", DEBATE, "camera = \"close\"", "camera = \"closer\"", 0, "Did you mean 'close'"],
 	["unknown variant", WORLD, "variant = \"crime_scene\"", "variant = \"crime_scen\"", 0, "Did you mean 'crime_scene'"],
 	["question nobody can answer", TRIAL, "answers.library_key = \"solved\"", "answers.mira_statement = \"solved\"", 0, "cannot be finished"],
 	["segment nothing leads to", TRIAL, "next = \"ballot\"", "next = \"verdict\"", 0, "can never be reached"],
@@ -209,7 +214,7 @@ func _check_runner() -> void:
 	check(runner.state.look("visited.wrong_person", runner.graph()), "visited segments are remembered")
 	# A hub asks each topic once, and skips those whose condition fails.
 	runner = _play(content, { time_of_death = "sabotage" }, "questions")
-	check(runner.open_picks().size() == 1, "closed topics are hidden")
+	check(runner.open_picks().size() == 2, "closed topics are hidden")
 	# A winning duel changes the ending.
 	runner = _play(content, { time_of_death = "shield_mira", cover_duel = "won", name_culprit = "named_cass" }, "ch2_opening")
 	check(runner.ending == "game_over" and runner.state.look("flag.mira_confided", ""), "the story can be played to the end")
@@ -278,6 +283,37 @@ func _check_pack() -> void:
 	check(packed.files.size() == content.files.size() and packed.files[GAME + TRIAL].data == content.data(GAME + TRIAL), "an exported game holds the same data")
 
 
+## Fires something, right or wrong, at a random target in the air.
+func _argue(debate: Control) -> void:
+	for statement: Dictionary in debate.flying:
+		var targets: Array = statement.text.phrases.keys()
+		if debate._over or statement.text.broken or randf() < 0.9:
+			continue
+		if statement.data.has("noise") or targets.is_empty():
+			debate.land(statement, "")
+			continue
+		var target: String = targets.pick_random()
+		if statement.data.get("absorb", {}).has(target):
+			debate.absorb_phrase(statement, target)
+			continue
+		debate.choose(randi() % 4)
+		if randf() < 0.4:
+			debate.toggle_lie()
+		debate.land(statement, target)
+		return
+
+
+func _fill_in(comic: Control) -> void:
+	if comic._telling:
+		comic._skip = true
+		return
+	if comic._over:
+		return
+	for index: int in comic.gaps():
+		comic.placed[index] = comic.panels()[index].gap if randf() < 0.9 else comic._data.piece.keys().pick_random()
+	comic.check_page()
+
+
 ## Plays through the real screens, pressing buttons at random, until every segment has been seen.
 func _check_playing() -> void:
 	seed(7)
@@ -295,8 +331,15 @@ func _check_playing() -> void:
 	var games := 0
 	while games < 40 and seen.size() < wanted.size():
 		games += 1
-		player.new_game()
-		for step in 6000:
+		if games <= 3:
+			player.new_game()
+		else:
+			# Whole games are slow, so the rest begin at something not seen yet.
+			var unseen := wanted.keys().filter(func(place: String) -> bool: return not seen.has(place))
+			if not player.play_from(unseen.pick_random()):
+				check(false, "unseen segments can be reached")
+				break
+		for step in 20000:
 			if player.runner.is_over():
 				break
 			for place in player.runner.state.data.visited:
@@ -313,6 +356,21 @@ func _check_playing() -> void:
 						screen.use_named(options.pick_random())
 					await process_frame
 					continue
+			elif screen.has_method("land"):
+				_argue(screen)
+				await process_frame
+				continue
+			elif screen.has_method("check_page"):
+				_fill_in(screen)
+				await process_frame
+				continue
+			elif screen.has_method("place_at") and screen._reticle != null:
+				screen.submit((screen.config.answers.keys() + ["library", ""]).pick_random())
+				await process_frame
+				continue
+			elif screen.get("_over") == true and not screen.has_method("options"):
+				await process_frame
+				continue
 			elif screen.has_signal("finished") and screen.get("_playing") == true:
 				screen._finish()
 				await process_frame

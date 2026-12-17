@@ -1,0 +1,38 @@
+# A comic that retells the crime. Some panels have a gap, and the player fills each with a piece.
+type = "object"
+required = ["reconstruct", "piece", "page"]
+additionalProperties = false
+
+[properties]
+reconstruct = { type = "string" }
+hint = { "$ref" = "#/definitions/hint" }
+
+[properties.piece]
+type = "object"
+
+[properties.piece.additionalProperties]
+type = "object"
+required = ["name"]
+additionalProperties = false
+properties.name = { "$ref" = "#/definitions/text" }
+properties.image = { type = "string", x-file = true }
+
+[properties.page]
+type = "array"
+
+[properties.page.items]
+type = "object"
+required = ["panels"]
+additionalProperties = false
+
+[properties.page.items.properties.panels]
+type = "array"
+
+[properties.page.items.properties.panels.items]
+type = "object"
+required = ["text"]
+additionalProperties = false
+properties.text = { "$ref" = "#/definitions/text" }   # shown once the panel is right, and in the retelling
+properties.hint = { "$ref" = "#/definitions/text" }   # shown while the gap is empty
+properties.gap = { type = "string" }                  # the piece that belongs here
+properties.image = { type = "string", x-file = true }

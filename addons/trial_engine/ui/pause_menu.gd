@@ -12,10 +12,12 @@ const Saves := preload("../state/saves.gd")
 
 var _content: RefCounted
 var _saves: Saves
+var _state: RefCounted
 var _menu: VBoxContainer
 
 
-func setup(content: RefCounted, saves: Saves) -> void:
+func setup(content: RefCounted, saves: Saves, state: RefCounted) -> void:
+	_state = state
 	_content = content
 	_saves = saves
 
@@ -48,5 +50,8 @@ func _show_menu() -> void:
 		row.add_child(keep)
 		row.add_child(open)
 		_menu.add_child(row)
+	_menu.add_child(Look.difficulty_button(_content, _state.data.difficulty, func(chosen: String) -> void:
+		_state.data.difficulty = chosen
+		_saves.set_difficulty(chosen)))
 	_menu.add_child(Look.button(_content.term("to_title"), to_title.emit))
 	Look.focus_first(_menu)

@@ -1,0 +1,127 @@
+extends Segment
+## What every part of a trial shares: the courtroom behind it, health, mistakes and hints.
+
+const Look := preload("../ui/look.gd")
+const Controls := preload("../ui/controls.gd")
+const Markup := preload("../stage/markup.gd")
+const Sounds := preload("../stage/sounds.gd")
+const Courtroom := preload("courtroom.gd")
+const Gauges := preload("gauges.gd")
+
+var ctx: SegmentContext
+var config := {}
+var court: Courtroom  # null outside a trial
+var gauges := Gauges.new()
+var sounds: Sounds
+var mistakes := 0
+
+var _over := false
+var _notice := Look.label("", 26)
+var _notice_for := 0.0
+var _banner := Look.label("", 64, Look.ACCENT)
+
+
+func begin(of_config: Dictionary, of_ctx: SegmentContext) -> void:
+	Controls.setup()
+	config = of_config
+	ctx = of_ctx
+	sounds = Sounds.new(ctx.content)
+	add_child(sounds)
+	var room := ctx.trial_room()
+	if room != "":
+		court = Courtroom.new()
+		add_child(court)
+		court.build(room, ctx)
+	else:
+		add_child(Look.backdrop())
+	gauges.most_health = most_health()
+	gauges.health = health()
+	add_child(Look.fill(gauges))
+	start()
+	for label: Label in [_notice, _banner]:
+		label.add_theme_color_override("font_outline_color", Color.BLACK)
+		label.add_theme_constant_override("outline_size", 12)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(label)
+		label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_notice.offset_top = 170
+	_banner.offset_top = -60
+
+
+## For subclasses: builds the rest of the screen.
+func start() -> void:
+	pass
+
+
+func most_health() -> int:
+	return int(ctx.setting("health"))
+
+
+func health() -> int:
+	var now: int = ctx.state().data.health
+	return most_health() if now < 0 else mini(now, most_health())
+
+
+## A wrong answer. Losing the last health loses the segment.
+func mistake(text: String) -> void:
+	if _over:
+		return
+	mistakes += 1
+	ctx.state().data.health = health() - 1
+	gauges.health = health()
+	gauges.queue_redraw()
+	sounds.effect("mistake")
+	if court != null:
+		court.shake()
+	if ctx.state().data.health <= 0:
+		lose()
+		return
+	var hint_after := int(ctx.setting("hint_after"))
+	if hint_after > 0 and mistakes >= hint_after and hint() != "":
+		text = "%s\n%s" % [text, Markup.parse(hint()).text]
+	notice(text)
+
+
+## For subclasses: what to say after a few mistakes.
+func hint() -> String:
+	return config.get("hint", "")
+
+
+func lose() -> void:
+	finish("failed", 0.8)
+
+
+## Ends the segment after `wait` seconds, so that the last thing that happened can be seen.
+func finish(outcome: String, wait := 0.0) -> void:
+	if _over:
+		return
+	_over = true
+	if wait > 0.0:
+		await get_tree().create_timer(wait, false).timeout
+	finished.emit(outcome, { mistakes = mistakes })
+
+
+func notice(text: String) -> void:
+	_notice.text = text
+	_notice_for = 3.0
+
+
+func banner(text: String) -> void:
+	_banner.text = text
+	_banner.scale = Vector2.ONE
+	_banner.modulate.a = 1.0
+
+
+func _process(delta: float) -> void:
+	_notice_for -= delta
+	_notice.visible = _notice_for > 0.0
+	if court != null:
+		court.advance(delta)
+	tick(delta)
+
+
+## For subclasses: every frame.
+func tick(_delta: float) -> void:
+	pass

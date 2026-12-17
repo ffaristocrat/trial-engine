@@ -12,7 +12,7 @@ const SETTING := "trial_engine/game_file"
 
 ## A key that says what kind of file this is. A trial also names a room and a room also names a scene, so order matters.
 const KIND_KEYS := { game = "game", campaign = "graph", chapter = "graph", trial = "graph", world = "world",
-		graph = "graph", room = "room", debate = "debate", duel = "duel", character = "character", scene = "scene" }
+		graph = "graph", room = "room", debate = "debate", duel = "duel", reconstruct = "reconstruct", character = "character", scene = "scene" }
 ## Files that hold a list of named things are known by their own name.
 const LISTS := ["clues", "gifts", "skills", "strings", "styles"]
 
@@ -21,6 +21,7 @@ var game := {}
 var files := {}  # path -> { kind, name, data, lines }
 var types := {}  # segment type -> { definition, folder, rules }
 var strings := {}
+var trial_settings := {}  # what every trial segment shares
 ## Mistakes that stopped a file from being read: { file, line, column, message }
 var problems: Array[Dictionary] = []
 
@@ -42,6 +43,7 @@ func open(path := "", edits := {}) -> void:
 	root = path.get_base_dir()
 	_read_types(ENGINE + "/segments", {})
 	strings = _read_engine_file(ENGINE + "/ui/strings.toml")
+	trial_settings = _read_engine_file(ENGINE + "/trial/settings.toml").get("settings", {})
 	if not FileAccess.file_exists(path):
 		_problem(path, 0, 0, "the game file does not exist")
 		return
@@ -135,7 +137,8 @@ func pack() -> PackedByteArray:
 	var kinds := {}
 	for type: String in types:
 		kinds[type] = { definition = types[type].definition, folder = types[type].folder }
-	return var_to_bytes({ root = root, files = kept, types = kinds, strings = _read_engine_file(ENGINE + "/ui/strings.toml") }) \
+	return var_to_bytes({ root = root, files = kept, types = kinds,
+			strings = _read_engine_file(ENGINE + "/ui/strings.toml"), trial_settings = trial_settings }) \
 			.compress(FileAccess.COMPRESSION_GZIP)
 
 
@@ -148,6 +151,7 @@ func _unpack() -> void:
 	root = packed.root
 	files = packed.files
 	strings = packed.strings
+	trial_settings = packed.trial_settings
 	for type: String in packed.types:
 		_add_type(type, packed.types[type].definition, packed.types[type].folder)
 	_index()

@@ -18,7 +18,21 @@ static func button(text: String, pressed: Callable) -> Button:
 	out.text = text
 	out.custom_minimum_size = Vector2(340, 46)
 	out.add_theme_font_size_override("font_size", 20)
-	out.pressed.connect(pressed)
+	if pressed.is_valid():
+		out.pressed.connect(pressed)
+	return out
+
+
+## Steps through the difficulties. `chosen` is told each new one.
+static func difficulty_button(content: RefCounted, now: String, chosen: Callable) -> Button:
+	var out := button("%s: %s" % [content.term("difficulty"), content.term(now)], Callable())
+	out.set_meta("difficulty", now)
+	out.pressed.connect(func() -> void:
+		var names := ["gentle", "normal", "harsh"]
+		var next: String = names[(names.find(out.get_meta("difficulty")) + 1) % 3]
+		out.set_meta("difficulty", next)
+		out.text = "%s: %s" % [content.term("difficulty"), content.term(next)]
+		chosen.call(next))
 	return out
 
 

@@ -1,6 +1,7 @@
 # chapters/ch1/debates/time_of_death.toml
 debate = "time_of_death"
 time_limit = 240
+hint = "The clock stopped at nine. Did it ever chime?"
 lanes = 2                                     # 2 or more: people talk over each other
 ammo = ["stopped_clock", "chime_log", "library_key"]
 
@@ -10,6 +11,11 @@ chime_log = "The log shows a chime at nine"   # what this clue says when you lie
 [[statement]]
 mira.calm = "[a]I heard the clock chime nine[/a], so he was still alive."
 weak.a = { stopped_clock = "solved", chime_log = "solved" }
+
+[[statement]]
+cass.smug = "We all know how this ends. [b]Ask anyone[/b]."
+bonus.b = 1                                   # a hidden coin
+camera = "close"
 
 [[statement]]
 cass.smug = "She's making it up. [a]Nobody else heard a chime[/a]."

@@ -763,7 +763,7 @@ Authors work inside the Godot editor with the engine's plugin switched on. A sta
 5. **Reload while running.** Saving a data file restarts the current segment with the change.
 6. **Missing-asset list.** Anything absent gets a labelled placeholder, so writing never waits for art.
 7. **Graph view.** A read-only map of any graph; clicking a segment opens it in the story panel.
-8. **Story panel.** An editing panel that suggests character, pose and clue names, marks errors on their line, and can jump to a given line. Godot does not let plugins do that last part in its own text editor. It is a convenience, so it comes later.
+8. **Story panel.** An editing panel that suggests character, pose and clue names, marks errors on their line, and can jump to a given line. Godot does not let plugins do that last part in its own text editor. It is the **Story Editor** tab at the top of the Godot window, with the graph view below the text.
 
 Anyone who prefers VS Code can use it with the engine's schemas.
 
@@ -844,6 +844,35 @@ The owner called these a good base on 16 December 2026. Phase 3 starts from them
 - **Free time:** talking is free. Spending time uses a slot, plays the next bond event if it is open, and otherwise adds 1 to the bond. Each person takes one gift per free time, worth 0 to 3.
 - **A character's status picks their sprites.** `status.mira = "injured"` uses the `injured` set while it lasts.
 - **The map is a list of rooms by `floor`**, with travel to any room already seen. A drawn map can come later.
+
+### What phase 3 settled
+
+- **Health lasts for the whole trial** and is full again after any loss. An unrouted loss offers "Try again".
+- **Difficulty** is gentle, normal or harsh, chosen on the title screen or while paused. A setting has one value or one per difficulty. The shared ones are in `trial/settings.toml`.
+- **Lanes:** lane 1 statements follow one another. Statements in other lanes, and noise, fly with the lane 1 statement before them. A `loud` one blocks lane 1 until it is hit anywhere.
+- **Absorbing has its own button.** An absorbed phrase is good for one shot, and can then be taken again.
+- **Lying is a switch** on any clue that has a text in `[lies]`.
+- **A wrong clue costs one health.** Hitting plain words costs nothing. `hint` shows after a few mistakes.
+- **Skills** come from bond rewards, or are learnt for bond points or coins. One bond point comes with each slot of free time spent on someone. `skill_points` in `game.toml` sets how much can be used at once, and it grows with each trial finished.
+- **`spot` pictures are Godot scenes** whose named nodes are the places. **A `choice` option without an outcome** is a wrong answer.
+- **Seats** are markers called `seat_1`, `seat_2` and so on. The dead keep theirs as a dark outline.
+- **Dialogue in a trial** plays in the courtroom. `camera` names a move for one line; without it the camera picks its own.
+
+The closing comic has a file of its own:
+
+```toml
+reconstruct = "the_night"
+hint = "Think about what each thing was used for."
+
+[piece.hairpin]                               # the tray; a piece no panel needs is a decoy
+name = "Hairpin"
+
+[[page]]
+panels = [
+	{ text = "Cass jammed the gears.", hint = "What stopped the clock?", gap = "hairpin" },
+	{ text = "And everyone waited for a chime." },
+]
+```
 
 ## 11. Risks
 

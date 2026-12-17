@@ -21,6 +21,8 @@ func _init(content: RefCounted) -> void:
 		chapter = 0,
 		night = false,
 		flags = {}, visited = {}, status = {}, unlocked = {},
+		difficulty = "normal",
+		health = -1,  # -1 is full; only trials use it
 		met = {},  # characters who have spoken
 		shared = {},  # kept when the protagonist changes
 		own = {},  # protagonist -> what only they have
@@ -59,8 +61,28 @@ func next_bond_event(character: String, graph: String) -> Dictionary:
 	return {}
 
 
+## The skills in use now.
+func equipped() -> Array:
+	return belongings("skills").get("#equipped", [])
+
+
+## What equipped skills may cost together. It grows by a step with each trial finished.
+func skill_points() -> int:
+	var points: Dictionary = _content.game.get("progress", {}).get("skill_points", {})
+	return points.get("start", 6) + points.get("per_trial", 2) * belongings("level").get("amount", 0)
+
+
 func is_alive(character: String) -> bool:
 	return data.status.get(character, "") != "dead"
+
+
+## A clue as it stands now: the last of its versions whose condition holds.
+func clue_now(clue: String, graph: String) -> Dictionary:
+	var out: Dictionary = _content.get_named("clue", clue).duplicate()
+	for version: Dictionary in out.get("versions", []):
+		if holds(version.when, graph):
+			out.merge(version, true)
+	return out
 
 
 func has_item(name: String) -> bool:

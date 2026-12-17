@@ -56,6 +56,18 @@ func add_ending(name: String) -> void:
 		file.save(folder + "/player.cfg")
 
 
+## The difficulty new games start with: whatever was chosen last.
+func difficulty() -> String:
+	return _player_file().get_value("player", "difficulty", "normal")
+
+
+func set_difficulty(name: String) -> void:
+	var file := _player_file()
+	file.set_value("player", "difficulty", name)
+	DirAccess.make_dir_recursive_absolute(folder)
+	file.save(folder + "/player.cfg")
+
+
 func _player_file() -> ConfigFile:
 	var file := ConfigFile.new()
 	file.load(folder + "/player.cfg")

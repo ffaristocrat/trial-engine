@@ -1,4 +1,5 @@
 segment_type = "loadout"
 about = "The player picks skills."
+scene = "loadout.tscn"
 outcomes = ["done"]
 value = { type = "string" }

@@ -45,6 +45,7 @@ func _show_menu() -> void:
 	if _saves.has_any():
 		_menu.add_child(Look.button(_content.term("continue"), func() -> void: load_game.emit(Saves.AUTO)))
 	_menu.add_child(Look.button(_content.term("new_game"), new_game.emit))
+	_menu.add_child(Look.difficulty_button(_content, _saves.difficulty(), _saves.set_difficulty))
 	for slot: String in Saves.SLOTS:
 		var save := _saves.read(slot)
 		if not save.is_empty():

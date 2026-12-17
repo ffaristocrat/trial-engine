@@ -8,6 +8,7 @@ signal checkpointed
 signal moved
 
 const Runner := preload("../flow/runner.gd")
+const Settings := preload("../trial/settings.gd")
 
 var content: RefCounted
 ## The file that holds this segment.
@@ -65,6 +66,21 @@ func mark(what: String) -> void:
 
 func is_marked(what: String) -> bool:
 	return _runner.state.data.visited.has("%s/%s" % [place(), what])
+
+
+## A setting of this type of segment, for the difficulty and the skills in use. `own` is a value that the
+## data gives for this segment alone.
+func setting(name: String, own: Variant = null) -> Variant:
+	return Settings.value(content, _runner.state, _runner.type(), name, own)
+
+
+## The room file of the trial being played, or "" outside one.
+func trial_room() -> String:
+	for i in range(_runner.frames.size() - 1, -1, -1):
+		var data: Dictionary = content.data(_runner.frames[i].graph)
+		if data.has("trial") and data.has("room"):
+			return content.find("room", data.room, _runner.frames[i].graph)
+	return ""
 
 
 func meet(character: String) -> void:

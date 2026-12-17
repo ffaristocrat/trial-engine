@@ -6,6 +6,8 @@ const Markup := preload("../../stage/markup.gd")
 const Portraits := preload("../../stage/portraits.gd")
 const Sounds := preload("../../stage/sounds.gd")
 
+const Courtroom := preload("../../trial/courtroom.gd")
+
 const LETTERS_PER_SECOND := 45.0
 const TEXT_SIZE := 26
 const MOST_ON_STAGE := 3
@@ -16,6 +18,7 @@ var over_room := false
 var in_view: Array = []
 
 var _ctx: SegmentContext
+var _court: Courtroom  # in a trial, the scene is played there
 var _data := {}
 var _todo: Array = []  # what is left to play; a branch goes in front
 var _letters := 0.0
@@ -65,6 +68,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if _court != null:
+		_court.advance(delta)
 	if _typing:
 		_letters += delta * LETTERS_PER_SECOND
 		_show_letters()
@@ -96,9 +101,13 @@ func _next() -> void:
 				var speech: Variant = line[key]
 				var pose: String = speech.keys()[0] if speech is Dictionary else "default"
 				_say(key, pose, speech[pose] if speech is Dictionary else speech)
+				if _court != null:
+					_court.speak(key, pose, line.get("camera", ""))
 				if line.has("voice"):
 					_sounds.voice(key, line.voice)
 				return
+		if line.has("camera") and _court != null:
+			_court.look(line.get("target", _court.speaker), line.camera)
 		if line.has("choice") and _offer(line.choice):
 			return
 		if line.has("wait"):
@@ -126,7 +135,7 @@ func _say(character: String, pose: String, source: String) -> void:
 	_text.visible_characters = 0
 	if character != "":
 		_ctx.meet(character)
-		if not character in in_view:
+		if _court == null and not character in in_view:
 			_put_on_stage(character, pose)
 	for other: String in _pictures:
 		_pictures[other].modulate = Color.WHITE if other == character else Color(0.45, 0.45, 0.55)
@@ -178,7 +187,11 @@ func _choose(name: String) -> void:
 
 
 func _build() -> void:
-	if not over_room:
+	if not over_room and _ctx.trial_room() != "":
+		_court = Courtroom.new()
+		add_child(_court)
+		_court.build(_ctx.trial_room(), _ctx)
+	elif not over_room:
 		add_child(Look.backdrop())
 	_stage.alignment = BoxContainer.ALIGNMENT_CENTER
 	_stage.add_theme_constant_override("separation", 60)

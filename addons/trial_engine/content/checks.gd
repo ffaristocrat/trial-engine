@@ -7,6 +7,7 @@ const Content := preload("content.gd")
 const Conditions := preload("conditions.gd")
 const Schema := preload("schema.gd")
 const Markup := preload("../stage/markup.gd")
+const Settings := preload("../trial/settings.gd")
 const RouteBot := preload("../flow/route_bot.gd")
 
 const GRAPH_SETTINGS := ["campaign", "chapter", "trial", "graph", "number", "title", "room", "start"]
@@ -93,6 +94,8 @@ func _check_file(path: String) -> void:
 			_check_room(path)
 		"world":
 			_check_world(path)
+		"skills":
+			_check_skills(path)
 
 
 func _check_value(value: Variant, schema: Dictionary, path: String, key: String) -> void:
@@ -144,6 +147,8 @@ func _check_name(path: String, at: String, name: String, kind: String, also := [
 			for gift: String in content.names("gift"):
 				for tag: String in content.get_named("gift", gift).get("tags", []):
 					known.append("tag." + tag)
+		"setting_group":
+			known = content.types.keys() + ["trial"]
 		"style", "motion", "font":
 			known = content.styles().get(kind, {}).keys() + Markup.BUILT_IN.get(kind, [])
 		_:
@@ -196,6 +201,8 @@ func _check_graph(path: String) -> void:
 	var segments: Variant = data.get("segment", {})
 	if not segments is Dictionary:
 		return
+	if data.has("trial") and data.has("room"):
+		_check_seats(path, data)
 	for id: String in segments:
 		if segments[id] is Dictionary:
 			_check_segment(path, id, segments[id])
@@ -379,6 +386,37 @@ func _check_world(path: String) -> void:
 			_check_pose(who, person.get("pose", "default"), path, "%s/cast/%s" % [at, who])
 		for spot: String in room.get("spots", {}):
 			_check_marker(spot, home, path, "%s/spots/%s" % [at, spot])
+
+
+func _check_skills(path: String) -> void:
+	for name: String in content.data(path):
+		var changes: Variant = content.data(path)[name].get("change", {})
+		if not changes is Dictionary:
+			continue
+		for group: String in changes:
+			# Minigames that are still stand-ins have no settings to compare with.
+			var known: Dictionary = content.trial_settings if group == "trial" else Settings.all(content, group)
+			if group != "trial" and not content.types.get(group, {}).get("definition", {}).has("settings"):
+				continue
+			for setting: String in changes[group]:
+				if not known.has(setting):
+					_report(path, "/%s/change/%s/%s" % [name, group, setting], "'%s' is not a setting of %s%s" % [setting, group, Schema.suggest(setting, known.keys())])
+
+
+## Everyone in a trial needs a seat of their own.
+func _check_seats(path: String, data: Dictionary) -> void:
+	var home := content.find("room", str(data.room), path)
+	var taken := {}
+	for who: String in content.names("character"):
+		var file := content.find("character", who, path)
+		var seat: Variant = content.data(file).get("seat")
+		if not seat is int:
+			continue
+		if taken.has(seat):
+			_report(file, "/seat", "%s already has seat %d" % [taken[seat], seat])
+		taken[seat] = who
+		if home != "" and not _nodes_in(home).is_empty() and not _nodes_in(home).has("seat_%d" % seat):
+			_report(file, "/seat", "the room '%s' has no marker called 'seat_%d'" % [data.room, seat])
 
 
 func _check_reached() -> void:

@@ -6,6 +6,7 @@ signal picked(index: int)
 
 const Look := preload("../ui/look.gd")
 const Markup := preload("../stage/markup.gd")
+const Hub := preload("hub/hub.gd")
 
 var _finds: Array[CheckBox] = []
 
@@ -34,7 +35,7 @@ func begin(config: Dictionary, ctx: SegmentContext) -> void:
 		list.add_child(box)
 
 	for open: Dictionary in ctx.open_picks():
-		list.add_child(Look.button(_topic(open.route, content, ctx.graph), picked.emit.bind(open.index)))
+		list.add_child(Look.button(Hub.topic_name(open.route, ctx), picked.emit.bind(open.index)))
 	if ctx.open_picks().is_empty():
 		for way: Dictionary in rules.ways(config, content, ctx.graph):
 			var text: String = way.outcome
@@ -68,10 +69,3 @@ func _finish(outcome: String, always: Array, ctx: SegmentContext) -> void:
 func _name(clue: String, content: RefCounted) -> String:
 	return content.get_named("clue", clue).get("name", clue)
 
-
-func _topic(route: Dictionary, content: RefCounted, graph: String) -> String:
-	if route.has("text"):
-		return Markup.parse(route.text).text
-	var segment: Dictionary = content.data(graph).segment[route.to]
-	var main: Variant = segment[content.segment_type(segment)]
-	return Markup.parse(main).text if main is String and main.contains(" ") else route.to.capitalize()

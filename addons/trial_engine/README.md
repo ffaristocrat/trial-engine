@@ -10,7 +10,8 @@ From the engine's repository, `tools/new_game.sh ../my-game` makes a project wit
 
 | | |
 |---|---|
-| **Story panel**, at the bottom of the editor | Lists mistakes about a second after any file is saved, and every picture, sound and scene still missing. Double-click one to find its file. |
+| **Story Editor**, at the top of the editor | A text editor that suggests names and settings, marks mistakes on their line, and maps the graph below. Click a box to jump to it; double-click a `graph` box to open that file. |
+| **Story Checks**, at the bottom of the editor | Lists mistakes about a second after any file is saved, and every picture, sound and scene still missing. Double-click one to open it at its line. |
 | **Play from here**, in that panel | Starts at the selected segment, as if you had taken the shortest route there. You can add clues and flags. |
 | **F2** while playing | Swaps a segment for its stand-in, where you pick how it ends. Anything the segment would have given is skipped too. |
 | **Saving a file** while playing | Restarts the current part with the change, in the same room. A mistake is shown instead, and the old version keeps running. |
@@ -27,6 +28,8 @@ godot --headless --path . -s addons/trial_engine/cli/check.gd
 godot --path . -- --from=chapters/ch1/trial.toml:ballot --give=wet_umbrella --set=some_flag
 ```
 
+A debug web build takes the same in its address: `index.html?from=chapters/ch1/trial.toml:ballot`.
+
 ## Build a room
 
 Make a 3D scene next to the room's `.toml` file. Give it collision shapes to walk on and bump into, and a `Marker3D` with the right name for each of these:
@@ -37,6 +40,14 @@ Make a 3D scene next to the room's `.toml` file. Give it collision shapes to wal
 - **`start`**, if you like: where the player begins. Otherwise it is the first exit.
 
 Until the scene exists, the engine builds a plain room with everything in it. Nodes named in a variant are shown or hidden, so they can be anything.
+
+## Build a courtroom
+
+The same, with a marker for each `seat` in the character files: `seat_1`, `seat_2` and so on, on the floor. A marker called `centre` sets the middle of the room; otherwise it is the average of the seats. The camera stands about 4 metres in front of whoever speaks, so leave that space clear.
+
+## Sounds
+
+Firing, hits and mistakes have made-up sounds until `audio/` has files called `fire`, `hit`, `block`, `mistake`, `absorb`, `pick` or `win`.
 
 ## Add a segment type
 
@@ -57,6 +68,7 @@ godot --headless --path . -s addons/trial_engine/cli/write_schemas.gd
 | `state/` | Clues, flags, bonds and so on; saves |
 | `flow/` | Runs the graphs; the route bot |
 | `segments/` | One folder per segment type |
+| `trial/` | The courtroom, statements and their motions, health, settings, and what trial segments share |
 | `world/` | Rooms, walking, and what every walking segment shares |
 | `stage/`, `ui/` | Characters, sound, text marks; title, pause and handbook screens |
 | `editor/`, `cli/` | The Godot plugin, export step and command-line tools |

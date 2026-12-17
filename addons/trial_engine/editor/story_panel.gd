@@ -3,6 +3,8 @@ extends VBoxContainer
 ## The Story panel: mistakes in the game's files, found again after every save, and a list of every
 ## segment to play from.
 
+signal file_opened(file: String, line: int)
+
 const Content := preload("../content/content.gd")
 const Checks := preload("../content/checks.gd")
 const Player := preload("../player.gd")
@@ -24,7 +26,7 @@ var _saved := 0  # when the game's files last changed, as of the last check
 
 
 func _ready() -> void:
-	name = "Story"
+	name = "StoryChecks"
 	custom_minimum_size.y = 240
 	var bar := HBoxContainer.new()
 	add_child(bar)
@@ -112,6 +114,7 @@ func _list_problems() -> void:
 		item.set_tooltip_text(1, problem.message)
 		item.set_custom_color(1, get_theme_color("warning_color" if problem.get("warning", false) else "error_color", "Editor"))
 		item.set_meta("file", problem.file)
+		item.set_meta("line", problem.line)
 	_missing.clear()
 	root = _missing.create_item()
 	for path: String in checks.missing:
@@ -120,6 +123,7 @@ func _list_problems() -> void:
 		item.set_text(0, path)
 		item.set_text(1, "%s:%d%s" % [need.file.trim_prefix(content.root + "/"), need.line, " and %d more" % (need.uses - 1) if need.uses > 1 else ""])
 		item.set_meta("file", need.file)
+		item.set_meta("line", need.line)
 	var errors := checks.errors().size()
 	_status.text = "%d files, %s, %d missing pictures, sounds or scenes" % [content.files.size(),
 			"no mistakes" if errors == 0 else "1 mistake" if errors == 1 else "%d mistakes" % errors, checks.missing.size()]
@@ -145,6 +149,5 @@ func _list_segments() -> void:
 	_play.disabled = true
 
 
-## Godot cannot be asked to open a text file at a line, so this shows where the file is instead.
 func _open_file(tree: Tree) -> void:
-	EditorInterface.select_file(tree.get_selected().get_meta("file"))
+	file_opened.emit(tree.get_selected().get_meta("file"), tree.get_selected().get_meta("line"))

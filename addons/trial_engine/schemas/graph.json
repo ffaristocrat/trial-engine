@@ -12,6 +12,22 @@
 				}
 			]
 		},
+		"camera": {
+			"enum": [
+				"steady",
+				"left",
+				"right",
+				"low",
+				"high",
+				"tilt_left",
+				"tilt_right",
+				"close",
+				"wide",
+				"push_in",
+				"pull_out"
+			],
+			"type": "string"
+		},
 		"condition": {
 			"type": "string"
 		},
@@ -73,6 +89,9 @@
 			},
 			"type": "object"
 		},
+		"hint": {
+			"type": "string"
+		},
 		"items": {
 			"anyOf": [
 				{
@@ -98,7 +117,7 @@
 					"type": "object"
 				},
 				"camera": {
-					"type": "string"
+					"$ref": "#/definitions/camera"
 				},
 				"choice": {
 					"items": {
@@ -364,6 +383,9 @@
 				"strip": {
 					"type": "string"
 				},
+				"support_color": {
+					"type": "string"
+				},
 				"target_color": {
 					"type": "string"
 				},
@@ -561,6 +583,9 @@
 							"do": {
 								"$ref": "#/definitions/effects"
 							},
+							"hint": {
+								"$ref": "#/definitions/hint"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -585,8 +610,7 @@
 										}
 									},
 									"required": [
-										"text",
-										"outcome"
+										"text"
 									],
 									"type": "object"
 								},
@@ -1025,6 +1049,9 @@
 							"do": {
 								"$ref": "#/definitions/effects"
 							},
+							"hint": {
+								"$ref": "#/definitions/hint"
+							},
 							"next": {
 								"$ref": "#/definitions/routes"
 							},
@@ -1065,6 +1092,9 @@
 							},
 							"do": {
 								"$ref": "#/definitions/effects"
+							},
+							"hint": {
+								"$ref": "#/definitions/hint"
 							},
 							"next": {
 								"$ref": "#/definitions/routes"
@@ -1199,6 +1229,9 @@
 							},
 							"do": {
 								"$ref": "#/definitions/effects"
+							},
+							"hint": {
+								"$ref": "#/definitions/hint"
 							},
 							"next": {
 								"$ref": "#/definitions/routes"
