@@ -327,6 +327,26 @@ func _check_questions() -> void:
 	# People, with a condition on one answer.
 	var person: Control = await _open("name_culprit")
 	check(person.people().size() == 5, "everyone with a seat can be named")
+	check(person.selected == "wren" and person._selector.title == "Wren Adair", "it begins with the player's own character marked")
+	# Once round the room and back again.
+	var met := {}
+	for i in 5:
+		person.step(1)
+		met[person.selected] = true
+		await _frames(30)
+		var above: Vector2 = person._selector.at
+		check(absf(above.x - person.size.x / 2) < 60 and above.y > 100 and above.y < person.size.y / 2, "the marker is over %s: %s" % [person.selected, above])
+	check(met.size() == 5 and person.selected == "wren", "every person can be turned to")
+	person.step(1)
+	var right: String = person.selected
+	person.step(-1)
+	await _frames(40)
+	for i in 40:
+		person.turn(-0.02)
+		await _frames(1)
+	check(person.selected == right, "looking right by hand finds the same neighbour")
+	await _frames(60)
+	check(absf(wrapf(person._angle - person.court.angle_of(right), -PI, PI)) < 0.02, "and the camera settles on them")
 	person.submit("jonas")
 	check(person.mistakes == 1, "the wrong person is a mistake")
 	person.submit("mira")

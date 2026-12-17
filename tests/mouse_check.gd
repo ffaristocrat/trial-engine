@@ -74,6 +74,16 @@ func _run() -> void:
 	await _click(question._body.find_children("*", "Button", true, false)[0].get_global_rect().get_center())
 	check(question.mistakes == 1, "a click answers a question")
 
+	var person := await _open("trial.toml/name_culprit")
+	check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "choosing a person holds the mouse")
+	var first: String = person.selected
+	for i in 6:
+		await _move(Vector2(60, 0))
+	check(person.selected != first, "the mouse turns to someone else")
+	person.select("jonas")
+	await _click(MIDDLE)
+	check(person.mistakes == 1, "a click chooses whoever is marked")
+
 	var comic := await _open("trial.toml/reconstruction")
 	await _click(comic._tray.get_child(0).get_global_rect().get_center())
 	check(comic.held != "", "a click picks up a piece")

@@ -73,7 +73,7 @@ The third covers phase 3: aiming and firing with real input, lanes, lies, absorb
 
 The second covers phase 2: walking with real input, finding clues, saves part way through, bonds and gifts, protagonist changes, the gift machine, stand-in rooms, the handbook and reloading.
 
-The first tests the reader, the checks (with 34 planted mistakes), the graph runner, saves and the packed file, then plays through the real screens at random until every segment has been seen: three whole games, then starts from places not seen yet.
+The first tests the reader, the checks (with 35 planted mistakes), the graph runner, saves and the packed file, then plays through the real screens at random until every segment has been seen: three whole games, then starts from places not seen yet.
 
 Tested by hand in throwaway copies, so not covered by that command: the plugin inside the real editor (checks on save, play from here, file colouring, the Story Editor), the export step (a packed game ran without its TOML files), and `tools/new_game.sh`.
 
@@ -93,6 +93,7 @@ python3 -m http.server 8060 --bind 127.0.0.1 --directory build/web
 - Mouse look in a web browser. The app's built-in browser refuses to capture the mouse. Walking by keyboard, doors and the handbook worked there.
 - No real gamepad has been tried for walking either.
 - A line's `camera` setting works only in a trial. Conversations in rooms ease in close by themselves.
+- The owner prefers to stay in the courtroom over menus on top of it. The other questions (`present`, `choice`, topics) still use lists.
 - The owner has not judged the debate in its final form. Its numbers come from phase 0, but the camera moves, lanes, health and difficulty values are guesses.
 - The music does not change when a lie is possible, which the plan suggests.
 - Look sensitivity and inverted look are fixed. Settings belong to phase 5.

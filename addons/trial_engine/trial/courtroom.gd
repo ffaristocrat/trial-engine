@@ -9,6 +9,7 @@ const FACE := 1.35  # height the camera looks at
 const MOVE_TIME := 0.4
 const DISTANCE := 4.2
 const PULL_BACK := 1.2  # metres, for half a turn round the room
+const PAN_DISTANCE := 1.15  # a little further back while looking around, so that neighbours show
 const TEXT_DISTANCE := 3.1
 const DRIFT := 0.06  # metres per second
 const FOLLOW := 2.5  # degrees the camera turns towards the reticle
@@ -108,6 +109,35 @@ func look(who: String, move: String) -> void:
 	_to = _shot(who, move)
 	_moved_for = 0.0
 	_talked_for = 0.0
+
+
+func has_seat(who: String) -> bool:
+	return _seats.has(who)
+
+
+## The direction of someone's seat from the middle of the room, in radians.
+func angle_of(who: String) -> float:
+	var out: Vector3 = _seats[who] - _centre
+	return atan2(out.x, out.z)
+
+
+## Faces a direction at once, for looking around by hand. `who` is whoever is nearest to it.
+func face(angle: float, who: String) -> void:
+	_to = _shot(who, "steady")
+	_to = [angle, _to[1], 0.0, 0.15, 0.0, DISTANCE * PAN_DISTANCE]
+	_from = _to
+	_moved_for = 100.0
+	_talked_for = 0.0
+	_zoom = 0.0
+	speaker = who
+	_named_move = true
+	for name: String in _people:
+		_people[name].modulate = Color.WHITE if name == who else Color(0.6, 0.6, 0.68)
+
+
+## Where the space above someone's head is on the screen.
+func above(who: String) -> Vector2:
+	return camera.unproject_position(_seats[who] + Vector3.UP * (PERSON_HEIGHT + 0.12))
 
 
 ## True once the camera is nearly there, which is when a statement should appear.

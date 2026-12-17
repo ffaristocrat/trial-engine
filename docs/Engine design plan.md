@@ -855,6 +855,7 @@ The owner called these a good base on 16 December 2026. Phase 3 starts from them
 - **A wrong clue costs one health.** Hitting plain words costs nothing. `hint` shows after a few mistakes.
 - **Skills** come from bond rewards, or are learnt for bond points or coins. One bond point comes with each slot of free time spent on someone. `skill_points` in `game.toml` sets how much can be used at once, and it grows with each trial finished.
 - **`spot` pictures are Godot scenes** whose named nodes are the places. **A `choice` option without an outcome** is a wrong answer.
+- **People are chosen in the room** (the owner's request). In `person` and `vote`, the player looks around the courtroom and a marker shows who would be chosen. There is no menu over it, so every answer needs a seat, which the checks confirm. Outside a trial, portraits are shown instead.
 - **Seats** are markers called `seat_1`, `seat_2` and so on. The dead keep theirs as a dark outline.
 - **Dialogue in a trial** plays in the courtroom. `camera` names a move for one line; without it the camera picks its own.
 

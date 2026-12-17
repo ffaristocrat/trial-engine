@@ -52,6 +52,7 @@ const MISTAKES := [
 	["seat taken twice", "characters/cass/character.toml", "seat = 9", "seat = 7", 0, "already has seat 7"],
 	["comic with a missing piece", "chapters/ch1/comics/the_night.toml", "gap = \"hairpin\"", "gap = \"hair_pin\"", 0, "no [piece.hair_pin]"],
 	["place not in the picture", TRIAL, "answers.greenhouse", "answers.boathouse", 0, "nothing called 'boathouse'"],
+	["culprit without a seat", "characters/cass/character.toml", "seat = 9", "# seat = 9", 0, "has no seat"],
 	["unknown camera move", DEBATE, "camera = \"close\"", "camera = \"closer\"", 0, "Did you mean 'close'"],
 	["unknown variant", WORLD, "variant = \"crime_scene\"", "variant = \"crime_scen\"", 0, "Did you mean 'crime_scene'"],
 	["question nobody can answer", TRIAL, "answers.library_key = \"solved\"", "answers.mira_statement = \"solved\"", 0, "cannot be finished"],
@@ -358,6 +359,13 @@ func _check_playing() -> void:
 					continue
 			elif screen.has_method("land"):
 				_argue(screen)
+				await process_frame
+				continue
+			elif screen.has_method("step") and screen.court != null:
+				if not screen._over:
+					screen.step([-1, 1].pick_random())
+					if randf() < 0.3:
+						screen.choose(screen.selected)
 				await process_frame
 				continue
 			elif screen.has_method("check_page"):
