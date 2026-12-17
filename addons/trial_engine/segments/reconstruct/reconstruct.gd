@@ -113,7 +113,7 @@ func _tell() -> void:
 	finish("done", 0.4)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if _telling and Look.is_advance(event):
 		get_viewport().set_input_as_handled()
 		_skip = true

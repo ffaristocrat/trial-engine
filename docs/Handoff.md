@@ -63,6 +63,12 @@ godot --headless --path . --fixed-fps 60 -s tests/trial_check.gd
 godot --headless --path . -s tests/editor_check.gd
 ```
 
+This one opens a window, because a panel can only swallow mouse events when there is one. Leave the mouse alone while it runs:
+
+```bash
+godot --path . -s tests/mouse_check.gd
+```
+
 The third covers phase 3: aiming and firing with real input, lanes, lies, absorbing, losing, every question, the vote, the comic and skills. The fourth covers the Story Editor's suggestions and graph layout.
 
 The second covers phase 2: walking with real input, finding clues, saves part way through, bonds and gifts, protagonist changes, the gift machine, stand-in rooms, the handbook and reloading.
@@ -143,6 +149,8 @@ python3 tests/check_names_test.py
 
 **Writing engine code**
 
+- A `Control` takes every mouse event by default. A full-screen one needs `mouse_filter = MOUSE_FILTER_IGNORE`, or the game behind it gets nothing. Headless tests do not show this, and for a while the mouse worked nowhere but on buttons.
+- `queue_free()` removes a node only at the end of the frame, so an old screen can undo what the new one has just set. `player.gd` takes the old one out first.
 - Godot 4.8 files main screens and bottom panels by title, and remembers where each was. Two with the same title end up together, so a new panel needs a title never used before.
 - Sizes in an editor plugin need `EditorInterface.get_editor_scale()`, or they are half size on a Retina screen.
 - Godot uses Tab to move between buttons, so the handbook key is read in `_input`, before buttons see it.

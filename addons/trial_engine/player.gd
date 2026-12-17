@@ -38,6 +38,8 @@ var _testing := false  # started part way through, so the player's own saves are
 
 func _ready() -> void:
 	Look.fill(self)
+	# A panel takes every mouse event by default, so that the game behind it never sees them.
+	mouse_filter = MOUSE_FILTER_IGNORE
 	Controls.setup()
 	content = Content.new()
 	content.open(game_file)
@@ -273,10 +275,13 @@ func _show_segment(stand_in: bool) -> void:
 func _show(next: Control) -> void:
 	_close_handbook()
 	if screen != null:
+		# Out at once, because a screen lets go of the mouse as it leaves, and the next one may want it.
+		remove_child(screen)
 		screen.queue_free()
 	screen = next
 	add_child(next)
 	Look.fill(next)
+	next.mouse_filter = MOUSE_FILTER_IGNORE
 	next.modulate.a = 0.0
 	next.create_tween().tween_property(next, "modulate:a", 1.0, 0.2)
 

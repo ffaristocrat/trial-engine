@@ -165,6 +165,9 @@ func open(node: Control) -> void:
 	_hold_mouse(false)
 	add_child(node)
 	Look.fill(node)
+	if node is Segment:
+		# A conversation reads clicks itself.
+		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func close() -> void:

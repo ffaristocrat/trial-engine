@@ -19,6 +19,9 @@ func build(into: Control) -> void:
 	var frame := CenterContainer.new()
 	into.add_child(Look.fill(frame))
 	frame.add_child(_picture)
+	# The picture only marks where things are; clicks are read here.
+	for part: Control in [_picture] + _picture.find_children("*", "Control", true, false):
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reticle = Reticle.new()
 	add_child(Look.fill(_reticle))
 	_reticle.at = get_viewport_rect().size / 2.0

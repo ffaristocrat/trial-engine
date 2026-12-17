@@ -27,6 +27,8 @@ func begin(config: Dictionary, ctx: SegmentContext) -> void:
 	if movie is PackedScene:
 		var scene: Node = movie.instantiate()
 		add_child(scene)
+		if scene is Control:
+			scene.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if scene.has_signal("finished"):
 			scene.connect("finished", _finish)
 	else:
@@ -34,6 +36,7 @@ func begin(config: Dictionary, ctx: SegmentContext) -> void:
 		_video = VideoStreamPlayer.new()
 		_video.stream = movie
 		_video.expand = true
+		_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var frame := AspectRatioContainer.new()
 		frame.ratio = 16.0 / 9.0
 		add_child(Look.fill(frame))
