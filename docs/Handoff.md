@@ -93,7 +93,7 @@ python3 -m http.server 8060 --bind 127.0.0.1 --directory build/web
 - Mouse look in a web browser. The app's built-in browser refuses to capture the mouse. Walking by keyboard, doors and the handbook worked there.
 - No real gamepad has been tried for walking either.
 - A line's `camera` setting works only in a trial. Conversations in rooms ease in close by themselves.
-- The owner prefers to stay in the courtroom over menus on top of it. The other questions (`present`, `choice`, topics) still use lists.
+- People are chosen by looking around the courtroom, at the owner's request. The owner is happy with lists for the other questions (`present`, `choice` and topics).
 - The owner has not judged the debate in its final form. Its numbers come from phase 0, but the camera moves, lanes, health and difficulty values are guesses.
 - The music does not change when a lie is possible, which the plan suggests.
 - Look sensitivity and inverted look are fixed. Settings belong to phase 5.
