@@ -3,7 +3,7 @@
 
     tools/make_sample_audio.py
 
-Every note is written below, so it is original. The three rhythm songs keep exactly to the tempos in
+Every note is written below, so it is original. The results are CC0; see sample_game/LICENSE.md. The three rhythm songs keep exactly to the tempos in
 eight_strokes.toml; change both together.
 """
 import array

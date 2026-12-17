@@ -33,6 +33,7 @@ The owner settled these. Do not reopen them without a new reason.
 | Data format | TOML 1.0 | YAML, because Godot's text editor turns its indentation into tabs on save and breaks the file. KDL needs less punctuation, but the owner chose TOML. |
 | Web games | Not promised, but must stay possible | |
 | Bonus modes and platformer sections | After phase 5 | |
+| Licence of the sample's pictures and sound | CC0 (17 December 2026) | MIT, which is written for code |
 | Licence | MIT | A licence like the GPL, which could extend to the games people make |
 
 Section 9 of the plan lists the technical choices that follow from these, with reasons.
@@ -162,5 +163,4 @@ python3 tests/check_names_test.py
 ## Still open
 
 - The web version has been tried only in the Claude app's built-in browser, not in Safari, Firefox or on a phone.
-- The sample game's pictures and sound now exist, and need a licence of their own. CC0 was suggested but not decided. Until then the repository's MIT licence covers them.
 - The legal position needs a proper check before a public release. The owner has the notes.

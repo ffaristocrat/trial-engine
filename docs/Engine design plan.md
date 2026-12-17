@@ -941,7 +941,7 @@ In a bar, `l`, `d`, `u` and `r` are the left, down, up and right buttons, `-` ho
 
 - **Names.** Never name a commercial game, its characters or its invented terms in code, file names, docs, sample content or commit messages. Use the names in section 2.
 - **Content.** Ship only original or openly licensed art, sound and fonts. The engine is MIT, so do not copy code from GPL projects.
-- **Licence notices.** MIT asks every game to include the engine's licence text, and Godot's licence asks the same. The starter project's credits screen will show both, so authors get this right without extra work. MIT is written for code, so the sample case's art and sound need a licence of their own, such as CC0, once they exist.
+- **Licence notices.** MIT asks every game to include the engine's licence text, and Godot's licence asks the same. The starter project's credits screen will show both, so authors get this right without extra work. MIT is written for code, so the sample case's pictures and sound are under CC0 instead (your decision, 17 December 2026); `sample_game/LICENSE.md` lists what that covers.
 - **Repositories.** The engine, these docs and the original sample case share this repository. Each game gets its own. Research about commercial games stays outside both.
 - **An automatic check.** Each commit is scanned for banned terms. The list is stored as hashes, so it is not itself a reference.
 

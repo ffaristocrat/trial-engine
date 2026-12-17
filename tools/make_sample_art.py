@@ -3,7 +3,7 @@
 
     tools/make_sample_art.py
 
-Everything is drawn from the shapes below, so it is original. Run it again after changing something.
+Everything is drawn from the shapes below, so it is original. The results are CC0; see sample_game/LICENSE.md. Run it again after changing something.
 """
 import pathlib
 
