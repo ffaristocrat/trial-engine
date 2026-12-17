@@ -61,6 +61,7 @@ const MISTAKES := [
 
 var failures := 0
 var passed := 0
+var _played_to_end := false
 
 
 func _initialize() -> void:
@@ -78,6 +79,8 @@ func _run() -> void:
 	_check_bot_speed()
 	_check_pack()
 	await _check_playing()
+	# A script error ends a check without failing it, so the last one says when it got to the end.
+	check(_played_to_end, "the play-through got to its end")
 	print("%d passed, %d failed" % [passed, failures])
 	quit(1 if failures else 0)
 
@@ -304,6 +307,41 @@ func _argue(debate: Control) -> void:
 		return
 
 
+func _play_minigame(game: Control) -> void:
+	if game._over:
+		return
+	var right := randf() < 0.9
+	if game.has_method("offers"):
+		if game.is_listening():
+			game._listening = 0.001
+		else:
+			game.choose(game._data.clash[game.clash].answer.keys()[0] if right else game.people().pick_random())
+	elif game.has_method("press"):
+		if not game._playing:
+			if game.last_phrase != null and randf() < 0.1:
+				game.choose(1)
+				game.answer_last_phrase()
+			return
+		for note: Dictionary in game.notes:
+			if not note.judged:
+				game.time = note.time
+				game.press(note.kind if right else "?")
+				return
+		game.time += 1.0
+	elif game.has_method("pass_gate"):
+		if game.gates_open:
+			game.pass_gate(game.config.answers.keys()[0] if right else "nowhere")
+		else:
+			game.collect()
+	else:
+		var best := Vector2i.ZERO
+		for i: int in game.board.cells.size():
+			var at := Vector2i(i % game.board.columns, i / game.board.columns)
+			if game.group_at(at).size() > game.group_at(best).size() or game._kind(best) < 0:
+				best = at
+		game.clear(best)
+
+
 func _fence(duel: Control) -> void:
 	if duel._over:
 		return
@@ -361,7 +399,7 @@ func _check_playing() -> void:
 				if wanted.has(place):
 					seen[place] = true
 			var screen: Control = player.screen
-			if screen.has_method("options"):
+			if screen.has_method("use_named"):
 				if screen.overlay != null:
 					screen = screen.overlay
 				else:
@@ -373,6 +411,10 @@ func _check_playing() -> void:
 					continue
 			elif screen.has_method("land"):
 				_argue(screen)
+				await process_frame
+				continue
+			elif ["offers", "press", "pass_gate", "clear"].any(screen.has_method):
+				_play_minigame(screen)
 				await process_frame
 				continue
 			elif screen.has_method("spell"):
@@ -399,7 +441,7 @@ func _check_playing() -> void:
 				screen.submit((screen.config.answers.keys() + ["library", ""]).pick_random())
 				await process_frame
 				continue
-			elif screen.get("_over") == true and not screen.has_method("options"):
+			elif screen.get("_over") == true and not screen.has_method("use_named"):
 				await process_frame
 				continue
 			elif screen.has_signal("finished") and screen.get("_playing") == true:
@@ -457,3 +499,4 @@ func _check_playing() -> void:
 	for name in DirAccess.get_files_at("user://saves/engine_check"):
 		DirAccess.remove_absolute("user://saves/engine_check/" + name)
 	DirAccess.remove_absolute("user://saves/engine_check")
+	_played_to_end = true

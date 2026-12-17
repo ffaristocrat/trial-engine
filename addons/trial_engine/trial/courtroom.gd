@@ -115,6 +115,11 @@ func look(who: String, move: String) -> void:
 	_talked_for = 0.0
 
 
+## The direction the camera faces now.
+func angle() -> float:
+	return _now()[0]
+
+
 func has_seat(who: String) -> bool:
 	return _seats.has(who)
 

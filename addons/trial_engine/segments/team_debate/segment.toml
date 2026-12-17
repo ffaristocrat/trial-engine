@@ -1,5 +1,9 @@
 segment_type = "team_debate"
-about = "Two teams argue, and the player matches statements."
+about = "The player finds who on their side can answer each thing the other side says."
+scene = "team_debate.tscn"
 outcomes = ["won"]
 can_fail = true
-value = { type = "string" }                            # its file is designed together with the minigame
+value = { type = "string", x-names = "team_debate" }
+
+[settings]
+clash_time = { gentle = 40, normal = 25, harsh = 15 }       # seconds to answer each one

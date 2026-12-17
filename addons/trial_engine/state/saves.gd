@@ -2,6 +2,8 @@ extends RefCounted
 ## Saved games, and the small file that belongs to the player rather than to one save.
 ## Files hold plain values only, so a save from a stranger cannot run anything.
 
+const Options := preload("../ui/options.gd")
+
 const VERSION := 1
 const MARK := "TRIALSAV"  # the first bytes of every save
 const AUTO := "auto"
@@ -64,6 +66,19 @@ func difficulty() -> String:
 func set_difficulty(name: String) -> void:
 	var file := _player_file()
 	file.set_value("player", "difficulty", name)
+	DirAccess.make_dir_recursive_absolute(folder)
+	file.save(folder + "/player.cfg")
+
+
+## Puts the player's own choices into effect.
+func load_options() -> void:
+	Options.sound_delay = _player_file().get_value("player", "sound_delay", 0.0)
+
+
+func set_sound_delay(seconds: float) -> void:
+	Options.sound_delay = seconds
+	var file := _player_file()
+	file.set_value("player", "sound_delay", seconds)
 	DirAccess.make_dir_recursive_absolute(folder)
 	file.save(folder + "/player.cfg")
 

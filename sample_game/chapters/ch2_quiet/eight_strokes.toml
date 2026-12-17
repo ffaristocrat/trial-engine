@@ -1,0 +1,10 @@
+rhythm = "eight_strokes"
+opponent = "jonas"
+tempo = 100                                   # no song yet, so the engine beats time
+bars = ["x . x .", "x . x x", "x o x o", "x . o x . o x .", "x x o .", "x o x x o x x o"]
+phrases = ["One for the ferry.", "Two for the stair.", "Three for the ferns.", "Four for the rain.", "Five for the key.", "And the rest for Odell."]
+ammo = ["library_key", "stopped_clock"]
+
+[final]
+text = "So give me one reason to [a]open that case again[/a]!"
+answers.library_key = "won"

@@ -4,9 +4,9 @@
 
 ## Where things stand
 
-Phases 1 to 3 of the plan are built. A whole chapter plays for real, apart from the minigames of phase 4.
+Phases 1 to 4 of the plan are built. The whole sample case plays without a stand-in, including a short mock trial in the quiet version of chapter 2 that uses the last four minigames.
 
-**Next: phase 4, the other minigames:** `word`, `duel`, `team_debate`, `rhythm`, `drive` and `blocks`, in any order. Each replaces its stand-in. The sample case uses `word` and `duel`, so those two come first. `duel` has a file format already; the last four still need theirs designed. `trial/trial_segment.gd` gives each the courtroom, health, mistakes and hints.
+**Next: phase 5, the release kit:** themes, translation, export, accessibility, an author guide and a finished sample case. It is done when someone else makes a short game from the guide.
 
 Start with `addons/trial_engine/README.md`, which says where everything is.
 
@@ -43,37 +43,21 @@ Section 9 of the plan lists the technical choices that follow from these, with r
 - `tools/check_names.py` is the banned-word check. It runs on every commit through `.githooks/`. Git does not copy that setting with a clone, so a new clone needs `git config core.hooksPath .githooks` once.
 - The word list was drafted without the owner's own list. To add more words, pipe them in one per line: `tools/check_names.py --add < words.txt`. Keep that text file outside the repository.
 
-## Phases 1 to 3 (done)
+## Phases 1 to 4 (done)
 
-Press F5 to play the sample case. The tests, from the repository root (the first takes over a minute):
-
-```bash
-godot --headless --path . --fixed-fps 60 -s tests/engine_check.gd
-```
+Press F5 to play the sample case. To run every test, from the repository root (about three minutes):
 
 ```bash
-godot --headless --path . --fixed-fps 60 -s tests/school_check.gd
+tests/run_all.sh
 ```
 
-```bash
-godot --headless --path . --fixed-fps 60 -s tests/trial_check.gd
-```
+It ends by opening a window for the mouse test, because a panel can only swallow mouse events when there is one. Leave the mouse alone for that part, or add `--no-window` to skip it. It also fails if a test breaks off with a script error, which Godot alone would report as a success.
 
-```bash
-godot --headless --path . -s tests/editor_check.gd
-```
+`trial_check.gd` covers phase 3, the spelling question and the duel: aiming and firing with real input, lanes, lies, absorbing, losing, every question, the vote, the comic and skills. `editor_check.gd` covers the Story Editor's suggestions and graph layout.
 
-This one opens a window, because a panel can only swallow mouse events when there is one. Leave the mouse alone while it runs:
+`minigame_check.gd` covers the team debate, rhythm, driving and blocks. `school_check.gd` covers phase 2: walking with real input, finding clues, saves part way through, bonds and gifts, protagonist changes, the gift machine, stand-in rooms, the handbook and reloading.
 
-```bash
-godot --path . -s tests/mouse_check.gd
-```
-
-The third covers phase 3: aiming and firing with real input, lanes, lies, absorbing, losing, every question, the vote, the comic and skills. The fourth covers the Story Editor's suggestions and graph layout.
-
-The second covers phase 2: walking with real input, finding clues, saves part way through, bonds and gifts, protagonist changes, the gift machine, stand-in rooms, the handbook and reloading.
-
-The first tests the reader, the checks (with 35 planted mistakes), the graph runner, saves and the packed file, then plays through the real screens at random until every segment has been seen: three whole games, then starts from places not seen yet.
+`engine_check.gd` tests the reader, the checks (with 35 planted mistakes), the graph runner, saves and the packed file, then plays through the real screens at random until every segment has been seen: three whole games, then starts from places not seen yet.
 
 Tested by hand in throwaway copies, so not covered by that command: the plugin inside the real editor (checks on save, play from here, file colouring, the Story Editor), the export step (a packed game ran without its TOML files), and `tools/new_game.sh`.
 
@@ -98,7 +82,9 @@ python3 -m http.server 8060 --bind 127.0.0.1 --directory build/web
 - The music does not change when a lie is possible, which the plan suggests.
 - Look sensitivity and inverted look are fixed. Settings belong to phase 5.
 - The route check tries the things a world offers in any order, so it can test a few combinations that no player could reach.
-- `team_debate`, `rhythm`, `drive` and `blocks` have no file format yet. Each is designed with its minigame.
+- The owner has not played the phase 4 minigames. Their speeds, timings and difficulty are guesses.
+- Rhythm has been tested only with the engine's own beat, never with a real song, and the sound delay only by simulated taps.
+- The mouse test failed twice in about 15 runs while it was being written, on a different check each time. The real mouse moving is the likely cause but was not proven. The test now says if that happened.
 
 ## Phase 0 (a good base, gamepad still open)
 

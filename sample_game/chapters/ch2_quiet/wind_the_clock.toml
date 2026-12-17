@@ -1,0 +1,16 @@
+team_debate = "wind_the_clock"
+question = "Should the clock be wound again?"
+hint = "Listen for the word they share."
+ours = ["wren", "mira"]
+
+[[clash]]
+jonas.think = "It's [a]bad luck[/a] to start it again."
+answer.mira = "[a]Luck[/a] didn't stop it. A hairpin did."
+
+[[clash]]
+jonas.sad = "Nobody else knows [a]how to wind it[/a]."
+answer.wren = "You do. You [a]wound[/a] your father's every Sunday."
+
+[[clash]]
+jonas.sad = "And who would [a]write down[/a] the chimes?"
+answer.mira = "Give me the [a]log[/a]. I owe it a page."

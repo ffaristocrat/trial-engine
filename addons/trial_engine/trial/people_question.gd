@@ -35,7 +35,8 @@ func build(into: Control) -> void:
 	var seated := people()
 	select(ctx.player() if ctx.player() in seated else seated[0])
 	_angle = _goal
-	_hold_mouse(true)
+	uses_mouse = true
+	hold_mouse(true)
 
 
 ## Everyone with a seat in the trial, the dead included: a question may well be about them.
@@ -109,11 +110,6 @@ func _mark(who: String) -> void:
 	_selector.title = ctx.content.get_named("character", who).get("name", who)
 
 
-func finish(outcome: String, wait := 0.0) -> void:
-	_hold_mouse(false)
-	super(outcome, wait)
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if court == null or _over:
 		return
@@ -125,7 +121,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		# A browser lets go of the mouse by itself, so a click takes it back.
-		_hold_mouse(true)
+		hold_mouse(true)
 	elif event.is_action_pressed("trial_right") or event.is_action_pressed("ui_right") or event.is_action_pressed("trial_next"):
 		step(1)
 	elif event.is_action_pressed("trial_left") or event.is_action_pressed("ui_left") or event.is_action_pressed("trial_previous"):
@@ -135,20 +131,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
-
-
-func _notification(what: int) -> void:
-	if court == null:
-		return
-	if what == NOTIFICATION_DISABLED or what == NOTIFICATION_EXIT_TREE:
-		_hold_mouse(false)
-	elif what == NOTIFICATION_ENABLED and not _over:
-		_hold_mouse(true)
-
-
-func _hold_mouse(held: bool) -> void:
-	if court != null:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if held else Input.MOUSE_MODE_VISIBLE
 
 
 func _build_portraits(into: Control) -> void:

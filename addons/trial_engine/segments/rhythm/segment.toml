@@ -1,5 +1,10 @@
 segment_type = "rhythm"
-about = "The player hits prompts in time to music."
-outcomes = ["won"]
+about = "The player presses in time to music, and may then answer a last phrase with a clue."
+scene = "rhythm.tscn"
 can_fail = true
-value = { type = "string" }                            # its file is designed together with the minigame
+value = { type = "string", x-names = "rhythm" }
+
+[settings]
+window = { gentle = 0.17, normal = 0.12, harsh = 0.085 }    # seconds off that still count
+misses_allowed = { gentle = 7, normal = 5, harsh = 3 }      # for each health lost
+aim_sway = 0

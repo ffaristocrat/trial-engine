@@ -71,7 +71,9 @@ dead = "art/memorial.png"
 
 ## Sounds
 
-Firing, hits and mistakes have made-up sounds until `audio/` has files called `fire`, `hit`, `block`, `mistake`, `absorb`, `pick` or `win`.
+Firing, hits and mistakes have made-up sounds until `audio/` has files called `fire`, `hit`, `block`, `mistake`, `absorb`, `pick`, `win`, `beat` or `bar`.
+
+Players whose sound arrives late, as with wireless headphones, can set **Sound timing** in the pause menu by tapping along. The rhythm minigame allows for it.
 
 ## Add a segment type
 

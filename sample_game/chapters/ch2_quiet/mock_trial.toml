@@ -1,0 +1,29 @@
+trial = "mock"
+title = "The Case of the Missing Page"
+room = "courtroom"
+start = "uncover"
+
+[segment.uncover]
+blocks = "What is under all this dust?"
+found = "A page from last winter's log."
+columns = 10
+rows = 6
+next = "ride"
+
+[segment.ride]
+drive = "Where was the page cut out?"
+answers.greenhouse = "solved"
+decoys = ["library", "ferry"]
+hint = "It smells of ferns."
+next = "sides"
+
+[segment.sides]
+team_debate = "wind_the_clock"
+next = "in_time"
+
+[segment.in_time]
+rhythm = "eight_strokes"
+on.won = "over"
+
+[segment.over]
+end = "settled"

@@ -9,6 +9,8 @@ signal load_game(slot: String)
 
 const Look := preload("look.gd")
 const Saves := preload("../state/saves.gd")
+const Options := preload("options.gd")
+const Calibrate := preload("calibrate.gd")
 
 var _content: RefCounted
 var _saves: Saves
@@ -53,5 +55,17 @@ func _show_menu() -> void:
 	_menu.add_child(Look.difficulty_button(_content, _state.data.difficulty, func(chosen: String) -> void:
 		_state.data.difficulty = chosen
 		_saves.set_difficulty(chosen)))
+	_menu.add_child(Look.button("%s: %d ms" % [_content.term("sound_timing"), roundi(Options.sound_delay * 1000)], _calibrate))
 	_menu.add_child(Look.button(_content.term("to_title"), to_title.emit))
 	Look.focus_first(_menu)
+
+
+func _calibrate() -> void:
+	var page := Calibrate.new()
+	page.setup(_content)
+	add_child(page)
+	page.done.connect(func(seconds: float) -> void:
+		page.queue_free()
+		if seconds >= 0.0:
+			_saves.set_sound_delay(seconds)
+		_show_menu(), CONNECT_ONE_SHOT)

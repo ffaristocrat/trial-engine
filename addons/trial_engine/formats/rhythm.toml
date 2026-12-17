@@ -1,0 +1,24 @@
+# A bar is a text of beats: x and o are the two buttons, and . is a rest. "x.x." is four beats, and
+# "x.xox.xo" fits eight into the same time. Spaces are ignored.
+type = "object"
+required = ["rhythm", "opponent", "tempo", "bars"]
+additionalProperties = false
+
+[properties]
+rhythm = { type = "string" }
+opponent = { type = "string", x-names = "character" }
+song = { type = "string", x-file = true }
+tempo = { type = "number", minimum = 20 }             # beats per minute
+offset = { type = "number" }                          # seconds into the song at which the first bar begins
+bars = { type = "array", items = { type = "string" } }
+phrases = { type = "array", items = { "$ref" = "#/definitions/text" } }    # shown one per bar
+hint = { "$ref" = "#/definitions/hint" }
+ammo = { type = "array", items = { type = "string", x-names = "clue" } }
+
+# With this, the last phrase has to be answered with a clue. Without it, keeping time is enough.
+[properties.final]
+type = "object"
+required = ["text", "answers"]
+additionalProperties = false
+properties.text = { "$ref" = "#/definitions/text" }
+properties.answers = { type = "object", x-key-names = "clue", additionalProperties = { "$ref" = "#/definitions/answer" } }

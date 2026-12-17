@@ -1,9 +1,17 @@
 segment_type = "drive"
-about = "The player steers along a course, collects letters and picks an answer."
+about = "The player steers along a road, collects letters that reveal a question, and drives through the right answer."
+scene = "drive.tscn"
 can_fail = true
 required = ["answers"]
-value = { "$ref" = "#/definitions/text" }
+value = { "$ref" = "#/definitions/text" }             # the question
 
 [keys]
 answers = { type = "object", additionalProperties = { "$ref" = "#/definitions/answer" } }
-otherwise = { type = "string" }
+decoys = { type = "array", items = { type = "string" } }    # wrong answers
+hint = { "$ref" = "#/definitions/hint" }
+
+[settings]
+letters = { gentle = 5, normal = 7, harsh = 9 }       # how many it takes to reveal the whole question
+road_speed = { gentle = 11, normal = 14, harsh = 18 } # metres per second
+obstacles = { gentle = 0.5, normal = 0.8, harsh = 1 } # how often there is something to avoid
+time_limit = 0

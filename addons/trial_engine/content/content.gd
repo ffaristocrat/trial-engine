@@ -12,7 +12,8 @@ const SETTING := "trial_engine/game_file"
 
 ## A key that says what kind of file this is. A trial also names a room and a room also names a scene, so order matters.
 const KIND_KEYS := { game = "game", campaign = "graph", chapter = "graph", trial = "graph", world = "world",
-		graph = "graph", room = "room", debate = "debate", duel = "duel", reconstruct = "reconstruct", character = "character", scene = "scene" }
+		graph = "graph", room = "room", debate = "debate", duel = "duel", reconstruct = "reconstruct",
+		team_debate = "team_debate", rhythm = "rhythm", character = "character", scene = "scene" }
 ## Files that hold a list of named things are known by their own name.
 const LISTS := ["clues", "gifts", "skills", "strings", "styles"]
 

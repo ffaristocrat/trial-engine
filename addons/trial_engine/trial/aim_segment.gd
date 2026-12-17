@@ -72,6 +72,7 @@ func start_aiming() -> void:
 	reticle.at = get_viewport_rect().size / 2.0
 	_keys = corner_label(_keys, -40)
 	_aiming = true
+	uses_mouse = true
 	hold_mouse(true)
 	show_keys()
 
@@ -81,7 +82,8 @@ func corner_label(label: Label, up: float) -> Label:
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 8)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(label)
+	if label.get_parent() == null:
+		add_child(label)
 	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	label.offset_left = 28
@@ -142,16 +144,6 @@ func show_keys() -> void:
 	_keys.text = keys_text()
 
 
-func finish(outcome: String, wait := 0.0) -> void:
-	hold_mouse(false)
-	super(outcome, wait)
-
-
-func hold_mouse(held: bool) -> void:
-	if _aiming:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if held else Input.MOUSE_MODE_VISIBLE
-
-
 func _input(event: InputEvent) -> void:
 	var pad := _using_pad
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
@@ -183,9 +175,3 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		other_press(event)
 
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_DISABLED or what == NOTIFICATION_EXIT_TREE:
-		hold_mouse(false)
-	elif what == NOTIFICATION_ENABLED and not _over:
-		hold_mouse(true)

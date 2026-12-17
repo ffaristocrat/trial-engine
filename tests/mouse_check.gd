@@ -4,11 +4,15 @@ extends SceneTree
 ## Run: godot --path . -s tests/mouse_check.gd
 
 const CHAPTER := "res://sample_game/chapters/ch1/"
+const QUIET := "../ch2_quiet/mock_trial.toml/"
+const OURS := 7  # marks the events this test makes up
 const MIDDLE := Vector2(640, 360)
 
 var failures := 0
 var passed := 0
 var player: Control
+var _real_before_failure := 0
+var _real := 0  # events from the real mouse, which spoil the test
 
 
 func _initialize() -> void:
@@ -23,6 +27,11 @@ func _run() -> void:
 	player = load("res://addons/trial_engine/player.tscn").instantiate()
 	player.game_file = "res://sample_game/game.toml"
 	root.add_child(player)
+	root.window_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouse and event.device != OURS:
+			_real += 1
+			if failures == 0:
+				_real_before_failure += 1)
 	player.saves.folder = "user://saves/mouse_check"
 	await _frames(5)
 
@@ -93,6 +102,7 @@ func _run() -> void:
 	duel.reticle.at = duel.bounds(phrase.text).get_center() - Vector2(0, 150)
 	await _frames(2)
 	var hold := InputEventMouseButton.new()
+	hold.device = OURS
 	hold.position = MIDDLE
 	hold.button_index = MOUSE_BUTTON_LEFT
 	hold.pressed = true
@@ -110,11 +120,38 @@ func _run() -> void:
 	await _click(comic._panels.get_child(0).get_global_rect().get_center())
 	check(comic.placed.size() == 1, "and another puts it in a panel")
 
+	var ride := await _open(QUIET + "ride")
+	check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "driving holds the mouse")
+	for i in 5:
+		await _move(Vector2(50, 0))
+	await _frames(30)
+	check(ride.across > 1.5, "the mouse steers")
+
+	var blocks := await _open(QUIET + "uncover")
+	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "the blocks give the mouse back")
+	var board: Control = blocks.board
+	await _click(board.global_position + board.corner() + Vector2(2.5, 1.5) * board.cell_size())
+	check(blocks._kind(Vector2i(2, 1)) == -1, "a click clears the block under it")
+
+	var song := await _open(QUIET + "in_time")
+	song.time = song.notes[0].time - 0.05
+	await _click(MIDDLE)
+	check(song.combo == 1, "a click keeps time")
+
+	var sides := await _open(QUIET + "sides")
+	sides._listening = 0.01
+	await _frames(5)
+	sides.select("mira")
+	await _click(MIDDLE)
+	check(sides._answered, "a click lets someone speak")
+
 	await _open("chapter.toml/discovery")
 	await _click(MIDDLE)
 	await _frames(5)
 	check(player.runner.segment_id() == "investigation", "a click skips a film")
 
+	if failures > 0 and _real_before_failure > 0:
+		print("The real mouse moved over the window %d times, so run this again without touching it." % _real)
 	print("%d passed, %d failed" % [passed, failures])
 	quit(1 if failures else 0)
 
@@ -133,13 +170,14 @@ func _frames(count: int) -> void:
 
 
 func _open(place: String) -> Control:
-	player.play_from(CHAPTER + place)
+	player.play_from((CHAPTER + place).simplify_path())
 	await _frames(40)
 	return player.screen
 
 
 func _move(by: Vector2) -> void:
 	var event := InputEventMouseMotion.new()
+	event.device = OURS
 	event.position = MIDDLE
 	event.global_position = MIDDLE
 	event.relative = by
@@ -151,6 +189,7 @@ func _move(by: Vector2) -> void:
 func _click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	for pressed: bool in [true, false]:
 		var event := InputEventMouseButton.new()
+		event.device = OURS
 		event.position = at
 		event.global_position = at
 		event.button_index = button

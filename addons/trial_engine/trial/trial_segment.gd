@@ -16,6 +16,9 @@ var sounds: Sounds
 var mistakes := 0
 var time_left := -1.0  # seconds, or less than 0 for no limit
 
+## Set by segments that steer or aim with the mouse, before they call `hold_mouse`.
+var uses_mouse := false
+
 var _over := false
 var _notice := Look.label("", 26)
 var _notice_for := 0.0
@@ -29,7 +32,9 @@ func begin(of_config: Dictionary, of_ctx: SegmentContext) -> void:
 	sounds = Sounds.new(ctx.content)
 	add_child(sounds)
 	var room := ctx.trial_room()
-	if room != "":
+	if not wants_court():
+		pass
+	elif room != "":
 		court = Courtroom.new()
 		add_child(court)
 		court.build(room, ctx)
@@ -47,8 +52,13 @@ func begin(of_config: Dictionary, of_ctx: SegmentContext) -> void:
 		add_child(label)
 		label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_notice.offset_top = 170
+	_notice.offset_top = notice_height()
 	_banner.offset_top = -60
+
+
+## For subclasses: false for those that play somewhere else.
+func wants_court() -> bool:
+	return true
 
 
 ## For subclasses: builds the rest of the screen.
@@ -85,6 +95,11 @@ func mistake(text: String) -> void:
 	notice(text)
 
 
+## For subclasses: how far below the middle of the screen messages appear.
+func notice_height() -> float:
+	return 170.0
+
+
 ## For subclasses: what to say after a few mistakes.
 func hint() -> String:
 	return config.get("hint", "")
@@ -99,9 +114,30 @@ func finish(outcome: String, wait := 0.0) -> void:
 	if _over:
 		return
 	_over = true
+	hold_mouse(false)
 	if wait > 0.0:
 		await get_tree().create_timer(wait, false).timeout
 	finished.emit(outcome, { mistakes = mistakes })
+
+
+func hold_mouse(held: bool) -> void:
+	if uses_mouse:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if held else Input.MOUSE_MODE_VISIBLE
+
+
+## The pause menu and handbook switch this segment off while they are open.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED or what == NOTIFICATION_EXIT_TREE:
+		hold_mouse(false)
+	elif what == NOTIFICATION_ENABLED and not _over:
+		hold_mouse(true)
+	elif what == NOTIFICATION_PREDELETE:
+		# Parts made ready for later that never got their turn, such as a reticle for the last phrase.
+		for property in get_property_list():
+			if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				var part: Variant = get(property.name)
+				if is_instance_valid(part) and part is Node and part.get_parent() == null:
+					part.free()
 
 
 func notice(text: String) -> void:

@@ -44,6 +44,7 @@ func _ready() -> void:
 	content = Content.new()
 	content.open(game_file)
 	saves = Saves.new(content)
+	saves.load_options()
 	var request := _play_request()
 	if OS.is_debug_build() and not content.files.is_empty() and content.files.values()[0].has("lines"):
 		var checks := Checks.new(content)

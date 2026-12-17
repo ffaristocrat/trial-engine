@@ -5,6 +5,10 @@ start = "opening"
 
 [segment.opening]
 scene = "ch2_quiet_opening"
+next = "mock_trial"
+
+[segment.mock_trial]
+graph = "mock_trial"                          # a game among friends, with four more minigames
 next = "ends"
 
 [segment.ends]

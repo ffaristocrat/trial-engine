@@ -576,13 +576,23 @@
 				"anyOf": [
 					{
 						"additionalProperties": false,
-						"description": "The player clears blocks to uncover a picture.",
+						"description": "The player clears groups of blocks to uncover a picture.",
 						"properties": {
 							"blocks": {
-								"type": "string"
+								"$ref": "#/definitions/text"
+							},
+							"columns": {
+								"minimum": 4,
+								"type": "integer"
 							},
 							"do": {
 								"$ref": "#/definitions/effects"
+							},
+							"found": {
+								"$ref": "#/definitions/text"
+							},
+							"hint": {
+								"$ref": "#/definitions/hint"
 							},
 							"next": {
 								"$ref": "#/definitions/routes"
@@ -593,8 +603,15 @@
 								},
 								"type": "object"
 							},
+							"picture": {
+								"type": "string"
+							},
 							"pov": {
 								"type": "string"
+							},
+							"rows": {
+								"minimum": 4,
+								"type": "integer"
 							},
 							"when": {
 								"$ref": "#/definitions/condition"
@@ -694,7 +711,7 @@
 					},
 					{
 						"additionalProperties": false,
-						"description": "The player steers along a course, collects letters and picks an answer.",
+						"description": "The player steers along a road, collects letters that reveal a question, and drives through the right answer.",
 						"properties": {
 							"answers": {
 								"additionalProperties": {
@@ -702,11 +719,20 @@
 								},
 								"type": "object"
 							},
+							"decoys": {
+								"items": {
+									"type": "string"
+								},
+								"type": "array"
+							},
 							"do": {
 								"$ref": "#/definitions/effects"
 							},
 							"drive": {
 								"$ref": "#/definitions/text"
+							},
+							"hint": {
+								"$ref": "#/definitions/hint"
 							},
 							"next": {
 								"$ref": "#/definitions/routes"
@@ -716,9 +742,6 @@
 									"$ref": "#/definitions/routes"
 								},
 								"type": "object"
-							},
-							"otherwise": {
-								"type": "string"
 							},
 							"pov": {
 								"type": "string"
@@ -1189,7 +1212,7 @@
 					},
 					{
 						"additionalProperties": false,
-						"description": "The player hits prompts in time to music.",
+						"description": "The player presses in time to music, and may then answer a last phrase with a clue.",
 						"properties": {
 							"do": {
 								"$ref": "#/definitions/effects"
@@ -1298,7 +1321,7 @@
 					},
 					{
 						"additionalProperties": false,
-						"description": "Two teams argue, and the player matches statements.",
+						"description": "The player finds who on their side can answer each thing the other side says.",
 						"properties": {
 							"do": {
 								"$ref": "#/definitions/effects"

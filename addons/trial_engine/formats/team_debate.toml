@@ -1,0 +1,23 @@
+# Two teams. Each clash is something the other side says, and who on the player's side can answer it.
+type = "object"
+required = ["team_debate", "ours", "clash"]
+additionalProperties = false
+
+[properties]
+team_debate = { type = "string" }
+question = { "$ref" = "#/definitions/text" }
+hint = { "$ref" = "#/definitions/hint" }
+ours = { type = "array", items = { type = "string", x-names = "character" } }
+
+[properties.clash]
+type = "array"
+
+[properties.clash.items]
+type = "object"
+required = ["answer"]
+x-key-names = "character"
+additionalProperties = { "$ref" = "#/definitions/speech" }
+
+[properties.clash.items.properties]
+answer = { type = "object", x-key-names = "character", additionalProperties = { "$ref" = "#/definitions/text" } }
+camera = { "$ref" = "#/definitions/camera" }
