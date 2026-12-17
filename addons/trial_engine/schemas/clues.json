@@ -317,6 +317,38 @@
 				}
 			]
 		},
+		"phrase": {
+			"anyOf": [
+				{
+					"$ref": "#/definitions/text"
+				},
+				{
+					"$ref": "#/definitions/phrase_table"
+				}
+			]
+		},
+		"phrase_table": {
+			"additionalProperties": false,
+			"properties": {
+				"hits": {
+					"minimum": 1,
+					"type": "integer"
+				},
+				"motion": {
+					"$ref": "#/definitions/use_motion"
+				},
+				"style": {
+					"$ref": "#/definitions/use_style"
+				},
+				"text": {
+					"$ref": "#/definitions/text"
+				}
+			},
+			"required": [
+				"text"
+			],
+			"type": "object"
+		},
 		"route": {
 			"additionalProperties": false,
 			"properties": {

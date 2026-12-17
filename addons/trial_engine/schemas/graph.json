@@ -276,6 +276,38 @@
 				}
 			]
 		},
+		"phrase": {
+			"anyOf": [
+				{
+					"$ref": "#/definitions/text"
+				},
+				{
+					"$ref": "#/definitions/phrase_table"
+				}
+			]
+		},
+		"phrase_table": {
+			"additionalProperties": false,
+			"properties": {
+				"hits": {
+					"minimum": 1,
+					"type": "integer"
+				},
+				"motion": {
+					"$ref": "#/definitions/use_motion"
+				},
+				"style": {
+					"$ref": "#/definitions/use_style"
+				},
+				"text": {
+					"$ref": "#/definitions/text"
+				}
+			},
+			"required": [
+				"text"
+			],
+			"type": "object"
+		},
 		"route": {
 			"additionalProperties": false,
 			"properties": {
@@ -703,7 +735,7 @@
 					},
 					{
 						"additionalProperties": false,
-						"description": "The player cuts down one opponent's argument.",
+						"description": "The player cuts down one opponent's phrases, then answers the last one with a clue.",
 						"properties": {
 							"do": {
 								"$ref": "#/definitions/effects"
@@ -1338,7 +1370,7 @@
 					},
 					{
 						"additionalProperties": false,
-						"description": "A question answered by spelling a word.",
+						"description": "A question answered by shooting its letters out of the air, in order.",
 						"properties": {
 							"answers": {
 								"additionalProperties": {
@@ -1346,8 +1378,14 @@
 								},
 								"type": "object"
 							},
+							"decoys": {
+								"type": "string"
+							},
 							"do": {
 								"$ref": "#/definitions/effects"
+							},
+							"hint": {
+								"$ref": "#/definitions/hint"
 							},
 							"next": {
 								"$ref": "#/definitions/routes"
@@ -1357,9 +1395,6 @@
 									"$ref": "#/definitions/routes"
 								},
 								"type": "object"
-							},
-							"otherwise": {
-								"type": "string"
 							},
 							"pov": {
 								"type": "string"

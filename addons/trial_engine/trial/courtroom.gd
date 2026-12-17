@@ -40,6 +40,8 @@ var camera := Camera3D.new()
 ## Where the reticle is, from -1 to 1 each way. The camera leans towards it.
 var lean := Vector2.ZERO
 var speaker := ""
+## How far a slow move in or out has carried the camera. Text moves with it, or it would grow off the screen.
+var zoomed := Vector3.ZERO
 
 var _ctx: SegmentContext
 var _room: Node3D
@@ -237,8 +239,10 @@ func _view(shot: Array) -> Transform3D:
 func _place_camera() -> void:
 	var shot := _now()
 	shot[5] += sin(minf(_moved_for / MOVE_TIME, 1.0) * PI) * PULL_BACK * absf(_to[0] - _from[0]) / PI
+	var still := _view(shot).origin
 	shot[5] *= clampf(1.0 + _zoom * _talked_for, 0.55, 1.6)
 	var view := _view(shot)
+	zoomed = view.origin - still
 	view.origin += view.basis.x * _talked_for * DRIFT
 	view.basis = view.basis * Basis.from_euler(Vector3(-lean.y, -lean.x, 0) * deg_to_rad(FOLLOW))
 	if _shake > 0.0:

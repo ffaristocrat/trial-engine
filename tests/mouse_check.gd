@@ -84,6 +84,26 @@ func _run() -> void:
 	await _click(MIDDLE)
 	check(person.mistakes == 1, "a click chooses whoever is marked")
 
+	var duel := await _open("trial.toml/cover_duel")
+	for i in 400:
+		if duel.flying.size() > 0 and duel.flying[0].text.age > 0.8:
+			break
+		await process_frame
+	var phrase: Dictionary = duel.flying[0]
+	duel.reticle.at = duel.bounds(phrase.text).get_center() - Vector2(0, 150)
+	await _frames(2)
+	var hold := InputEventMouseButton.new()
+	hold.position = MIDDLE
+	hold.button_index = MOUSE_BUTTON_LEFT
+	hold.pressed = true
+	Input.parse_input_event(hold)
+	for i in 10:
+		await _move(Vector2(0, 30))
+	hold = hold.duplicate()
+	hold.pressed = false
+	Input.parse_input_event(hold)
+	check(phrase.text.broken, "holding the button and sweeping cuts a phrase")
+
 	var comic := await _open("trial.toml/reconstruction")
 	await _click(comic._tray.get_child(0).get_global_rect().get_center())
 	check(comic.held != "", "a click picks up a piece")

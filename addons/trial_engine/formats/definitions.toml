@@ -157,3 +157,16 @@ enum = ["steady", "left", "right", "low", "high", "tilt_left", "tilt_right", "cl
 [hint]
 type = "string"
 x-text = true
+
+# Something thrown at the player: its text, or a table to change how it comes.
+[phrase]
+anyOf = [{ "$ref" = "#/definitions/text" }, { "$ref" = "#/definitions/phrase_table" }]
+
+[phrase_table]
+type = "object"
+required = ["text"]
+additionalProperties = false
+properties.text = { "$ref" = "#/definitions/text" }
+properties.hits = { type = "integer", minimum = 1 }
+properties.style = { "$ref" = "#/definitions/use_style" }
+properties.motion = { "$ref" = "#/definitions/use_motion" }

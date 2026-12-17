@@ -14,6 +14,7 @@ var court: Courtroom  # null outside a trial
 var gauges := Gauges.new()
 var sounds: Sounds
 var mistakes := 0
+var time_left := -1.0  # seconds, or less than 0 for no limit
 
 var _over := false
 var _notice := Look.label("", 26)
@@ -120,6 +121,17 @@ func _process(delta: float) -> void:
 	if court != null:
 		court.advance(delta)
 	tick(delta)
+
+
+## Counts down, and loses the segment at nothing. Call it every frame in which time passes.
+func run_clock(delta: float) -> void:
+	if time_left >= 0.0 and not _over:
+		time_left = maxf(time_left - delta, 0.0)
+		if time_left == 0.0:
+			notice(ctx.content.term("out_of_time"))
+			lose()
+	gauges.time_left = time_left
+	gauges.queue_redraw()
 
 
 ## For subclasses: every frame.

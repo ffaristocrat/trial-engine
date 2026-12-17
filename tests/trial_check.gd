@@ -34,6 +34,8 @@ func _run() -> void:
 	await _check_court_scene()
 	await _check_marked_pictures()
 	await _check_questions()
+	await _check_word()
+	await _check_duel()
 	await _check_vote()
 	await _check_comic()
 	await _check_loadout()
@@ -113,8 +115,9 @@ func _load_clue(debate: Control, clue: String) -> void:
 	for i in debate.ammo.size():
 		if debate.ammo[i].clue == clue:
 			debate.loaded = i
-			debate.lying = false
-			debate._show_ammo()
+			if "lying" in debate:
+				debate.lying = false
+			debate.show_ammo()
 
 
 func _check_styles() -> void:
@@ -397,6 +400,89 @@ func _check_questions() -> void:
 	check(options.size() == 3 and choice.mistakes == 1, "an option without an outcome is wrong")
 	options[1].pressed.emit()
 	check(await _until(func() -> bool: return player.runner.segment_id() == "reconstruction", 100), "the right option moves on")
+
+
+func _check_word() -> void:
+	var word: Control = await _open("what_jammed_it")
+	check(word._slots.text == "_ _ I _ _ _ _" or word._slots.text.count("_") == 6, "one letter of seven is given: %s" % word._slots.text)
+	check(await _until(func() -> bool: return word.flying.size() >= 5, 600), "letters fill the room")
+	check(word.flying.any(func(letter: Dictionary) -> bool: return letter.letter == "H"), "the one that is needed is among them")
+	# Shoot the first letter for real.
+	await _until(func() -> bool:
+		return word.flying.any(func(letter: Dictionary) -> bool: return letter.letter == "H" and letter.text.age > letter.text.lifetime * 0.4 and letter.text.age < letter.text.lifetime * 0.6))
+	for letter: Dictionary in word.flying:
+		if letter.letter == "H" and absf(letter.text.age / letter.text.lifetime - 0.5) < 0.12:
+			var rect: Rect2 = letter.text.areas[0].rect
+			for i in 8:
+				word.reticle.at = word._camera.unproject_position(letter.text.to_global(Vector3(rect.get_center().x, rect.get_center().y, 0)))
+				word.court.lean = (word.reticle.at / word.size - Vector2(0.5, 0.5)) * 2.0
+				word.court._place_camera()
+			break
+	await _action("trial_fire")
+	check(await _until(func() -> bool: return word.typed == "H", 60), "shooting it spells it: '%s'" % word.typed)
+	word.spell("Q")
+	check(word.mistakes == 1 and word.typed == "H", "a letter that does not belong is a mistake")
+	while not word._over:
+		word.spell(word.wanted()[0])
+	check(word.typed == "HAIRPIN", "given letters are passed over")
+	check(await _until(func() -> bool: return player.runner.segment_id() == "questions", 200), "the whole word answers it")
+	# Several answers, spaces and a small alphabet.
+	var text := FileAccess.get_file_as_string(TRIAL).replace("answers.HAIRPIN = \"solved\"", "answers.\"hair pin\" = \"solved\"\nanswers.HAIRGRIP = \"solved\"")
+	var whole: RefCounted = player.content
+	word = await _open("what_jammed_it", {}, { TRIAL: text })
+	for letter: String in ["H", "A", "I", "R"]:
+		word.spell(letter)
+	check(word.wanted() == [" ", "G"] or word.wanted() == ["G", " "], "two answers are open: %s" % [word.wanted()])
+	word.spell("G")
+	check(word.possible() == ["HAIRGRIP"] and word._slots.text.begins_with("H A I R G"), "and one is left")
+	player.content = whole
+
+
+func _check_duel() -> void:
+	var duel: Control = await _open("cover_duel")
+	check(duel.in_rounds() and duel.time_left > 80.0, "the duel opens with a time limit")
+	check(await _until(func() -> bool: return duel.flying.size() > 0, 300), "phrases come")
+	var phrase: Dictionary = duel.flying[0]
+	await _until(func() -> bool: return phrase.text.age > 0.8)
+	# A real sweep: hold the button and cross the phrase.
+	var box: Rect2 = duel.bounds(phrase.text)
+	check(box.size.x > 80 and duel.get_viewport_rect().grow(200).encloses(box), "a phrase covers part of the screen: %s" % box)
+	duel.reticle.at = box.get_center() - Vector2(0, 160)
+	await _frames(2)
+	Input.action_press("trial_fire")
+	for i in 16:
+		duel.reticle.at += Vector2(0, 20)
+		await _frames(1)
+	Input.action_release("trial_fire")
+	check(phrase.text.broken and duel.mistakes == 0, "a sweep across it cuts it down")
+	# Without the button, nothing is cut.
+	await _until(func() -> bool: return duel.flying.any(func(other: Dictionary) -> bool: return not other.text.broken and other.text.age > 0.5))
+	phrase = duel.flying.filter(func(other: Dictionary) -> bool: return not other.text.broken)[0]
+	duel.reticle.at = duel.bounds(phrase.text).get_center() - Vector2(0, 160)
+	for i in 16:
+		duel.reticle.at += Vector2(0, 20)
+		await _frames(1)
+	check(not phrase.text.broken, "moving without the button does nothing")
+	check(await _until(func() -> bool: return duel.mistakes == 1, 600), "a phrase that gets through costs health")
+	# Cut the rest.
+	await _until(func() -> bool:
+		for other: Dictionary in duel.flying:
+			duel._sweep += 1
+			duel.sweep(duel.bounds(other.text).position, duel.bounds(other.text).end)
+		return not duel.in_rounds(), 3000)
+	check(not duel.in_rounds() and duel.round_now == 2, "after both rounds comes the last phrase")
+	await _frames(60)
+	_load_clue(duel, "stopped_clock")
+	duel.answer_last_phrase()
+	check(duel.mistakes == 2 and not duel._over, "the wrong clue does not end it")
+	var rect: Rect2 = duel.last_phrase.areas.filter(func(area: Dictionary) -> bool: return area.target == "a")[8].rect
+	for i in 8:
+		duel.reticle.at = duel._camera.unproject_position(duel.last_phrase.to_global(Vector3(rect.get_center().x, rect.get_center().y, 0)))
+		duel.court.lean = (duel.reticle.at / duel.size - Vector2(0.5, 0.5)) * 2.0
+		duel.court._place_camera()
+	_load_clue(duel, "library_key")
+	await _action("trial_fire")
+	check(await _until(func() -> bool: return player.runner.segment_id() == "mira_confides", 200), "the right one does, and wins")
 
 
 func _check_vote() -> void:

@@ -1,4 +1,11 @@
 segment_type = "duel"
-about = "The player cuts down one opponent's argument."
+about = "The player cuts down one opponent's phrases, then answers the last one with a clue."
+scene = "duel.tscn"
 can_fail = true
 value = { type = "string", x-names = "duel" }
+
+[settings]
+time_limit = { gentle = 120, normal = 90, harsh = 60 }      # seconds
+phrase_time = { gentle = 1.3, normal = 1, harsh = 0.8 }     # on how long each phrase takes to reach you
+free_aim = false                                            # cuts of any length
+aim_sway = 0

@@ -304,6 +304,20 @@ func _argue(debate: Control) -> void:
 		return
 
 
+func _fence(duel: Control) -> void:
+	if duel._over:
+		return
+	if duel.in_rounds():
+		for phrase: Dictionary in duel.flying:
+			if not phrase.text.broken and randf() < 0.02:
+				duel._sweep += 1
+				var box: Rect2 = duel.bounds(phrase.text)
+				duel.sweep(box.position, box.end)
+	elif randf() < 0.1:
+		duel.choose(1)
+		duel.answer_last_phrase()
+
+
 func _fill_in(comic: Control) -> void:
 	if comic._telling:
 		comic._skip = true
@@ -359,6 +373,15 @@ func _check_playing() -> void:
 					continue
 			elif screen.has_method("land"):
 				_argue(screen)
+				await process_frame
+				continue
+			elif screen.has_method("spell"):
+				if not screen._over and randf() < 0.3:
+					screen.spell(screen.wanted().pick_random() if randf() < 0.9 else "?")
+				await process_frame
+				continue
+			elif screen.has_method("sweep"):
+				_fence(screen)
 				await process_frame
 				continue
 			elif screen.has_method("step") and screen.court != null:

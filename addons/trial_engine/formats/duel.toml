@@ -6,7 +6,8 @@ additionalProperties = false
 duel = { type = "string" }
 opponent = { type = "string", x-names = "character" }
 ammo = { type = "array", items = { type = "string", x-names = "clue" } }
-rounds = { type = "array", items = { type = "array", items = { "$ref" = "#/definitions/text" } } }
+hint = { "$ref" = "#/definitions/hint" }
+rounds = { type = "array", items = { type = "array", items = { "$ref" = "#/definitions/phrase" } } }
 
 [properties.final]
 type = "object"

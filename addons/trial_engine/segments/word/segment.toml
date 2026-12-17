@@ -1,9 +1,17 @@
 segment_type = "word"
-about = "A question answered by spelling a word."
+about = "A question answered by shooting its letters out of the air, in order."
+scene = "word.tscn"
 can_fail = true
 required = ["answers"]
 value = { "$ref" = "#/definitions/text" }
 
 [keys]
 answers = { type = "object", additionalProperties = { "$ref" = "#/definitions/answer" } }
-otherwise = { type = "string" }
+hint = { "$ref" = "#/definitions/hint" }
+decoys = { type = "string" }                          # letters to mix in, instead of any from A to Z
+
+[settings]
+time_limit = { gentle = 0, normal = 120, harsh = 75 }       # seconds; 0 = none
+shown = { gentle = 0.4, normal = 0.2, harsh = 0 }           # how much of the word is given
+letter_speed = { gentle = 0.8, normal = 1.1, harsh = 1.5 }  # metres per second
+aim_sway = { gentle = 0, normal = 0, harsh = 5 }
