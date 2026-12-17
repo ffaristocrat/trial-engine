@@ -334,12 +334,12 @@ func _go(to: String, at: String) -> void:
 	_enter_room()
 
 
-## Who is here now: alive, not the player, and with a `when` that holds.
+## Who is here now: not dead or missing, not the player, and with a `when` that holds.
 func _cast_of(name: String) -> Dictionary:
 	var out := {}
 	var cast: Dictionary = world.room.get(name, {}).get("cast", {})
 	for person: String in cast:
-		if person != ctx.player() and ctx.state().is_alive(person) and ctx.is_open(cast[person]):
+		if person != ctx.player() and ctx.state().absence(person) == "" and ctx.is_open(cast[person]):
 			out[person] = cast[person]
 	return out
 

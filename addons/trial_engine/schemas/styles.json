@@ -530,6 +530,18 @@
 			},
 			"type": "object"
 		},
+		"mark": {
+			"additionalProperties": false,
+			"properties": {
+				"dead": {
+					"type": "string"
+				},
+				"unknown": {
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
 		"motion": {
 			"additionalProperties": {
 				"$ref": "#/definitions/motion"

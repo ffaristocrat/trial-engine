@@ -610,6 +610,18 @@
 		"name": {
 			"$ref": "#/definitions/text"
 		},
+		"picture": {
+			"additionalProperties": false,
+			"properties": {
+				"dead": {
+					"type": "string"
+				},
+				"unknown": {
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
 		"profile": {
 			"items": {
 				"additionalProperties": false,

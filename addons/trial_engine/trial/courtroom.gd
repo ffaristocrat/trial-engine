@@ -45,7 +45,7 @@ var _ctx: SegmentContext
 var _room: Node3D
 var _portraits: Portraits
 var _people := {}  # character -> Sprite3D
-var _pictures := {}  # the same, for the dead
+var _pictures := {}  # the same, for the dead and missing
 var _seats := {}  # character -> position on the floor
 var _centre := Vector3.ZERO
 var _named_move := false  # whether the data chose the current move
@@ -169,7 +169,7 @@ func advance(delta: float) -> void:
 
 
 func _seat(name: String, at: Vector3) -> void:
-	if not _ctx.state().is_alive(name):
+	if _ctx.state().absence(name) != "":
 		_hang_picture(name, at)
 		return
 	var person := Sprite3D.new()
@@ -184,10 +184,10 @@ func _seat(name: String, at: Vector3) -> void:
 	_people[name] = person
 
 
-## The dead keep their place, as a crossed-out picture on a stand.
+## Whoever is dead or missing keeps their place, as a marked picture on a stand.
 func _hang_picture(name: String, at: Vector3) -> void:
 	var picture := Sprite3D.new()
-	picture.texture = _portraits.memorial(name)
+	picture.texture = _portraits.marked(name, _ctx.state().absence(name))
 	picture.pixel_size = PICTURE_SIZE / picture.texture.get_height()
 	picture.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(picture)

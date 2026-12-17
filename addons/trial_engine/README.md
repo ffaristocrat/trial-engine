@@ -45,6 +45,30 @@ Until the scene exists, the engine builds a plain room with everything in it. No
 
 The same, with a marker for each `seat` in the character files: `seat_1`, `seat_2` and so on, on the floor. A marker called `centre` sets the middle of the room; otherwise it is the average of the seats. The camera stands about 4 metres in front of whoever speaks, so leave that space clear.
 
+## The dead and the missing
+
+Someone whose status is `dead` or `unknown` leaves the rooms, and a marked picture takes their seat in court:
+
+```toml
+do.status.odell = "dead"                      # in a segment; a red cross
+do.status.mira = "unknown"                    # a question mark
+```
+
+The picture is made from their portrait. To use your own mark for everyone, put a picture with a transparent background in `styles.toml`:
+
+```toml
+[mark]
+dead = "art/cross.png"
+unknown = "art/question.png"
+```
+
+To replace one character's picture completely, add it to their `character.toml`:
+
+```toml
+[picture]
+dead = "art/memorial.png"
+```
+
 ## Sounds
 
 Firing, hits and mistakes have made-up sounds until `audio/` has files called `fire`, `hit`, `block`, `mistake`, `absorb`, `pick` or `win`.

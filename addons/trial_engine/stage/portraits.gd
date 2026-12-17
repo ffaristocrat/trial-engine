@@ -2,10 +2,13 @@ extends RefCounted
 ## Finds a character's picture for a pose, or draws a stand-in.
 
 const KINDS := ["png", "webp", "svg", "jpg"]
+const FRAMED := 256  # pixels along a marked picture
+const HOOK := 40.0  # radius of the question mark's hook, and how far down it sits
+const HOOK_HEIGHT := 92.0
 const WIDTH := 220
 const HEIGHT := 460
 
-static var _memorials := {}
+static var _marked := {}
 
 var _content: RefCounted
 var _drawn := {}
@@ -30,42 +33,72 @@ func picture(character: String, pose: String, status := "") -> Texture2D:
 	return _drawn[character]
 
 
-## A framed picture of someone who has died, in grey and crossed out.
-func memorial(character: String) -> Texture2D:
-	var whole := picture(character, "default", "dead")
-	var key := "%s/%s" % [character, whole.resource_path]
-	if not _memorials.has(key):
-		_memorials[key] = _cross_out(whole.get_image())
-	return _memorials[key]
+## The picture that stands in for someone who is "dead" or "unknown". A character's own [picture] is used
+## as it is. Otherwise their portrait is framed and greyed, with a mark over it: the game's own from [mark]
+## in styles.toml, or else a red cross or a question mark.
+func marked(character: String, absence: String) -> Texture2D:
+	var home: String = _content.find("character", character, _content.root + "/game.toml")
+	var own: String = _content.asset(_content.data(home).get("picture", {}).get(absence, ""), home)
+	if own != "":
+		return load(own)
+	var portrait := picture(character, "default", absence)
+	var mark: String = _content.asset(_content.styles().get("mark", {}).get(absence, ""))
+	var key := "|".join([_content.root, character, portrait.resource_path, absence, mark])
+	if not _marked.has(key):
+		_marked[key] = _frame(portrait.get_image(), absence, (load(mark) as Texture2D).get_image() if mark != "" else null)
+	return _marked[key]
 
 
-static func _cross_out(from: Image) -> Texture2D:
-	const SIZE := 256
-	const FRAME := 14
-	var face := from.duplicate() as Image
-	if face.is_compressed():
-		face.decompress()
-	face.convert(Image.FORMAT_RGBA8)
+static func _frame(portrait: Image, absence: String, mark: Image) -> Texture2D:
+	const EDGE := 14
 	# Head and shoulders: a square from the top of the picture.
-	var side := mini(face.get_width(), face.get_height())
-	face = face.get_region(Rect2i((face.get_width() - side) / 2, 0, side, side))
-	face.resize(SIZE, SIZE)
-	var out := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
-	for y in SIZE:
-		for x in SIZE:
-			var edge := mini(mini(x, y), mini(SIZE - 1 - x, SIZE - 1 - y))
-			if edge < FRAME:
-				out.set_pixel(x, y, Color(0.08, 0.07, 0.08) if edge < FRAME - 4 else Color(0.5, 0.46, 0.4))
+	var side := mini(portrait.get_width(), portrait.get_height())
+	var face := _prepare(portrait, Rect2i((portrait.get_width() - side) / 2, 0, side, side))
+	var over: Image = _prepare(mark, Rect2i(Vector2i.ZERO, mark.get_size())) if mark != null else null
+	var out := Image.create(FRAMED, FRAMED, false, Image.FORMAT_RGBA8)
+	for y in FRAMED:
+		for x in FRAMED:
+			var edge := mini(mini(x, y), mini(FRAMED - 1 - x, FRAMED - 1 - y))
+			if edge < EDGE:
+				out.set_pixel(x, y, Color(0.08, 0.07, 0.08) if edge < EDGE - 4 else Color(0.5, 0.46, 0.4))
 				continue
 			var color := face.get_pixel(x, y)
 			var grey := lerpf(0.36, color.get_luminance() * 0.85, color.a)
-			# Two strokes from corner to corner.
-			if mini(absi(x - y), absi(x + y - SIZE)) < 15 and edge > FRAME + 8:
-				out.set_pixel(x, y, Color(0.8, 0.12, 0.14))
+			var seen := Color(grey, grey, grey * 1.04)
+			if over != null:
+				seen = seen.blend(over.get_pixel(x, y))
+			elif absence == "dead":
+				# Two strokes from corner to corner.
+				if mini(absi(x - y), absi(x + y - FRAMED)) < 15 and edge > EDGE + 8:
+					seen = Color(0.8, 0.12, 0.14)
 			else:
-				out.set_pixel(x, y, Color(grey, grey, grey * 1.04))
+				var off := _question_mark(Vector2(x, y) - Vector2(FRAMED / 2.0, HOOK_HEIGHT))
+				if off < 21.0:
+					seen = Color(1.0, 0.8, 0.25) if off < 14.0 else Color(0.08, 0.07, 0.08)
+			out.set_pixel(x, y, seen)
 	out.generate_mipmaps()
 	return ImageTexture.create_from_image(out)
+
+
+static func _prepare(from: Image, part: Rect2i) -> Image:
+	var out := from.duplicate() as Image
+	if out.is_compressed():
+		out.decompress()
+	out.convert(Image.FORMAT_RGBA8)
+	out = out.get_region(part)
+	out.resize(FRAMED, FRAMED)
+	return out
+
+
+## How far a point is from the line of a question mark whose hook is centred on the origin.
+static func _question_mark(at: Vector2) -> float:
+	# The hook is a circle without its lower left quarter.
+	var hook := absf(at.length() - HOOK)
+	if at.x < 0.0 and at.y > 0.0:
+		hook = minf(at.distance_to(Vector2(-HOOK, 0)), at.distance_to(Vector2(0, HOOK)))
+	var stem := at.distance_to(Vector2(0, clampf(at.y, HOOK, HOOK + 18.0)))
+	var dot := at.distance_to(Vector2(0, HOOK + 60.0)) - 4.0
+	return minf(hook, minf(stem, dot))
 
 
 ## The folder of a set of sprites, then those it falls back on.

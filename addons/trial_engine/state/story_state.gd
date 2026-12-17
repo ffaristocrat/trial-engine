@@ -6,6 +6,7 @@ extends RefCounted
 const Conditions := preload("../content/conditions.gd")
 
 const EFFECTS := ["give", "take", "set", "bond", "coins", "status", "unlock", "protagonist", "time"]
+const ABSENT := ["dead", "unknown"]
 const SHARED_BY_DEFAULT := ["clues", "gifts", "coins"]
 
 var data := {}
@@ -72,8 +73,11 @@ func skill_points() -> int:
 	return points.get("start", 6) + points.get("per_trial", 2) * belongings("level").get("amount", 0)
 
 
-func is_alive(character: String) -> bool:
-	return data.status.get(character, "") != "dead"
+## "dead", "unknown", or "" for someone who is here as usual. The first two are not met in rooms, and a
+## marked picture takes their place in court.
+func absence(character: String) -> String:
+	var status: String = data.status.get(character, "")
+	return status if status in ABSENT else ""
 
 
 ## A clue as it stands now: the last of its versions whose condition holds.

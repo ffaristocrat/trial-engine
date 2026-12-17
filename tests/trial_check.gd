@@ -32,6 +32,7 @@ func _run() -> void:
 	await _check_lie_and_absorb()
 	await _check_losing()
 	await _check_court_scene()
+	await _check_marked_pictures()
 	await _check_questions()
 	await _check_vote()
 	await _check_comic()
@@ -293,6 +294,41 @@ func _check_court_scene() -> void:
 	check(not court._people.has("odell") and court._pictures.has("odell"), "the dead have a picture instead")
 	var face: Image = court._pictures.odell.texture.get_image()
 	check(face.get_pixel(128, 128).r > 0.7 and face.get_pixel(128, 128).g < 0.2 and is_equal_approx(face.get_pixel(128, 60).r, face.get_pixel(128, 60).g), "in grey, with a red cross")
+
+
+func _check_marked_pictures() -> void:
+	await _open("name_culprit")
+	player.runner.state.apply({ status = { mira = "unknown" } })
+	player._arrive()
+	await _frames(5)
+	var person: Control = player.screen
+	var portraits: RefCounted = person.court._portraits
+	check(person.court._pictures.has("mira") and not person.court._people.has("mira") and "mira" in person.people(), "someone unknown has a picture, and can be chosen")
+	var dot: Color = person.court._pictures.mira.texture.get_image().get_pixel(128, 192)
+	check(dot.r > 0.9 and dot.b < 0.4, "with a question mark over it")
+	check(portraits.marked("odell", "dead") != portraits.marked("odell", "unknown"), "each status has its own mark")
+	# Two pictures to replace the built-in ones with, named in the data: one for the whole game, then one
+	# for a single character.
+	for pair: Array in [["mark", Color.GREEN], ["own", Color.BLUE]]:
+		var image := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+		image.fill(pair[1])
+		ResourceSaver.save(ImageTexture.create_from_image(image), "res://tests/temporary_%s.res" % pair[0])
+	var styles := FileAccess.get_file_as_string(GAME + "styles.toml") + "\n[mark]\ndead = \"../tests/temporary_mark.res\"\n"
+	var odell := GAME + "characters/odell/character.toml"
+	var content: RefCounted = player.content.get_script().new()
+	content.open(GAME + "game.toml", { GAME + "styles.toml": styles })
+	var green: Color = portraits.get_script().new(content).marked("odell", "dead").get_image().get_pixel(128, 128)
+	check(green.g > 0.9 and green.r < 0.1, "a game can have its own mark")
+	content = content.get_script().new()
+	content.open(GAME + "game.toml", { GAME + "styles.toml": styles,
+			odell: FileAccess.get_file_as_string(odell) + "\n[picture]\ndead = \"../tests/temporary_own.res\"\n" })
+	var blue: Texture2D = portraits.get_script().new(content).marked("odell", "dead")
+	check(blue.get_width() == 8 and blue.get_image().get_pixel(4, 4).b > 0.9, "a character can have their own picture, used as it is")
+	var checks: RefCounted = load("res://addons/trial_engine/content/checks.gd").new(content)
+	checks.run()
+	check(checks.errors().is_empty(), "both settings are accepted: %s" % [checks.errors()])
+	for name: String in ["mark", "own"]:
+		DirAccess.remove_absolute("res://tests/temporary_%s.res" % name)
 
 
 func _check_questions() -> void:
