@@ -102,7 +102,7 @@ func land(statement: Dictionary, target: String) -> void:
 		notice(ctx.content.term("bonus_hit") % data.bonus[target])
 		sounds.effect("hit")
 		statement.text.claimed = false
-		statement.text.spend(target, Color.WHITE)
+		statement.text.spend(target, TextStyle.color(_styles.look([]).color))
 		return
 	if data.get("absorb", {}).has(target):
 		statement.text.claimed = false
@@ -126,7 +126,7 @@ func absorb_phrase(statement: Dictionary, target: String) -> void:
 	ammo.append({ clue = name, name = "\"%s\"" % statement.text.phrases.get(target, name), absorbed = true })
 	loaded = ammo.size() - 1
 	lying = false
-	statement.text.spend(target, TextStyle.color("#8a8fa3"))
+	statement.text.spend(target, Look.dim)
 	sounds.effect("absorb")
 	show_ammo()
 
@@ -178,6 +178,7 @@ func _answer(statement: Dictionary, target: String) -> void:
 		court.shake()
 	sounds.effect("win")
 	solution_caption = ctx.content.term("call_lie" if lied else "call_" + kind)
+	solution_meaning = "lie" if lied else kind
 	if not _can_transition():
 		banner(solution_caption)
 	finish(outcome, 0.36 if _can_transition() else 1.3)
@@ -243,6 +244,8 @@ func _next_beat() -> void:
 	var first: Dictionary = _data.statement[_beats[_beat][0]]
 	var who := _speaker_of(first)
 	_speaker.text = ctx.content.get_named("character", who).get("name", "")
+	_speaker.visible = _speaker.text != ""
+	Look.tab(_speaker, Look.speaker_ink(ctx.content, who))
 	if court != null:
 		court.speak(who, _pose_of(first, who), first.get("camera", ""))
 
@@ -267,10 +270,8 @@ func _launch(index: int, place: int) -> void:
 	var source := _text_of(data, who)
 	var text := Statement.new()
 	_stage.add_child(text)
-	var style := _styles.look([_data.get("style"), character.get("style"), data.get("style")])
-	if data.has("noise"):
-		style.merge({ color = "#c9c9d2", size = style.size * 0.9 }, true)
-	elif data.get("loud", false):
+	var style := _styles.look([_data.get("style"), "noise" if data.has("noise") else character.get("style"), data.get("style")])
+	if data.get("loud", false) and not data.has("noise"):
 		style.size *= 1.15
 	text.motion = _styles.motion([_data.get("motion"), character.get("motion"), data.get("motion")], "left" if index % 2 == 0 else "right")
 	# A voiced statement is on screen as long as it is being said; slower pace can only lengthen that.
@@ -290,7 +291,7 @@ func _launch(index: int, place: int) -> void:
 	text.build(source, style, _styles, data.get("support", {}).keys())
 	for target: String in text.phrases:
 		if _done.has("%d/%s" % [index, target]):
-			text.spend(target, TextStyle.color("#8a8fa3" if data.get("absorb", {}).has(target) else style.color))
+			text.spend(target, Look.dim if data.get("absorb", {}).has(target) else TextStyle.color(style.color))
 	flying.append({ data = data, index = index, speaker = who, lane = data.get("lane", 1), text = text,
 			hits = data.get("hits", 1) })
 
@@ -321,7 +322,8 @@ func show_ammo() -> void:
 	var shell := ammo[loaded]
 	_loaded_name.text = "%s: %s   (%d / %d)" % [content.term("lie" if lying else "loaded"),
 			Markup.parse(_data.lies[shell.clue]).text if lying else shell.name, loaded + 1, ammo.size()]
-	_loaded_name.add_theme_color_override("font_color", Color(1.0, 0.5, 0.55) if lying else Color.WHITE)
+	# A lie is printed on magenta stock.
+	Look.paper_label(_loaded_name, Look.noise if lying else Look.text_color)
 	show_keys()
 
 

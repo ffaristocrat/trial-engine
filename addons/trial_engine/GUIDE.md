@@ -548,7 +548,7 @@ Give every sound that matters a `caption`. Players who cannot hear it can turn c
 
 | Mark | What it does |
 |---|---|
-| `[big]`, `[small]`, `[shout]`, `[whisper]` | Built-in styles, each closed with `[/big]` and so on |
+| `[big]`, `[small]`, `[shout]`, `[whisper]`, `[noise]` | Built-in styles, each closed with `[/big]` and so on. Debates print `noise` statements in the `noise` style. |
 | `[size=1.4]`, `[color=red]`, `[font=poster]` | One change, closed with `[/size]`, `[/color]`, `[/font]` |
 | `[a]...[/a]` | In debates, a phrase that can be hit. Any short name that is not a style. |
 | `[[` | A plain `[` |
@@ -797,28 +797,28 @@ If a pose has no picture, the one called `default` is used.
 
 ### Menus and boxes
 
-Make `theme.toml` in the `game` folder. Everything in it is optional.
+Make `theme.toml` in the `game` folder. Everything in it is optional. Without it the engine has a look of its own, like spot-colour print: flat inks on near-black, square corners, thin rules, one 7-degree slant for tabs, strips and cut-ins, and halftone dots instead of gradients. The values below are that look.
 
 ```toml
 # game/theme.toml
 [color]
-back = "#14162b"                              # behind menus
-accent = "#ffc94d"                            # titles, names, whatever is chosen
-text = "white"
-dim = "#b9bddb"                               # small print
-panel = "#141630eb"                           # behind text; the last two digits are how solid it is
-button = "#2c3150"
-button_text = "white"
-outline = "black"
-health = "#f25966"
-focus = "#66ccff"
+back = "#0f0d16"                              # behind menus
+accent = "#ffd23f"                            # titles, names, the clock, whatever is chosen
+text = "#f6f0e4"
+dim = "#938da3"                               # small print, spent phrases
+panel = "#0f0d16eb"                           # behind text; the last two digits are how solid it is
+button = "#211d2c"
+button_text = "#f6f0e4"
+outline = "#0f0d16"
+health = "#ff2a7f"                            # health, the other side, GUILTY
+focus = "#2fd5ec"                             # the focus bar, truth
 
 [shape]
-corner = 10
-border = 0
+corner = 0
+border = 2                                    # a line of `text` round panels, of `outline` round buttons
 
 [interface]                                   # defaults shown
-graphics = true                               # dial, panel accents and button markers
+graphics = true                               # halftone, crop marks, tabs, stamps and button markers
 motion = true                                 # player calm mode takes priority
 response_ms = 160                             # 40–500, selection and reveal timing
 button_height = 48                            # 36–72, minimum before wrapping
@@ -830,11 +830,13 @@ dialogue_fov = 17                             # 16–42 degrees, larger gives a 
 side = "left"                                 # where the menu goes: left, centre or right
 ```
 
-With no artwork the default menu sits on the left. A picture defaults to a centred menu. Set `graphics = false` to leave the artwork unobstructed by the dial and side panel.
+With no artwork the default menu sits on the left. A picture defaults to a centred menu. Set `graphics = false` to leave the artwork unobstructed by the halftone and side panel.
+
+A speaker's name sits on a tab in their own `color` from `character.toml`, with ink or paper type, whichever reads better. Clues not yet looked at in the handbook are stamped NEW, and the vote stamps GUILTY on its result; the words are `new` and `guilty` in `strings.toml`.
 
 The diagonal shutter opens on segment changes and never takes input. Turning off `motion` or choosing less movement skips it and the block particles. The player's less movement setting also cuts directly between dialogue speakers. The dialogue lens only applies in courtroom conversations. Use `camera = "wide"` on a line for a room view. Aiming and manual seat selection use their own lens.
 
-The eight trial minigames open with a title over the paused playfield. Click or confirm to shorten a transition. Successful answers bring in the protagonist’s team `counter` portrait, falling back to their default pose. Debates use the relevant agreement, rebuttal or lie text in the cut-in. Rhythm shows the assembled clue below it. Split Decision keeps its group finale. Frame by Felony celebrates before the comic replay, and driving celebrates when the player confirms the summary. Failures skip the celebration.
+The eight trial minigames open with a title over the paused playfield, on a band in the minigame's own ink. Click or confirm to shorten a transition. Successful answers bring in the protagonist’s team `counter` portrait, falling back to their default pose. Debates use the relevant agreement, rebuttal or lie text in the cut-in. Its band is orange for a rebuttal (`target_color`), cyan for agreement (`support_color`), magenta for a lie (the `noise` style) and yellow (`accent`) for any other solution. Rhythm shows the assembled clue below it. Split Decision keeps its group finale. Frame by Felony celebrates before the comic replay, and driving celebrates when the player confirms the summary. Failures skip the celebration.
 
 Set `transitions = false` under `[interface]` in `theme.toml` to disable both cards independently of the shutter. Turning off graphics or motion or choosing less movement also skips them. The start strip uses `game_start = "{cue}"` in `strings.toml`. You can include `{game}` for the title or use an empty string to hide the strip. A custom `game_got_it` or title font replaces the hand lettering. Supply `audio/game_start.ogg` and `audio/game_solve.ogg` to replace the built-in sounds.
 
@@ -878,10 +880,11 @@ To replace a whole screen with a Godot scene of your own, name it under `[screen
 ```toml
 # game/styles.toml
 [style.default]
-color = "white"
-target_color = "#ffbf26"                      # phrases to disprove
-support_color = "#5cc8ff"                     # phrases to agree with
-outline = "black"
+color = "#f6f0e4"
+target_color = "#ff8a1f"                      # phrases to disprove
+support_color = "#2fd5ec"                     # phrases to agree with
+outline = "#0f0d16"
+drop = "#0f0d16"                              # a hard shadow under each word; "none" for none
 
 [style.shout]                                 # your own, or a new version of a built-in one
 size = 1.5

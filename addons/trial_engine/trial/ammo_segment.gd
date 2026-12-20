@@ -26,6 +26,7 @@ func start_ammo(clues: Array) -> void:
 		if ctx.has_item(clue):
 			ammo.append({ clue = clue, name = ctx.content.get_named("clue", clue).get("name", clue), absorbed = false })
 	corner_label(_loaded_name, -84)
+	Look.paper_label(_loaded_name)
 	_loaded_name.visible = not ammo.is_empty()
 
 
@@ -114,6 +115,7 @@ func answer_last_phrase() -> void:
 		court.shake()
 	sounds.effect("win")
 	solution_caption = ctx.content.term("call_weak")
+	solution_meaning = "weak"
 	if not _can_transition():
 		banner(solution_caption)
 	finish(to, 0.4 if _can_transition() else 1.3)

@@ -8,10 +8,11 @@ const STYLES := {
 	big = { size = 1.4 },
 	small = { size = 0.7 },
 	shout = { size = 1.5 },
-	whisper = { size = 0.75, color = "#a9b8d8" },
+	whisper = { size = 0.75, color = "#938da3" },
+	noise = { size = 0.9, color = "#d946ef" },  # what the crowd shouts over a debate
 }
 const BUILT_IN := {
-	style = ["default", "big", "small", "shout", "whisper"],
+	style = ["default", "big", "small", "shout", "whisper", "noise"],
 	motion = ["default", "slide", "dash", "zoom", "spring", "spin", "drop", "rush", "still"],
 	font = [],
 }

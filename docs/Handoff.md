@@ -8,12 +8,15 @@ All five phases of the plan are built. The sample case is finished, with its own
 
 **Next:** the plan leaves bonus modes and platformer sections for after phase 5. Before that, the owner still has to judge how the minigames and options feel.
 
+**19 December 2026:** the built-in look was rebuilt as spot-colour print: flat inks, square corners, 2 px rules, one 7-degree slant, halftone dots and rubber stamps. `docs/Look review.md` describes it and says what to look at. The owner has not reviewed it yet. Its captures are kept out of git: `tools/capture_ui.gd` makes them.
+
 Start with `addons/trial_engine/README.md`, which says where everything is.
 
 | In `docs/` | What it is |
 |---|---|
 | `Engine design plan.md` | The agreed design: data files, architecture, segment types, build order |
 | `prototype/` | Old code from the design session, replaced by the engine |
+| `Look review.md` | The built-in look, screen by screen, and what to look at. Its pictures are made by `tools/capture_ui.gd` into `ui-review/`, which git ignores. |
 | `.gdignore` | Tells Godot to skip this folder, so the prototype cannot clash with the engine |
 
 ## Ground rules
@@ -156,6 +159,8 @@ python3 tests/check_names_test.py
 - Godot can only unpack gzip, deflate and Brotli when it does not know the size beforehand. Zstandard fails.
 - In a script run with `-s`, an error does not stop the script. Read the whole output, not just the last line.
 - Blender can make test videos in `.ogv` format.
+- Thousands of `draw_circle` calls on every frame, as halftone dots, made the engine test twice as slow and would be worse on the web. `Look.halftone` works a field out once and draws it as one mesh.
+- With a window, frames can come much slower than 60 a second. A script that waits a number of frames for an animation can miss it; wait on the animation's own clock or on seconds.
 
 ## The old prototype
 

@@ -26,6 +26,7 @@ func _init(content: RefCounted) -> void:
 		health = -1,  # -1 is full; only trials use it
 		music = "",  # in audio/; what plays until something else is named
 		met = {},  # characters who have spoken
+		read = {},  # clues looked at in the handbook; the others are stamped new
 		shared = {},  # kept when the protagonist changes
 		own = {},  # protagonist -> what only they have
 	}

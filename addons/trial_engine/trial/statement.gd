@@ -10,6 +10,8 @@ const EM := 0.22  # metres
 const WRAP_WIDTH := 860.0  # in font pixels
 const MAX_HEIGHT := 1.45  # metres; taller text shrinks to fit the screen
 const BREAK_TIME := 0.7
+const OUTLINE := 12  # font pixels: about 3 px of ink round each letter on screen
+const DROP := 0.013  # metres down and right: about 4 px on screen at the trial camera's distance
 
 var motion := {}
 var home := Transform3D.IDENTITY  # where it is half way through its time
@@ -23,7 +25,7 @@ var phrases := {}
 ## Letters, as { rect, target, word }. `target` is "" for plain words.
 var areas: Array[Dictionary] = []
 
-var _words: Array[Dictionary] = []  # { node, label, middle, order, spin, target }
+var _words: Array[Dictionary] = []  # { node, label, drop, middle, order, spin, target }
 var _strips: Array[Dictionary] = []  # { material, alpha }
 var _spent := {}  # targets that no longer react
 var _jolt := 0.0
@@ -136,7 +138,8 @@ func _cut(text: String, spans: Array, look: Dictionary, styles: TextStyle, suppo
 		cuts.sort()
 		for i in cuts.size() - 1:
 			var piece := { from = cuts[i], to = cuts[i + 1], order = order, target = "",
-					font = styles.font(look.font), color = TextStyle.color(look.color), outline = TextStyle.color(look.outline) }
+					font = styles.font(look.font), color = TextStyle.color(look.color), outline = TextStyle.color(look.outline),
+					drop = TextStyle.color(look.get("drop", "none")) }
 			var size := 1.0
 			for span: Dictionary in spans:
 				if piece.from < span.from or piece.from >= span.to:
@@ -192,7 +195,7 @@ func _add_word(text: String, area: Rect2, pixel: float, piece: Dictionary) -> vo
 	label.text = text
 	label.font = piece.font
 	label.font_size = piece.size
-	label.outline_size = 18
+	label.outline_size = OUTLINE
 	label.pixel_size = pixel
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.modulate = piece.color
@@ -201,8 +204,18 @@ func _add_word(text: String, area: Rect2, pixel: float, piece: Dictionary) -> vo
 	label.render_priority = 11
 	label.outline_render_priority = 10
 	label.position.x = -area.size.x / 2.0 * pixel
+	# The same word again in ink, down and to the right, under every word of every statement.
+	var drop: Label3D = null
+	if piece.drop.a > 0.0:
+		drop = label.duplicate()
+		drop.modulate = piece.drop
+		drop.outline_modulate = piece.drop
+		drop.render_priority = 9
+		drop.outline_render_priority = 8
+		drop.position += Vector3(DROP, -DROP, 0)
+		node.add_child(drop)
 	node.add_child(label)
-	_words.append({ node = node, label = label, middle = Vector3(area.get_center().x, area.get_center().y, 0) * pixel,
+	_words.append({ node = node, label = label, drop = drop, middle = Vector3(area.get_center().x, area.get_center().y, 0) * pixel,
 			order = piece.order, spin = Vector3.ZERO, target = piece.target })
 
 
@@ -214,7 +227,7 @@ func _add_strip(area: Rect2, pixel: float, color: Color) -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.no_depth_test = true
-	material.render_priority = 9
+	material.render_priority = 7
 	material.albedo_color = color
 	var strip := MeshInstance3D.new()
 	strip.mesh = quad
@@ -246,5 +259,8 @@ func _show_age() -> void:
 					word.middle + Vector3(pose.offset.x, pose.offset.y, 0))
 		word.label.modulate.a = word_seen
 		word.label.outline_modulate.a = word_seen
+		if word.drop != null:
+			word.drop.modulate.a = word_seen
+			word.drop.outline_modulate.a = word_seen
 	for strip in _strips:
 		strip.material.albedo_color.a = seen * strip.alpha

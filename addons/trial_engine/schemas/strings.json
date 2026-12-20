@@ -413,6 +413,9 @@
 				"color": {
 					"type": "string"
 				},
+				"drop": {
+					"type": "string"
+				},
 				"font": {
 					"type": "string"
 				},

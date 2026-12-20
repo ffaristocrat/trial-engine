@@ -1,6 +1,8 @@
 extends RefCounted
 ## Finds a character's picture for a pose, or draws a stand-in.
 
+const Look := preload("../ui/look.gd")
+
 const KINDS := ["png", "webp", "svg", "jpg"]
 const FRAMED := 256  # pixels along a marked picture
 const HOOK := 40.0  # radius of the question mark's hook, and how far down it sits
@@ -67,29 +69,49 @@ static func _frame(portrait: Image, absence: String, mark: Image) -> Texture2D:
 	var side := mini(portrait.get_width(), portrait.get_height())
 	var face := _prepare(portrait, Rect2i((portrait.get_width() - side) / 2, 0, side, side))
 	var over: Image = _prepare(mark, Rect2i(Vector2i.ZERO, mark.get_size())) if mark != null else null
+	var ink := Look.back
+	var paper := Look.text_color
 	var out := Image.create(FRAMED, FRAMED, false, Image.FORMAT_RGBA8)
 	for y in FRAMED:
 		for x in FRAMED:
 			var edge := mini(mini(x, y), mini(FRAMED - 1 - x, FRAMED - 1 - y))
 			if edge < EDGE:
-				out.set_pixel(x, y, Color(0.08, 0.07, 0.08) if edge < EDGE - 4 else Color(0.5, 0.46, 0.4))
+				out.set_pixel(x, y, ink if edge < EDGE - 4 else paper)
 				continue
-			var color := face.get_pixel(x, y)
-			var grey := lerpf(0.36, color.get_luminance() * 0.85, color.a)
-			var seen := Color(grey, grey, grey * 1.04)
+			var seen := _halftone(face, x, y, ink, paper)
 			if over != null:
 				seen = seen.blend(over.get_pixel(x, y))
 			elif absence == "dead":
-				# Two strokes from corner to corner.
-				if mini(absi(x - y), absi(x + y - FRAMED)) < 15 and edge > EDGE + 8:
-					seen = Color(0.8, 0.12, 0.14)
+				# A pink cross, stamped from corner to corner.
+				if mini(absi(x - y), absi(x + y - FRAMED)) < 15 + _wear(x, y, 5) * 4 and edge > EDGE + 8 and _wear(x, y, 3) > 0.16:
+					seen = Look.health
 			else:
 				var off := _question_mark(Vector2(x, y) - Vector2(FRAMED / 2.0, HOOK_HEIGHT))
-				if off < 21.0:
-					seen = Color(1.0, 0.8, 0.25) if off < 14.0 else Color(0.08, 0.07, 0.08)
+				if off < 21.0 and _wear(x, y, 3) > 0.14:
+					seen = Look.accent if off < 14.0 else ink
 			out.set_pixel(x, y, seen)
 	out.generate_mipmaps()
 	return ImageTexture.create_from_image(out)
+
+
+## The portrait as halftone: ink dots on paper, larger where it is darker, on a screen turned 45 degrees.
+static func _halftone(face: Image, x: int, y: int, ink: Color, paper: Color) -> Color:
+	const CELL := 6.0
+	var u := (x + y) * 0.70710678
+	var v := (x - y) * 0.70710678
+	var cell_u := (floorf(u / CELL) + 0.5) * CELL
+	var cell_v := (floorf(v / CELL) + 0.5) * CELL
+	var at := Vector2i(clampi(roundi((cell_u + cell_v) * 0.70710678), 0, FRAMED - 1), clampi(roundi((cell_u - cell_v) * 0.70710678), 0, FRAMED - 1))
+	var color := face.get_pixel(at.x, at.y)
+	var dark := 1.0 - lerpf(0.84, color.get_luminance(), color.a)
+	var radius := CELL * 0.72 * sqrt(clampf(dark, 0.0, 1.0))
+	return ink if Vector2(u - cell_u, v - cell_v).length() < radius else paper
+
+
+## Where a rubber stamp's ink did not take: 0 to 1 for each block of `grain` pixels.
+static func _wear(x: int, y: int, grain: int) -> float:
+	var n := sin(float(x / grain) * 12.9898 + float(y / grain) * 78.233) * 43758.5453
+	return n - floorf(n)
 
 
 static func _prepare(from: Image, part: Rect2i) -> Image:

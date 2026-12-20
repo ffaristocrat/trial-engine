@@ -62,7 +62,7 @@ func start_aiming() -> void:
 	ball.height = 0.1
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(0.5, 0.95, 1.0)
+	glow.albedo_color = Look.focus  # truth cyan
 	glow.no_depth_test = true
 	glow.render_priority = 20
 	ball.material = glow

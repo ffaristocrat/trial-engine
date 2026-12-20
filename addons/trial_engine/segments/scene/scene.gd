@@ -13,7 +13,8 @@ const Courtroom := preload("../../trial/courtroom.gd")
 const LETTERS_PER_SECOND := 45.0
 const TEXT_SIZE := 26
 const MOST_ON_STAGE := 3
-const BOX_HEIGHT := 176.0  # for the usual text size
+const BOX_HEIGHT := 180.0  # for the usual text size: the bottom quarter of the screen
+const TEXT_INSET := 150.0  # pixels between the sides of the screen and the text
 const AFTER_VOICE := 0.5  # seconds a voiced line stays once it has been said, when it moves on by itself
 
 ## Set before `begin` to play over a room: nothing is drawn behind, and characters `in_view`
@@ -34,8 +35,8 @@ var _portraits: Portraits
 var _sounds: Sounds
 var _background := TextureRect.new()
 var _stage := HBoxContainer.new()
-var _box := Look.panel()
-var _name := Look.label("", 22, Look.accent)
+var _box := Control.new()  # a full-width ink band with a paper rule on top
+var _name := Look.label("", 22, Look.accent)  # a tab at the slant, in the speaker's own colour
 var _text := RichTextLabel.new()
 var _caption := Look.label("", 18, Look.dim)
 var _advance := Control.new()
@@ -83,6 +84,8 @@ func _process(delta: float) -> void:
 	if _court != null:
 		_court.advance(delta)
 	_voice_left -= delta
+	if _advance.visible and _bobs():
+		_advance.queue_redraw()
 	if _typing:
 		_letters += delta * Options.letters_per_second(LETTERS_PER_SECOND)
 		_show_letters()
@@ -90,6 +93,10 @@ func _process(delta: float) -> void:
 		_reads_for -= delta
 		if _reads_for <= 0.0:
 			_next()
+
+
+func _bobs() -> bool:
+	return not Options.now.calm and Look.response > 0
 
 
 func _show_letters() -> void:
@@ -161,10 +168,12 @@ func _finish(outcome: String) -> void:
 
 func _say(character: String, pose: String, source: String) -> void:
 	_box.visible = true
-	_box.offset_top = -24.0 - BOX_HEIGHT * Options.now.text_size
+	_box.offset_top = -BOX_HEIGHT * Options.now.text_size
 	_advance.hide()
 	_name.text = _ctx.content.get_named("character", character, _ctx.from).get("name", "") if character != "" else ""
 	_name.visible = character != ""
+	if character != "":
+		Look.tab(_name, Look.speaker_ink(_ctx.content, character, _ctx.from))
 	var styles: Dictionary = _ctx.content.styles()
 	_reads_for = TextStyle.new(_ctx.content).time_for(Markup.parse(source, styles.get("style", {})).text) * 0.6 + 1.0
 	var spoken := Markup.to_bbcode(source, styles.get("style", {}), Look.scaled(TEXT_SIZE), _fonts(styles))
@@ -219,7 +228,7 @@ func _offer(names: Array) -> bool:
 		Look.reveal(item)
 	if open.size() > 0:
 		_advance.hide()
-		_scroll.offset_bottom = _box.offset_top - 8
+		_scroll.offset_bottom = _box.offset_top - 40
 		_scroll.show()
 		Look.focus_first(_choices)
 	return open.size() > 0
@@ -252,16 +261,31 @@ func _build() -> void:
 	_stage.offset_top = 60
 	add_child(_stage)
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_box.anchor_left = 0.08
-	_box.anchor_right = 0.92
+	_box.anchor_left = 0.0
+	_box.anchor_right = 1.0
 	_box.anchor_top = 1.0
 	_box.anchor_bottom = 1.0
-	_box.offset_top = -24.0 - BOX_HEIGHT * Options.now.text_size
-	_box.offset_bottom = -24
+	_box.offset_top = -BOX_HEIGHT * Options.now.text_size
+	_box.offset_bottom = 0
 	add_child(_box)
+	var band := Panel.new()
+	var ink := StyleBoxFlat.new()
+	ink.bg_color = Look.panel_color
+	ink.border_width_top = Look.RULE
+	ink.border_color = Look.text_color
+	band.add_theme_stylebox_override("panel", ink)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.add_child(Look.fill(band))
+	var inside := MarginContainer.new()
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right"]:
+		inside.add_theme_constant_override("margin_" + side, int(TEXT_INSET))
+	inside.add_theme_constant_override("margin_top", 30)
+	inside.add_theme_constant_override("margin_bottom", 18)
+	_box.add_child(Look.fill(inside))
 	var lines := Look.column(6)
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_box.add_child(lines)
+	inside.add_child(lines)
 	_text.bbcode_enabled = true
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -269,26 +293,33 @@ func _build() -> void:
 	Look.resize(_text)
 	_caption.visible = false
 	lines.add_child(_caption)
-	if Look.graphics:
-		var tag := StyleBoxFlat.new()
-		tag.bg_color = Look.accent
-		tag.skew = Vector2(0.18, 0)
-		tag.content_margin_left = 16
-		tag.content_margin_right = 22
-		_name.add_theme_stylebox_override("normal", tag)
-		_name.add_theme_color_override("font_color", Look.back)
-		_name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	lines.add_child(_name)
 	lines.add_child(_text)
+	# The name tab sits across the rule, half above the band.
+	_name.uppercase = Look.graphics
+	_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Look.tab(_name, Look.accent)
+	_box.add_child(_name)
+	_name.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_name.position = Vector2(TEXT_INSET - 18, -Look.scaled(22) * 0.95)
 	_advance.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_advance.hide()
 	_advance.draw.connect(_draw_advance)
 	_box.add_child(_advance)
+	_advance.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_advance.offset_left = -TEXT_INSET + 10
+	_advance.offset_top = -54
+	_advance.offset_right = -TEXT_INSET + 40
+	_advance.offset_bottom = -24
 	_scroll = Look.centre(self, _choices)
 	_scroll.hide()
 
 
+## A yellow triangle pointing down, with an ink keyline. It bobs, unless the player asked for less movement.
 func _draw_advance() -> void:
-	for i in 2:
-		var p := _advance.size + Vector2(-18 + 10*i, -6)
-		_advance.draw_polyline(PackedVector2Array([p+Vector2(-6,-7), p, p+Vector2(-6,7)]), Look.accent, 3, true)
+	var bob := 0.0
+	if _bobs():
+		bob = absf(sin(Time.get_ticks_msec() / 260.0)) * -5.0
+	var middle := Vector2(_advance.size.x / 2.0, _advance.size.y / 2.0 + bob)
+	var point := PackedVector2Array([middle + Vector2(-11, -7), middle + Vector2(11, -7), middle + Vector2(0, 9)])
+	_advance.draw_colored_polygon(Geometry2D.offset_polygon(point, Look.RULE, Geometry2D.JOIN_MITER)[0], Look.outline_color)
+	_advance.draw_colored_polygon(point, Look.accent)

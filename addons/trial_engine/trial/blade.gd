@@ -57,7 +57,7 @@ func _target(point: Vector2, hits: int, unit: float) -> bool:
 	var ready: bool = game.aligned(point) and game._reload <= 0 and (game.in_rounds() or game.loaded >= 0)
 	var color := Look.focus if game.in_rounds() else Look.accent
 	if ready:
-		color = Color("82ffcb")
+		color = Look.target
 	var radius := maxf(16 * unit, point.distance_to(size / 2) * sin(game.tolerance))
 	for i in 4:
 		var a := i * PI / 2
@@ -80,7 +80,7 @@ func _sword(unit: float) -> void:
 		locked = _target(game.target_point(game.last_phrase), 1, unit)
 	var color := Look.focus if game.in_rounds() else Look.accent
 	if locked:
-		color = Color("82ffcb")
+		color = Look.target
 	var center := size / 2
 	if game._reload > 0:
 		color = Look.focus if connected else Look.health
@@ -91,11 +91,11 @@ func _sword(unit: float) -> void:
 		# Leave the letter legible under the pointer.
 		draw_circle(game.pointer, 6 * unit, Look.back)
 		draw_circle(game.pointer, 4 * unit, color)
-		draw_circle(game.pointer, 2 * unit, Color.WHITE)
+		draw_circle(game.pointer, 2 * unit, Look.text_color)
 	if flash > 0:
 		var end := center + cut * size.length() * 0.5
 		for w in [24, 10, 4]:
-			draw_line(center, end, Color(Color.WHITE if w == 4 else color, flash * minf(1, 7.0/w)), w * unit * flash, true)
+			draw_line(center, end, Color(Look.text_color if w == 4 else color, flash * minf(1, 7.0/w)), w * unit * flash, true)
 	draw_set_transform(center, game.direction.angle(), Vector2.ONE * unit)
 	draw_circle(Vector2.ZERO, 24, Color(Look.back, 0.85))
 	draw_arc(Vector2.ZERO, 25, 0, TAU * (1 - game._reload / game.RECOVERY), 48, color, 5 if game._reload > 0 else 3, true)
@@ -103,10 +103,10 @@ func _sword(unit: float) -> void:
 	draw_line(Vector2(-33,0), Vector2(7,0), Look.accent, 6, true)
 	draw_line(Vector2(6,-16), Vector2(6,16), Look.accent, 6, true)
 	var steel := PackedVector2Array([Vector2(10,-7), Vector2(71,-5), Vector2(94,0), Vector2(71,5), Vector2(10,7)])
-	draw_colored_polygon(steel, Color.WHITE)
+	draw_colored_polygon(steel, Look.text_color)
 	draw_colored_polygon(PackedVector2Array([Vector2(10,0),steel[2],steel[3],steel[4]]),color)
 	draw_polyline(steel, Look.back, 2, true)
-	draw_circle(Vector2.ZERO, 5, Color.WHITE)
+	draw_circle(Vector2.ZERO, 5, Look.text_color)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -146,7 +146,7 @@ func _draw() -> void:
 		elif game._closing > 0:
 			title = game.ctx.content.term("last_word")
 		var scale_in := 1.0 if Look.Options.now.calm or Look.response <= 0 else 1.0+0.4*pow(intro/0.9,6)
-		draw_set_transform(size/2,-0.075,Vector2.ONE*unit*scale_in)
+		draw_set_transform(size/2,-Look.SLANT,Vector2.ONE*unit*scale_in)
 		draw_rect(Rect2(-900,-65,1800,130),Color(Look.back,0.9))
 		draw_line(Vector2(-900,-65),Vector2(900,-65),Look.health,5)
 		draw_line(Vector2(-900,65),Vector2(900,65),Look.focus,5)
@@ -157,12 +157,14 @@ func _draw() -> void:
 	for hit: Dictionary in impacts:
 		var t: float = hit.age/0.4
 		draw_set_transform(hit.at,hit.dir.angle(),Vector2.ONE*unit)
-		draw_arc(Vector2.ZERO,22+t*94,0,TAU,48,Color(hit.color,1-t),4*(1-t),true)
-		if Look.graphics and not Look.Options.now.calm and Look.response > 0:
+		var moving: bool = not Look.Options.now.calm and Look.response > 0
+		# For less movement the ring stays the same size and only fades.
+		draw_arc(Vector2.ZERO,22+(t*94 if moving else 30.0),0,TAU,48,Color(hit.color,1-t),4*(1-t) if moving else 4.0,true)
+		if Look.graphics and moving:
 			for j in 22:
 				var ray := Vector2.RIGHT.rotated(j*2.4)*(60+j%5*35)
 				draw_line(ray*t,ray*(t+0.24*(1-t)),Color(hit.color,1-t),3,true)
 			for width in [28,10,4]:
 				var v := Vector2(310+170*t,0)
-				draw_line(-v,v,Color(Color.WHITE if width==4 else hit.color,(1-t)*(1-t)*minf(1,6.0/width)),width*(1-t),true)
+				draw_line(-v,v,Color(Look.text_color if width==4 else hit.color,(1-t)*(1-t)*minf(1,6.0/width)),width*(1-t),true)
 		draw_set_transform(Vector2.ZERO)

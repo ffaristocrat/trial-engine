@@ -76,6 +76,7 @@ color = { type = "string" }
 target_color = { type = "string" }
 support_color = { type = "string" }                   # phrases to agree with
 outline = { type = "string" }
+drop = { type = "string" }                            # the hard shadow under each word; "none" for none
 strip = { type = "string" }
 
 [motion]

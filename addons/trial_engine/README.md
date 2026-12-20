@@ -52,7 +52,7 @@ The same, with a marker for each `seat` in the character files: `seat_1`, `seat_
 Someone whose status is `dead` or `unknown` leaves the rooms, and a marked picture takes their seat in court:
 
 ```toml
-do.status.odell = "dead"                      # in a segment; a red cross
+do.status.odell = "dead"                      # in a segment; a pink cross
 do.status.mira = "unknown"                    # a question mark
 ```
 

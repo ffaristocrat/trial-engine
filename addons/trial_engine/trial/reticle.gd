@@ -3,6 +3,7 @@ extends Control
 
 const Controls := preload("../ui/controls.gd")
 const Options := preload("../ui/options.gd")
+const Look := preload("../ui/look.gd")
 
 const STICK_SPEED := 1.1  # screens per second
 const STICK_SLOWDOWN := 0.35  # over a target
@@ -35,9 +36,14 @@ func advance(delta: float, area: Vector2) -> void:
 
 
 func _draw() -> void:
-	var color := Color(1.0, 0.35, 0.4) if lying else Color(1.0, 0.8, 0.2) if over_target else Color.WHITE
+	# Paper, orange over a weak point, magenta for a lie; an ink ring under it keeps it on any background.
+	var color := Look.noise if lying else Look.target if over_target else Look.text_color
 	var radius := 20.0 + recoil * 12.0
-	draw_arc(at, radius, 0, TAU, 48, Color(0, 0, 0, 0.6), 5.0, true)
+	draw_arc(at, radius, 0, TAU, 48, Look.outline_color, 6.0, true)
+	for i in 4:
+		var way := Vector2.from_angle(i * PI / 2)
+		draw_line(at + way * (radius - 6), at + way * (radius + 8), Look.outline_color, 6.0, true)
+	draw_circle(at, 4.0, Look.outline_color)
 	draw_arc(at, radius, -PI / 2, -PI / 2 + TAU * (1.0 - reload), 48, color, 2.0, true)
 	for i in 4:
 		var way := Vector2.from_angle(i * PI / 2)

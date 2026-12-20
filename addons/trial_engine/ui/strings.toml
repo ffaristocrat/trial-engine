@@ -63,6 +63,7 @@ gifts = "Gifts"
 close = "Close"
 nothing_yet = "Nothing here yet."
 you_are_here = "you are here"
+new = "New"                                   # stamped on clues not looked at yet
 
 # Trials
 try_again = "Try again"
@@ -92,6 +93,7 @@ equip = "Use"
 unequip = "Stop using"
 excludes = "Cannot be used with"
 chosen = "Everyone chose"
+guilty = "Guilty"                             # stamped on whoever the vote names
 difficulty = "Difficulty"
 gentle = "Gentle"
 normal = "Normal"

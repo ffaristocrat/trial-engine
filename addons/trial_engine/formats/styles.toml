@@ -6,7 +6,7 @@ font = { type = "object", additionalProperties = { type = "string", x-file = tru
 style = { type = "object", additionalProperties = { "$ref" = "#/definitions/style" } }
 motion = { type = "object", additionalProperties = { "$ref" = "#/definitions/motion" } }
 
-# Pictures laid over a greyed portrait, instead of the red cross and the question mark.
+# Pictures laid over a halftone portrait, instead of the stamped pink cross and question mark.
 [properties.mark]
 type = "object"
 additionalProperties = false

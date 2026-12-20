@@ -1,23 +1,39 @@
 extends RefCounted
 ## The look that all the engine's screens share. A game changes it in theme.toml, or replaces whole screens.
+##
+## The built-in look is spot-colour print: flat inks on a near-black sheet, square corners, 2 px rules, one
+## 7-degree slant, halftone dots for tone, and rubber stamps for marks. No gradients and no soft shadows.
 
 const Options := preload("options.gd")
 const ActionButton := preload("action_button.gd")
+const TextStyle := preload("../trial/text_style.gd")
+const Markup := preload("../stage/markup.gd")
 
-const COLORS := { back = "#10111b", accent = "#ffce38", text = "#ffffff", dim = "#bfbfd9", panel = "#101120f5",
-		button = "#242638", button_text = "#ffffff", outline = "#000000", health = "#f25966", focus = "#66ccff" }
+const COLORS := { back = "#0f0d16", accent = "#ffd23f", text = "#f6f0e4", dim = "#938da3", panel = "#0f0d16eb",
+		button = "#211d2c", button_text = "#f6f0e4", outline = "#0f0d16", health = "#ff2a7f", focus = "#2fd5ec" }
+## The one slant, in radians: strips, cut-ins and title cards rise to the right by it, and the ends of
+## tabs, tickets and shutters lean by it.
+const SLANT := 0.12217305  # 7 degrees
+const LEAN := 0.12278456  # tan(SLANT): how far a leaning edge moves sideways for each pixel up
+const RULE := 2  # pixels; the thin lines of the print kit
 
 static var back := Color(COLORS.back)
 static var accent := Color(COLORS.accent)
 static var text_color := Color(COLORS.text)
 static var dim := Color(COLORS.dim)
 static var panel_color := Color(COLORS.panel)
+static var button_color := Color(COLORS.button)
 static var outline_color := Color(COLORS.outline)
 static var health := Color(COLORS.health)
 static var focus := Color(COLORS.focus)
-static var corner := 3
-static var border := 0
+## From styles.toml, so that cut-ins and the reticle match the statements.
+static var target := Color(TextStyle.DEFAULTS.target_color)
+static var support := Color(TextStyle.DEFAULTS.support_color)
+static var noise := Color(Markup.STYLES.noise.color)
+static var corner := 0
+static var border := 2
 static var title_font: Font  # null for the main one
+static var heavy_font: Font  # bold numerals for counters
 
 static var transitions := true
 static var graphics := true
@@ -28,6 +44,7 @@ static var title_size := 56
 static var dialogue_fov := 17
 
 static var _first_font: Font  # Godot's own, before any game changed it
+static var _meshes := {}  # halftone fields already worked out
 
 
 ## Takes on a game's look. It becomes the default for everything on screen, including scenes of the game's own.
@@ -49,11 +66,18 @@ static func use(content: RefCounted) -> void:
 	text_color = colors.text
 	dim = colors.dim
 	panel_color = colors.panel
+	button_color = colors.button
 	outline_color = colors.outline
 	health = colors.health
 	focus = colors.focus
-	corner = theme.get("shape", {}).get("corner", 3)
-	border = theme.get("shape", {}).get("border", 0)
+	var styles := TextStyle.new(content)
+	var said := styles.look([])
+	target = TextStyle.color(said.target_color)
+	support = TextStyle.color(said.support_color)
+	var noisy: Variant = styles.named().get("noise", {})
+	noise = TextStyle.color(noisy.get("color", Markup.STYLES.noise.color) if noisy is Dictionary else Markup.STYLES.noise.color)
+	corner = theme.get("shape", {}).get("corner", 0)
+	border = theme.get("shape", {}).get("border", 2)
 	var out := ThemeDB.get_default_theme()
 	_use_fonts(content, theme.get("font", {}), out)
 	for type: String in ["Button", "OptionButton"]:
@@ -64,20 +88,19 @@ static func use(content: RefCounted) -> void:
 		out.set_stylebox("hover_pressed", type, out.get_stylebox("pressed", type))
 		var ring := _box(Color(accent, 0.09), 12)
 		ring.border_color = accent
-		ring.set_border_width_all(2)
+		ring.set_border_width_all(maxi(border, RULE))
 		out.set_stylebox("focus", type, ring)
 		for state: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 			out.set_color(state, type, colors.button_text)
 		out.set_color("font_disabled_color", type, Color(colors.button_text, 0.45))
 		if graphics:
+			# Whatever is chosen is printed in yellow, with ink type.
 			ring.bg_color = accent
-			ring.border_color = back
-			ring.set_border_width_all(1)
-			out.set_color("font_focus_color", type, back)
-			out.set_color("font_hover_color", type, back)
-			out.set_color("font_pressed_color", type, back)
-			out.set_color("font_hover_pressed_color", type, back)
-			out.set_stylebox("hover", type, _surface(accent.lightened(0.16)))
+			ring.border_color = outline_color
+			ring.set_border_width_all(border)
+			for state: String in ["font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+				out.set_color(state, type, back)
+			out.set_stylebox("hover", type, _surface(accent))
 			out.set_stylebox("pressed", type, _surface(accent.lerp(back, 0.16)))
 			out.set_stylebox("hover_pressed", type, out.get_stylebox("pressed", type))
 	out.set_color("font_color", "Label", text_color)
@@ -108,11 +131,16 @@ static func _use_fonts(content: RefCounted, names: Dictionary, theme: Theme) -> 
 		fonts.title.fallbacks = others
 	title_font = fonts.title
 	if title_font == null and fonts.main == null and graphics:
+		# A heavy face at the slant, made from the built-in font.
 		var display := FontVariation.new()
 		display.base_font = main
-		display.variation_embolden = 0.65
-		display.variation_transform = Transform2D(Vector2(0.94, 0), Vector2(-0.10, 1), Vector2.ZERO)
+		display.variation_embolden = 0.7
+		display.variation_transform = Transform2D(Vector2(0.94, 0), Vector2(-LEAN, 1), Vector2.ZERO)
 		title_font = display
+	var heavy := FontVariation.new()
+	heavy.base_font = fonts.title if fonts.title != null else main
+	heavy.variation_embolden = 0.9 if fonts.title == null else 0.0
+	heavy_font = heavy
 	ThemeDB.fallback_font = main
 	theme.default_font = main
 
@@ -122,12 +150,10 @@ static func _surface(color: Color) -> StyleBoxFlat:
 	if graphics:
 		box.content_margin_left = 19
 		box.content_margin_right = 19
-		box.shadow_color = Color(outline_color, 0.42)
-		box.shadow_offset = Vector2(0, 3)
-		box.shadow_size = 1
 	return box
 
 
+## A flat box with square corners. Its rule is ink, so that it stays crisp over pictures.
 static func _box(color: Color, margin: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = color
@@ -136,8 +162,50 @@ static func _box(color: Color, margin: int) -> StyleBoxFlat:
 	box.content_margin_bottom = margin * 0.5
 	box.set_corner_radius_all(corner)
 	box.set_border_width_all(border)
-	box.border_color = accent
+	box.border_color = outline_color
 	return box
+
+
+## Ink or paper, whichever reads better on `stock`.
+static func on(stock: Color) -> Color:
+	return back if _contrast(stock, back) >= _contrast(stock, text_color) else text_color
+
+
+static func _contrast(a: Color, b: Color) -> float:
+	var one := a.srgb_to_linear().get_luminance() + 0.05
+	var other := b.srgb_to_linear().get_luminance() + 0.05
+	return maxf(one, other) / minf(one, other)
+
+
+## A speaker's own colour from character.toml, for their name tab. Yellow for anyone without one.
+static func speaker_ink(content: RefCounted, who: String, from := "") -> Color:
+	if who == "":
+		return accent
+	return Color.from_string(str(content.get_named("character", who, from).get("color", "")), accent)
+
+
+## An ink by its name in the palette, for parts that choose a colour by what it means.
+static func ink(name: String) -> Color:
+	match name:
+		"accent":
+			return accent
+		"text":
+			return text_color
+		"dim":
+			return dim
+		"health":
+			return health
+		"focus":
+			return focus
+		"target":
+			return target
+		"support":
+			return support
+		"noise":
+			return noise
+		"button":
+			return button_color
+	return back
 
 
 ## A text size after the player's own choice.
@@ -163,19 +231,117 @@ static func label(text: String, size := 22, color := text_color) -> Label:
 	return out
 
 
-## Small labels that must remain legible over a moving 3D scene.
+## Small labels that must remain legible over a moving 3D scene: ink with a yellow rule, or a yellow tab.
 static func chip(words: Label, solid := false) -> void:
 	if not graphics:
 		outline(words, 8)
 		return
-	var box := _box(accent if solid else panel_color, 12)
+	if solid:
+		tab(words, accent)
+		return
+	var box := _box(panel_color, 12)
 	box.content_margin_top = 2
 	box.content_margin_bottom = 2
-	box.set_corner_radius_all(mini(3, corner))
-	box.border_width_left = 4
+	box.set_border_width_all(0)
+	box.border_width_left = RULE
+	box.border_color = accent
 	words.add_theme_stylebox_override("normal", box)
 	words.add_theme_constant_override("outline_size", 0)
-	words.add_theme_color_override("font_color", back if solid else text_color)
+	words.add_theme_color_override("font_color", text_color)
+
+
+## A tab leaning at the slant, printed in `stock`, its words in ink or paper, whichever reads.
+static func tab(words: Label, stock: Color) -> void:
+	if not graphics:
+		words.add_theme_color_override("font_color", stock)
+		outline(words, 8)
+		return
+	var box := StyleBoxFlat.new()
+	box.bg_color = stock
+	box.skew = Vector2(LEAN, 0)
+	box.content_margin_left = 18
+	box.content_margin_right = 22
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	box.set_border_width_all(border)
+	box.border_color = outline_color
+	words.add_theme_stylebox_override("normal", box)
+	words.add_theme_constant_override("outline_size", 0)
+	words.add_theme_color_override("font_color", on(stock))
+	words.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+
+
+## A strip of `stock` with ink keylines, its words in the title font, tilted up to the slant. Still: it is
+## what players who chose less movement see instead of a cut-in.
+static func strip(words: Label, stock: Color) -> void:
+	if not graphics:
+		return
+	var box := StyleBoxFlat.new()
+	box.bg_color = stock
+	box.border_width_top = RULE * 2
+	box.border_width_bottom = RULE * 2
+	box.border_color = outline_color
+	box.content_margin_left = 64
+	box.content_margin_right = 64
+	box.content_margin_top = 4
+	box.content_margin_bottom = 4
+	words.add_theme_stylebox_override("normal", box)
+	words.add_theme_constant_override("outline_size", 0)
+	words.add_theme_color_override("font_color", on(stock))
+	if title_font != null:
+		words.add_theme_font_override("font", title_font)
+	words.rotation = -SLANT
+	if not words.resized.is_connected(_turn_about_middle.bind(words)):
+		words.resized.connect(_turn_about_middle.bind(words))
+	_turn_about_middle(words)
+
+
+static func _turn_about_middle(words: Control) -> void:
+	words.pivot_offset = words.size / 2.0
+
+
+## A clue's name on a paper label: paper stock, ink type, an ink keyline.
+static func paper_label(words: Label, stock := text_color) -> void:
+	if not graphics:
+		outline(words, 8)
+		return
+	var box := StyleBoxFlat.new()
+	box.bg_color = stock
+	box.content_margin_left = 14
+	box.content_margin_right = 14
+	box.content_margin_top = 3
+	box.content_margin_bottom = 3
+	box.set_border_width_all(border)
+	box.border_color = outline_color
+	words.add_theme_stylebox_override("normal", box)
+	words.add_theme_constant_override("outline_size", 0)
+	words.add_theme_color_override("font_color", on(stock))
+
+
+## A clue's entry in a list, on a paper label: paper stock and ink type until it is chosen.
+static func paper_button(entry: Button) -> void:
+	if not graphics:
+		return
+	entry.add_theme_stylebox_override("normal", _surface(text_color))
+	entry.add_theme_color_override("font_color", on(text_color))
+	if entry is ActionButton:
+		entry.ink = back
+
+
+## Stamps `words` across the right-hand end of `on_top`, as a rubber stamp in `color`.
+static func stamp_on(on_top: Control, words: String, color := health, size := 17) -> Control:
+	var mark := Control.new()
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	on_top.add_child(mark)
+	mark.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	var font: Font = title_font if title_font != null else ThemeDB.fallback_font
+	var reach: Vector2 = _stamp_parts(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, size).outer
+	mark.offset_left = -reach.x * 2.0 - 16
+	mark.offset_right = -16
+	mark.offset_top = -reach.y
+	mark.offset_bottom = reach.y
+	mark.draw.connect(func() -> void: stamp(mark, mark.size / 2.0, words, color, size))
+	return mark
 
 
 ## A heading, in the game's title font.
@@ -211,24 +377,27 @@ static func button(text: String, pressed: Callable) -> Button:
 	return out
 
 
-## Keep the active page distinct from keyboard focus as it moves into the list.
-static func select_tab(tab: Button, selected: bool) -> void:
+## Turns a button into a tab at the slant, and keeps the open page distinct from keyboard focus.
+static func select_tab(page: Button, selected: bool) -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		if selected:
-			var box := _surface(accent)
-			if state.contains("pressed"):
-				box.bg_color = accent.lerp(back, 0.16)
-			tab.add_theme_stylebox_override(state, box)
-		else:
-			tab.remove_theme_stylebox_override(state)
+		# The open page is a paper tab; yellow stays for whatever has the focus.
+		var stock := text_color if selected else button_color
+		if state.contains("pressed"):
+			stock = stock.lerp(back, 0.16)
+		elif state == "hover" and not selected:
+			stock = button_color.lerp(accent, 0.3)
+		var box := _surface(stock)
+		if graphics:
+			box.skew = Vector2(LEAN, 0)
+		page.add_theme_stylebox_override(state, box)
 	for state: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		if selected:
-			tab.add_theme_color_override(state, back)
+			page.add_theme_color_override(state, back)
 		else:
-			tab.remove_theme_color_override(state)
-	if tab is ActionButton:
-		tab.ink = back if selected else accent
-		tab.queue_redraw()
+			page.remove_theme_color_override(state)
+	if page is ActionButton:
+		page.ink = back if selected else accent
+		page.queue_redraw()
 
 
 ## Steps through the difficulties. `chosen` is told each new one.
@@ -244,18 +413,14 @@ static func difficulty_button(content: RefCounted, now: String, chosen: Callable
 	return out
 
 
+## Ink stock with a paper keyline.
 static func panel(color := panel_color, margin := 22) -> PanelContainer:
 	var box := StyleBoxFlat.new()
 	box.bg_color = color
 	box.set_content_margin_all(margin)
 	box.set_corner_radius_all(corner)
 	box.set_border_width_all(border)
-	box.border_color = accent
-	if graphics and margin > 0:
-		box.border_width_top = maxi(border, 3)
-		box.shadow_color = Color(outline_color, 0.45)
-		box.shadow_size = 10
-		box.shadow_offset = Vector2(0, 5)
+	box.border_color = text_color
 	var out := PanelContainer.new()
 	out.add_theme_stylebox_override("panel", box)
 	return out
@@ -272,6 +437,7 @@ static func fill(node: Control) -> Control:
 	return node
 
 
+## The printed sheet behind menus. `side` is where a title screen's menu sits.
 static func plate(parent: Control, side := "", picture := false) -> void:
 	if graphics:
 		var art := preload("plate.gd").new()
@@ -293,6 +459,102 @@ static func backdrop(color := back) -> ColorRect:
 	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fill(out)
 	return out
+
+
+## Halftone dots for tone, where a gradient would otherwise go. Dots grow from `from` to `to`, as parts
+## of a full dot, along `toward`. Alternate rows are offset, as in a print screen. The dots are worked out
+## once and drawn as one mesh, so a field of thousands costs little on every frame.
+static func halftone(item: CanvasItem, area: Rect2, color: Color, step := 10.0, from := 0.0, to := 1.0,
+		toward := Vector2.RIGHT) -> void:
+	var key := "%s|%s|%s|%s|%s" % [area, step, from, to, toward]
+	if not _meshes.has(key):
+		var along := toward.normalized()
+		var reach := absf(along.x) * area.size.x + absf(along.y) * area.size.y
+		var start := area.get_center() - along * reach / 2.0
+		var dots := PackedVector3Array()
+		var row := 0
+		var y := area.position.y + step / 2.0
+		while y < area.end.y:
+			var x := area.position.x + (step if row % 2 else step / 2.0)
+			while x < area.end.x:
+				var t := clampf((Vector2(x, y) - start).dot(along) / maxf(reach, 1.0), 0.0, 1.0)
+				dots.append(Vector3(x, y, step * 0.6 * lerpf(from, to, t)))
+				x += step
+			y += step * 0.5
+			row += 1
+		_keep(key, dot_mesh(dots))
+	if _meshes[key] != null:
+		item.draw_mesh(_meshes[key], null, Transform2D.IDENTITY, color)
+
+
+## Round dots, each (x, y, radius), as one mesh to draw with `draw_mesh` in any colour. Null if none
+## is big enough to see.
+static func dot_mesh(dots: PackedVector3Array) -> ArrayMesh:
+	var points := PackedVector2Array()
+	for dot: Vector3 in dots:
+		if dot.z < 0.7:
+			continue
+		var middle := Vector2(dot.x, dot.y)
+		var sides := clampi(roundi(dot.z * 1.6), 6, 14)
+		for i in sides:
+			points.append(middle)
+			points.append(middle + Vector2.from_angle(TAU * i / sides) * dot.z)
+			points.append(middle + Vector2.from_angle(TAU * (i + 1) / sides) * dot.z)
+	if points.is_empty():
+		return null
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## Keeps a dot field for next time. Sizes change with the window, so old ones are let go now and then.
+static func _keep(key: String, mesh: ArrayMesh) -> void:
+	if _meshes.size() > 48:
+		_meshes.clear()
+	_meshes[key] = mesh
+
+
+## A rubber stamp: words in a double frame, tilted up to the slant, where the ink did not quite take
+## everywhere. `base` is the drawing transform the caller is using; it is put back afterwards.
+static func stamp(item: CanvasItem, center: Vector2, words: String, color: Color, size := 40,
+		base := Transform2D.IDENTITY) -> void:
+	var font: Font = title_font if title_font != null else ThemeDB.fallback_font
+	var width := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var parts := _stamp_parts(width, size)
+	item.draw_set_transform_matrix(base * Transform2D(-SLANT, center))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(words)
+	_worn_frame(item, Rect2(-parts.outer, parts.outer * 2.0), color, parts.thick, rng)
+	_worn_frame(item, Rect2(-parts.inner, parts.inner * 2.0), color, parts.thin, rng)
+	item.draw_string(font, Vector2(-width / 2.0, size * 0.36), words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	item.draw_set_transform_matrix(base)
+
+
+## The half-sizes of a stamp's two frames, round words `width` wide in type `size` high, and their weights.
+static func _stamp_parts(width: float, size: int) -> Dictionary:
+	var thick := maxf(3.0, size * 0.1)
+	var thin := maxf(RULE, size * 0.045)
+	var gap := maxf(3.0, size * 0.16)
+	var inner := Vector2(width / 2.0 + gap * 1.5, size * 0.38 + gap)
+	var outer := inner + Vector2.ONE * (thin / 2.0 + maxf(2.0, size * 0.07) + thick / 2.0)
+	return { inner = inner, outer = outer, thick = thick, thin = thin }
+
+
+static func _worn_frame(item: CanvasItem, box: Rect2, color: Color, width: float, rng: RandomNumberGenerator) -> void:
+	var corners := [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]
+	for i in 4:
+		var from: Vector2 = corners[i]
+		var to: Vector2 = corners[(i + 1) % 4]
+		var length := from.distance_to(to)
+		var at := -width / 2.0
+		while at < length + width / 2.0:
+			var piece := rng.randf_range(length * 0.12, length * 0.4)
+			var way := (to - from) / maxf(length, 1.0)
+			item.draw_line(from + way * at, from + way * minf(at + piece, length + width / 2.0), color, width * rng.randf_range(0.75, 1.0))
+			at += piece + (rng.randf_range(width * 0.3, width * 1.1) if rng.randf() < 0.4 else 0.0)
 
 
 ## Puts `content` in the middle of `parent`, scrolling if it is too tall.

@@ -1,7 +1,9 @@
 [style.default]
-color = "white"
-target_color = "#ffbf26"
-outline = "black"
+color = "#f6f0e4"                             # paper
+target_color = "#ff8a1f"                      # weak-point orange
+support_color = "#2fd5ec"                     # truth cyan, for what to agree with
+outline = "#0f0d16"                           # ink
+drop = "#0f0d16"
 
 [style.shout]
 size = 1.5

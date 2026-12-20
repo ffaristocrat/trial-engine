@@ -24,6 +24,8 @@ var uses_mouse := false
 var _game := ""
 var introducing := false
 var solution_caption := ""
+## What the solution meant, for the colour of its cut-in: "weak" rebuts, "support" agrees, "lie" lies, "" solves.
+var solution_meaning := ""
 var _over := false
 var _notice := Look.label("", 26)
 var _notice_for := 0.0
@@ -59,6 +61,7 @@ func begin(of_config: Dictionary, of_ctx: SegmentContext) -> void:
 		label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_notice.offset_top = notice_height()
 	_banner.offset_top = -60
+	_banner.visible = false
 	if _can_transition():
 		introducing = true
 		await _transition(false)
@@ -73,7 +76,7 @@ func _transition(won: bool) -> void:
 	# Disable the whole subtree, including child inputs, tweens and the rhythm track.
 	var card := GameTransition.new()
 	add_child(Look.fill(card))
-	card.setup(ctx, _game, won, solution_caption)
+	card.setup(ctx, _game, won, solution_caption, solution_meaning)
 	process_mode = Node.PROCESS_MODE_DISABLED
 	await card.cleared
 	process_mode = Node.PROCESS_MODE_INHERIT
@@ -173,8 +176,10 @@ func notice(text: String) -> void:
 
 func banner(text: String) -> void:
 	_banner.text = text
+	_banner.visible = text != ""
 	_banner.scale = Vector2.ONE
 	_banner.modulate.a = 1.0
+	Look.strip(_banner, Look.ink(GameTransition.MEANINGS.get(solution_meaning, "accent")))
 
 
 func _process(delta: float) -> void:

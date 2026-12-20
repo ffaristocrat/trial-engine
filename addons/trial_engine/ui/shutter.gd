@@ -17,14 +17,16 @@ func _open(value: float) -> void:
 	queue_redraw()
 
 
+## Two halves of ink part from a split that leans at the slant, each edge printed with a yellow strip and a
+## paper rule behind it.
 func _draw() -> void:
-	var skew := size.y * 0.19
+	var skew := size.y * Look.LEAN
 	for direction: int in [-1, 1]:
 		var edge := size.x * (0.5 + direction)
 		var x := size.x * 0.5 + direction * (size.x + skew + 100) * 0.5 * (1.0 - pow(1.0 - amount, 2))
 		var top := Vector2(x + skew * 0.5, 0)
 		var bottom := Vector2(x - skew * 0.5, size.y)
 		draw_colored_polygon([Vector2(edge, 0), top, bottom, Vector2(edge, size.y)], Look.back)
-		for distance in [0, 16, 24]:
-			var offset := Vector2(direction * distance, 0)
-			draw_line(top + offset, bottom + offset, Look.accent, 10 if distance == 0 else 2, true)
+		var inward := Vector2(direction * 12, 0)
+		draw_colored_polygon([top, top + inward, bottom + inward, bottom], Look.accent)
+		draw_line(top + inward * 1.8, bottom + inward * 1.8, Look.text_color, Look.RULE)

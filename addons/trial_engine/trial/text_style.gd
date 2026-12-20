@@ -8,8 +8,9 @@ const Markup := preload("../stage/markup.gd")
 const Motion := preload("motion.gd")
 const Options := preload("../ui/options.gd")
 
-const DEFAULTS := { font = "", size = 1.0, color = "white", target_color = "#ffbf26", support_color = "#5cc8ff",
-		outline = "black", strip = "none" }
+## Paper type with an ink outline and an ink drop; weak points in orange and agreement in cyan.
+const DEFAULTS := { font = "", size = 1.0, color = "#f6f0e4", target_color = "#ff8a1f", support_color = "#2fd5ec",
+		outline = "#0f0d16", drop = "#0f0d16", strip = "none" }
 const TIMING := { average_line = 5.0, average_syllables = 15.0, length_effect = 0.8, shortest = 2.0 }
 
 var _content: RefCounted

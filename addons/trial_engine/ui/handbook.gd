@@ -110,17 +110,24 @@ func _show_map() -> void:
 			extra[1].call()))
 
 
-func _entry(text: String, preview: Callable) -> void:
+func _entry(text: String, preview: Callable) -> Button:
 	var button := Look.button(text, preview)
 	button.focus_entered.connect(preview)
 	_list.add_child(button)
+	return button
 
 
+## Clue names are on paper labels. One not looked at yet is stamped new, until the handbook is next opened.
 func _show_clues() -> void:
+	var read: Dictionary = _runner.state.data.get_or_add("read", {})
 	for clue: String in _runner.state.belongings("clues"):
 		var data: Dictionary = _runner.state.clue_now(clue, _runner.graph())
-		_entry(data.get("name", clue), func() -> void:
-			_show_detail(data.get("name", clue), [data.get("text", "")], _picture(data)))
+		var entry := _entry(data.get("name", clue), func() -> void:
+			read[clue] = true
+			_show_detail(data.get("name", clue), [data.get("text", "")], _picture(data), true))
+		Look.paper_button(entry)
+		if not read.has(clue) and Look.graphics:
+			Look.stamp_on(entry, _content.term("new").to_upper()).name = "New"
 
 
 func _show_people() -> void:
@@ -135,7 +142,9 @@ func _show_people() -> void:
 			for entry: Dictionary in data.get("profile", []):
 				if not entry.has("when") or _runner.state.holds(entry.when, _runner.graph()):
 					lines.append(entry.text)
-			_show_detail(data.get("name", name), lines, portraits.picture(name, "default", status)))
+			# The dead and the missing are shown as they are in court: greyed, with a stamp over them.
+			var face := portraits.marked(name, status) if status in ["dead", "unknown"] else portraits.picture(name, "default", status)
+			_show_detail(data.get("name", name), lines, face))
 
 
 func _show_gifts() -> void:
@@ -147,9 +156,13 @@ func _show_gifts() -> void:
 			_show_detail(data.get("name", gift), [data.get("text", "")], _picture(data))))
 
 
-func _show_detail(title: String, lines: Array, picture: Texture2D) -> void:
+func _show_detail(title: String, lines: Array, picture: Texture2D, label := false) -> void:
 	_clear(_detail)
-	_detail.add_child(Look.title(title, 30))
+	var heading := Look.title(title, 30)
+	if label:
+		Look.paper_label(heading)
+		heading.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_detail.add_child(heading)
 	if picture != null:
 		var frame := TextureRect.new()
 		frame.texture = picture

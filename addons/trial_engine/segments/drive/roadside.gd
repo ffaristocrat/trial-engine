@@ -117,7 +117,7 @@ static func _panel(surface: SurfaceTool, points: Array) -> void:
 
 static func gantry(game: Control, text: String, tint: Color) -> Node3D:
 	var frame := Node3D.new()
-	var ink := Color("051235")
+	var ink := Look.back
 	frame.add_child(game._lit(Vector3(9.4,1.65,.14),Vector3(0,4.7,0),ink))
 	for side in [-1,1]:
 		frame.add_child(game._lit(Vector3(.11,5.55,.15),Vector3(side*4.62,2.77,0),tint))
@@ -140,9 +140,10 @@ static func gantry(game: Control, text: String, tint: Color) -> Node3D:
 
 static func strip(game: Control, i: int, side: float) -> Node3D:
 	var block := Node3D.new()
-	var pink := Color("ff2099")
-	var gold := Color("ffd565")
-	var trim: Color = [pink,gold,Color("ff72f2")][i%3]
+	# Neon in the house inks: despair pink, verdict yellow and noise magenta.
+	var pink := Look.health
+	var gold := Look.accent
+	var trim: Color = [pink,gold,Look.noise][i%3]
 	var h := 6.5 + fposmod(i*4.7+side,9.0)
 	var facade := ShaderMaterial.new()
 	facade.shader = preload("strip.gdshader")

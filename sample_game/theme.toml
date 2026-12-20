@@ -1,13 +1,20 @@
 # How the menus look. What people say in trials is in styles.toml.
+# These are the engine's own colours, spot-colour print, written out so they are easy to change.
 [color]
-back = "#14162b"
-accent = "#ffc94d"
-panel = "#141630eb"
-button = "#2c3150"
-dim = "#b9bddb"
+back = "#0f0d16"                              # ink
+panel = "#0f0d16eb"                           # ink, a little see-through
+outline = "#0f0d16"
+button = "#211d2c"                            # raised ink
+text = "#f6f0e4"                              # paper
+button_text = "#f6f0e4"
+dim = "#938da3"                               # ash
+accent = "#ffd23f"                            # verdict yellow: whatever is chosen, names, the clock
+focus = "#2fd5ec"                             # truth cyan
+health = "#ff2a7f"                            # despair pink
 
 [shape]
-corner = 10
+corner = 0
+border = 2
 
 [title]
 picture = "pictures/title.svg"

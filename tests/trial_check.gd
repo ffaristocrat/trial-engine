@@ -147,6 +147,17 @@ average_line = 4.0
 	var look := styles.look([{ color = "red" }, "shout", { size = 2.0 }])
 	check(look.color == "red" and look.size == 2.0, "levels add up, and the last wins")
 	check(styles.look([null, null, null]).color == "white", "levels may be missing")
+	var said: Node3D = preload("res://addons/trial_engine/trial/statement.gd").new()
+	said.motion = styles.motion([], "left")
+	said.build("[a]Plain[/a] words", styles.look([]), styles, [])
+	check(said._words.all(func(word: Dictionary) -> bool: return word.drop != null and word.drop.modulate.v < 0.1), "every word has an ink drop under it")
+	said.free()
+	said = preload("res://addons/trial_engine/trial/statement.gd").new()
+	said.motion = styles.motion([], "left")
+	said.build("Plain words", styles.look([{ drop = "none" }]), styles, [])
+	check(said._words.all(func(word: Dictionary) -> bool: return word.drop == null), "a style can leave the drop out")
+	said.free()
+	check(TextStyle.color(styles.look(["noise"]).color) == player.Look.noise, "noise has a built-in style, in the colour of a lie")
 	var motion := styles.motion(["dash", { angle = 20 }], "left")
 	check(motion.enter == "dash" and motion.travel == "drift" and motion.angle == 20 and motion.from == "left", "a change of one setting keeps the motion")
 	motion = styles.motion([{ from = "top" }, "slam"], "left")
@@ -310,7 +321,13 @@ func _check_court_scene() -> void:
 	check(ahead.angle_to(to) < 0.12, "and looks at them")
 	check(not court._people.has("odell") and court._pictures.has("odell"), "the dead have a picture instead")
 	var face: Image = court._pictures.odell.texture.get_image()
-	check(face.get_pixel(128, 128).r > 0.7 and face.get_pixel(128, 128).g < 0.2 and is_equal_approx(face.get_pixel(128, 60).r, face.get_pixel(128, 60).g), "in grey, with a red cross")
+	var near := func(a: Color, b: Color) -> bool: return Vector3(a.r, a.g, a.b).distance_to(Vector3(b.r, b.g, b.b)) < 0.02
+	var pink := 0
+	for y in range(124, 133):
+		for x in range(124, 133):
+			pink += 1 if near.call(face.get_pixel(x, y), player.Look.health) else 0
+	var top: Color = face.get_pixel(128, 60)
+	check(pink > 40 and (near.call(top, player.Look.back) or near.call(top, player.Look.text_color)), "in halftone, with a pink cross stamped over it")
 
 
 ## Spoken lines stay as long as their voice lasts.
@@ -508,6 +525,7 @@ func _check_transitions() -> void:
 	debate.land(_statement(debate, 0), "a")
 	await _frames(32)
 	check(not debate.can_process() and debate.get_child(-1).caption == player.content.term("call_weak") and debate._banner.text == "", "the portrait delivers the rebuttal once")
+	check(debate.get_child(-1).band_ink() == player.Look.target, "a rebuttal's cut-in is printed in the weak-point colour")
 	await _frames(85)
 
 
@@ -638,9 +656,18 @@ func _check_vote() -> void:
 	vote = await _open("ballot")
 	var level: int = player.runner.state.belongings("level").get("amount", 0)
 	vote.choose("cass")
+	check(await _until(func() -> bool: return vote.has_node("Guilty"), 400), "the vote stamps its result guilty")
 	check(await _until(func() -> bool: return player.runner.segment_id() == "verdict", 400), "the right vote leads to the verdict")
 	player.runner.finish("done")
 	check(player.runner.state.belongings("level").get("amount", 0) == level + 1, "finishing a trial raises the level")
+	var calm: bool = Options.now.calm
+	Options.now.calm = true
+	vote = await _open("ballot")
+	vote.choose("cass")
+	check(await _until(func() -> bool: return vote.has_node("Guilty"), 200) and vote.get_node("Guilty").scale == Vector2.ONE \
+			and vote.get_node("Guilty").modulate.a == 1.0, "for less movement the stamp is simply there")
+	Options.now.calm = calm
+	await _until(func() -> bool: return player.runner.segment_id() == "verdict", 400)
 
 
 func _check_comic() -> void:

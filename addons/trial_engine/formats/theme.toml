@@ -29,7 +29,7 @@ properties.others = { type = "array", items = { type = "string", x-file = true }
 type = "object"
 additionalProperties = false
 properties.corner = { type = "integer", minimum = 0 } # how round corners are, in pixels
-properties.border = { type = "integer", minimum = 0 } # the line round panels and buttons
+properties.border = { type = "integer", minimum = 0 } # the line round panels (in `text`) and buttons (in `outline`)
 
 # The title screen.
 [properties.title]
@@ -49,7 +49,7 @@ x-file = true
 type = "object"
 additionalProperties = false
 properties.transitions = { type = "boolean" } # trial game titles and solution cut-ins
-properties.graphics = { type = "boolean" } # decorative dials, rails and stripes
+properties.graphics = { type = "boolean" } # halftone, crop marks, tabs, stamps and rules
 properties.motion = { type = "boolean" }
 properties.response_ms = { type = "integer", minimum = 40, maximum = 500 }
 properties.button_height = { type = "integer", minimum = 36, maximum = 72 }
