@@ -29,7 +29,8 @@ func setup(content: RefCounted, runner: RefCounted, segment: Control) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Look.fill(self)
-	add_child(Look.backdrop(Color(0.05, 0.055, 0.09, 0.96)))
+	add_child(Look.backdrop(Color(Look.back, 0.97)))
+	Look.plate(self)
 	var whole := Look.column(18)
 	add_child(Look.fill(whole))
 	whole.offset_left = 60
@@ -58,14 +59,20 @@ func _ready() -> void:
 		scroll.follow_focus = true
 		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(side)
-		halves.add_child(scroll)
+		if side == _detail:
+			var card := Look.panel()
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			card.add_child(scroll)
+			halves.add_child(card)
+		else:
+			halves.add_child(scroll)
 	show_page(_tabs.get_child(0).get_meta("page"))
 
 
 func show_page(title: String) -> void:
 	page = title
 	for tab in _tabs.get_children():
-		tab.modulate = Look.accent if tab.get_meta("page", "") == title else Color.WHITE
+		Look.select_tab(tab, tab.get_meta("page", "") == title)
 	_clear(_list)
 	_clear(_detail)
 	call("_show_" + title)
@@ -103,11 +110,17 @@ func _show_map() -> void:
 			extra[1].call()))
 
 
+func _entry(text: String, preview: Callable) -> void:
+	var button := Look.button(text, preview)
+	button.focus_entered.connect(preview)
+	_list.add_child(button)
+
+
 func _show_clues() -> void:
 	for clue: String in _runner.state.belongings("clues"):
 		var data: Dictionary = _runner.state.clue_now(clue, _runner.graph())
-		_list.add_child(Look.button(data.get("name", clue), func() -> void:
-			_show_detail(data.get("name", clue), [data.get("text", "")], _picture(data))))
+		_entry(data.get("name", clue), func() -> void:
+			_show_detail(data.get("name", clue), [data.get("text", "")], _picture(data)))
 
 
 func _show_people() -> void:
@@ -117,12 +130,12 @@ func _show_people() -> void:
 			continue
 		var data: Dictionary = _content.get_named("character", name)
 		var status: String = _runner.state.data.status.get(name, "")
-		_list.add_child(Look.button(data.get("name", name), func() -> void:
+		_entry(data.get("name", name), func() -> void:
 			var lines := [data.get("title", "")]
 			for entry: Dictionary in data.get("profile", []):
 				if not entry.has("when") or _runner.state.holds(entry.when, _runner.graph()):
 					lines.append(entry.text)
-			_show_detail(data.get("name", name), lines, portraits.picture(name, "default", status))))
+			_show_detail(data.get("name", name), lines, portraits.picture(name, "default", status)))
 
 
 func _show_gifts() -> void:
@@ -136,7 +149,7 @@ func _show_gifts() -> void:
 
 func _show_detail(title: String, lines: Array, picture: Texture2D) -> void:
 	_clear(_detail)
-	_detail.add_child(Look.label(title, 28, Look.accent))
+	_detail.add_child(Look.title(title, 30))
 	if picture != null:
 		var frame := TextureRect.new()
 		frame.texture = picture

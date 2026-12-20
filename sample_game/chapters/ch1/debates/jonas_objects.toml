@@ -4,10 +4,13 @@ ammo = ["library_key", "chime_log"]
 
 [[statement]]
 wren.think = "Mira was in the library. [a]Nobody else could have got in[/a]."
+voice = "jonas_objects_1"
 weak.a = { library_key = "solved" }
 
 [[statement]]
 cass.smug = "Wren's right, for once."
+voice = "jonas_objects_2"
 
 [[statement]]
 mira.sad = "I was only there until eight."
+voice = "jonas_objects_3"

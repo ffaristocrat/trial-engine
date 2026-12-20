@@ -1,17 +1,25 @@
 segment_type = "drive"
-about = "The player steers along a road, collects letters that reveal a question, and drives through the right answer."
+about = "The player steers along a road, collects floating cubes that reveal a question, and drives through the right answer."
 scene = "drive.tscn"
 can_fail = true
 required = ["answers"]
 value = { "$ref" = "#/definitions/text" }             # the question
 
 [keys]
+checkpoints = { type = "array", maxItems = 2, items = { type = "object", required = ["question","correct","decoys"], properties = { question = { type = "string", x-text = true }, correct = { type = "string", x-text = true }, decoys = { type = "array", minItems = 1, maxItems = 3, items = { type = "string", x-text = true } } } } }
 answers = { type = "object", x-key-text = true, additionalProperties = { "$ref" = "#/definitions/answer" } }
 decoys = { type = "array", items = { type = "string", x-text = true } }    # wrong answers
 hint = { "$ref" = "#/definitions/hint" }
 
 [settings]
-letters = { gentle = 5, normal = 7, harsh = 9 }       # how many it takes to reveal the whole question
-road_speed = { gentle = 11, normal = 14, harsh = 18 } # metres per second
-obstacles = { gentle = 0.5, normal = 0.8, harsh = 1 } # how often there is something to avoid
+hills = 1.0 # elevation scale, 0 for a flat road
+collection_seconds = 20.0 # target time for a clean run before the answer gates
+motion_blur = 1.0
+neon_glow = 1.0
+letters = { gentle = 15, normal = 21, harsh = 27 }       # how many it takes to reveal the whole question
+road_speed = { gentle = 44, normal = 56, harsh = 72 } # metres per second
+obstacles = { gentle = 0.5, normal = 0.8, harsh = 1 } # traffic density
 time_limit = 0
+camera_distance = 6.3 # metres from the car's center
+relative_steering = false # capture the mouse and steer by displacement
+pickup_boost = 0.12 # fractional speed increase on a pickup, zero disables it

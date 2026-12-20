@@ -307,6 +307,9 @@
 				},
 				"text": {
 					"$ref": "#/definitions/text"
+				},
+				"voice": {
+					"type": "string"
 				}
 			},
 			"required": [
@@ -574,8 +577,17 @@
 						},
 						"type": "object"
 					},
+					"answer_voice": {
+						"additionalProperties": {
+							"type": "string"
+						},
+						"type": "object"
+					},
 					"camera": {
 						"$ref": "#/definitions/camera"
+					},
+					"voice": {
+						"type": "string"
 					}
 				},
 				"required": [
@@ -596,6 +608,9 @@
 		},
 		"question": {
 			"$ref": "#/definitions/text"
+		},
+		"scrum": {
+			"type": "boolean"
 		},
 		"team_debate": {
 			"type": "string"

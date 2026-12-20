@@ -27,6 +27,7 @@ func _run() -> void:
 	player = load("res://addons/trial_engine/player.tscn").instantiate()
 	player.game_file = "res://sample_game/game.toml"
 	root.add_child(player)
+	player.Look.transitions = false  # Drive the game from its first playable frame.
 	root.window_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouse and event.device != OURS:
 			_real += 1
@@ -99,29 +100,33 @@ func _run() -> void:
 			break
 		await process_frame
 	var phrase: Dictionary = duel.flying[0]
-	duel.reticle.at = duel.bounds(phrase.text).get_center() - Vector2(0, 150)
-	await _frames(2)
-	var hold := InputEventMouseButton.new()
-	hold.device = OURS
-	hold.position = MIDDLE
-	hold.button_index = MOUSE_BUTTON_LEFT
-	hold.pressed = true
-	Input.parse_input_event(hold)
-	for i in 10:
-		await _move(Vector2(0, 30))
-	hold = hold.duplicate()
-	hold.pressed = false
-	Input.parse_input_event(hold)
-	check(phrase.text.broken, "holding the button and sweeping cuts a phrase")
+	var mark: Vector2 = duel.target_point(phrase.text)
+	await _move(MIDDLE - mark, MIDDLE * 2 - mark)
+	check(not duel.aligned(mark), "the sword faces away on the opposite side")
+	await _move(mark - MIDDLE, mark)
+	check(duel.aligned(mark), "the sword follows an absolute mouse reversal")
+	await _click(mark)
+	check(phrase.text.broken, "aiming from the center and clicking cuts a phrase")
 
 	var comic := await _open("trial.toml/reconstruction")
 	await _click(comic._tray.get_child(0).get_global_rect().get_center())
 	check(comic.held != "", "a click picks up a piece")
-	await _click(comic._panels.get_child(0).get_global_rect().get_center())
+	await _click(comic._panels.get_child(1).get_global_rect().get_center())
 	check(comic.placed.size() == 1, "and another puts it in a panel")
 
 	var ride := await _open(QUIET + "ride")
-	check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "driving holds the mouse")
+	check(Input.mouse_mode == Input.MOUSE_MODE_HIDDEN, "driving follows the pointer")
+	await _move(Vector2(320,0),Vector2(960,360))
+	await _frames(22)
+	check(absf(ride.across-2.4)<0.1, "a mouse sweep reaches the right lane")
+	await _move(Vector2(500,0),Vector2(1460,360))
+	check(absf(ride._goal-2.4)<0.1, "outside motion leaves steering alone")
+	await _click(MIDDLE)
+	await _frames(22)
+	check(absf(ride.across)<0.1, "a click returns the car to center")
+	ride.relative_steering = true
+	ride.hold_mouse(true)
+	check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "relative steering captures the mouse")
 	for i in 5:
 		await _move(Vector2(50, 0))
 	await _frames(30)
@@ -175,11 +180,11 @@ func _open(place: String) -> Control:
 	return player.screen
 
 
-func _move(by: Vector2) -> void:
+func _move(by: Vector2, at := MIDDLE) -> void:
 	var event := InputEventMouseMotion.new()
 	event.device = OURS
-	event.position = MIDDLE
-	event.global_position = MIDDLE
+	event.position = at
+	event.global_position = at
 	event.relative = by
 	event.screen_relative = by
 	Input.parse_input_event(event)

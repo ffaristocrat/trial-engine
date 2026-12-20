@@ -307,6 +307,9 @@
 				},
 				"text": {
 					"$ref": "#/definitions/text"
+				},
+				"voice": {
+					"type": "string"
 				}
 			},
 			"required": [
@@ -614,6 +617,76 @@
 					"type": "array"
 				},
 				"title": {
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"interface": {
+			"additionalProperties": false,
+			"properties": {
+				"button_height": {
+					"maximum": 72,
+					"minimum": 36,
+					"type": "integer"
+				},
+				"button_size": {
+					"maximum": 32,
+					"minimum": 14,
+					"type": "integer"
+				},
+				"dialogue_fov": {
+					"maximum": 42,
+					"minimum": 16,
+					"type": "integer"
+				},
+				"graphics": {
+					"type": "boolean"
+				},
+				"motion": {
+					"type": "boolean"
+				},
+				"response_ms": {
+					"maximum": 500,
+					"minimum": 40,
+					"type": "integer"
+				},
+				"title_size": {
+					"maximum": 96,
+					"minimum": 24,
+					"type": "integer"
+				},
+				"transitions": {
+					"type": "boolean"
+				}
+			},
+			"type": "object"
+		},
+		"minigame_logos": {
+			"additionalProperties": false,
+			"properties": {
+				"blocks": {
+					"type": "string"
+				},
+				"debate": {
+					"type": "string"
+				},
+				"drive": {
+					"type": "string"
+				},
+				"duel": {
+					"type": "string"
+				},
+				"reconstruct": {
+					"type": "string"
+				},
+				"rhythm": {
+					"type": "string"
+				},
+				"team_debate": {
+					"type": "string"
+				},
+				"word": {
 					"type": "string"
 				}
 			},

@@ -7,5 +7,5 @@ value = { type = "string", x-names = "duel" }
 [settings]
 time_limit = { gentle = 120, normal = 90, harsh = 60 }      # seconds
 phrase_time = { gentle = 1.3, normal = 1, harsh = 0.8 }     # on how long each phrase takes to reach you
-free_aim = false                                            # cuts of any length
-aim_sway = 0
+free_aim = false                                            # wider angular tolerance
+angle_window = { gentle = 12, normal = 8, harsh = 5 }       # degrees either side

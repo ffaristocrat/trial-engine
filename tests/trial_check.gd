@@ -27,6 +27,9 @@ func _run() -> void:
 	Options.reset()  # not whatever this computer's player has chosen
 	player.saves.folder = "user://saves/trial_check"
 	await _frames(3)
+	_check_logos()
+	await _check_transitions()
+	player.Look.transitions = false  # Remaining tests start on the first playable frame.
 	_check_styles()
 	_check_settings()
 	await _check_debate()
@@ -34,6 +37,7 @@ func _run() -> void:
 	await _check_lie_and_absorb()
 	await _check_losing()
 	await _check_court_scene()
+	await _check_voices()
 	await _check_marked_pictures()
 	await _check_questions()
 	await _check_word()
@@ -202,6 +206,14 @@ func _check_debate() -> void:
 	await _frames(60)
 	Input.action_release("trial_slow")
 	check(debate.focus < focus - 0.8 and time - debate.time_left < 0.5, "focus slows time, and runs down")
+	# Hurry speeds up testimony without draining the trial clock any faster.
+	time = debate.time_left
+	Input.action_press("trial_hurry")
+	await _frames(12)
+	check(debate.gauges.fast_forward and absf(time-debate.time_left-0.2) < 0.04, "hurry leaves the countdown at real time")
+	Input.action_release("trial_hurry")
+	await _frames(2)
+	check(not debate.gauges.fast_forward, "releasing hurry restores normal speed")
 	# The answer.
 	await _aim(debate, 0, "a")
 	_load_clue(debate, "stopped_clock")
@@ -299,6 +311,46 @@ func _check_court_scene() -> void:
 	check(not court._people.has("odell") and court._pictures.has("odell"), "the dead have a picture instead")
 	var face: Image = court._pictures.odell.texture.get_image()
 	check(face.get_pixel(128, 128).r > 0.7 and face.get_pixel(128, 128).g < 0.2 and is_equal_approx(face.get_pixel(128, 60).r, face.get_pixel(128, 60).g), "in grey, with a red cross")
+
+
+## Spoken lines stay as long as their voice lasts.
+func _check_voices() -> void:
+	var said := func(who: String, name: String) -> float:
+		return load(GAME + "characters/%s/voice/%s.wav" % [who, name]).get_length()
+	Options.now.auto_read = true
+	var scene: Control = await _open("opening")
+	scene.advance()
+	scene.advance()
+	var long: float = said.call("jonas", "opening_1")
+	check(long > 2.0 and is_equal_approx(scene._voice_left, long) and scene._sounds._players.voice.playing, "a voiced line is said: %.2f s" % long)
+	var frames := 0
+	while scene._name.text == "Jonas Pike" and frames < 1000:
+		await _frames(1)
+		frames += 1
+	check(absf(frames / 60.0 - (long + scene.AFTER_VOICE)) < 0.1, "and moves on by itself once it has been said: %.2f s" % (frames / 60.0))
+	scene.advance()
+	check(not scene._sounds._players.voice.playing or scene._voice_left > 0.0, "moving on stops the last voice")
+	Options.now.auto_read = false
+
+	var debate: Control = await _open("time_of_death")
+	await _until(func() -> bool: return not _statement(debate, 0).is_empty())
+	var statement: Dictionary = _statement(debate, 0)
+	long = said.call("mira", "time_of_death_1")
+	check(is_equal_approx(statement.text.lifetime, long + debate.AFTER_VOICE), "a debate statement stays while it is said: %.2f s" % statement.text.lifetime)
+
+	var duel: Control = await _open("cover_duel")
+	await _until(func() -> bool: return duel.flying.size() > 0, 300)
+	long = said.call("cass", "cass_presses_1")
+	check(is_equal_approx(duel.flying[0].text.lifetime, maxf(long / duel.EVERY, 1.8) * duel.ctx.setting("phrase_time")) and duel._wait >= long - 0.05,
+			"a duel phrase arrives once it has been said, and the next waits")
+
+	Options.now.voices = 0.0
+	debate = await _open("time_of_death")
+	await _until(func() -> bool: return not _statement(debate, 0).is_empty())
+	statement = _statement(debate, 0)
+	var styles := TextStyle.new(player.content)
+	check(is_equal_approx(statement.text.lifetime, styles.time_for("I heard the clock chime nine, so he was still alive.")), "with voices off, text keeps its own time")
+	Options.now.voices = 1.0
 
 
 func _check_marked_pictures() -> void:
@@ -404,29 +456,110 @@ func _check_questions() -> void:
 	check(await _until(func() -> bool: return player.runner.segment_id() == "reconstruction", 100), "the right option moves on")
 
 
+func _check_logos() -> void:
+	const Card := preload("res://addons/trial_engine/trial/game_transition.gd")
+	for game: String in Card.TITLES:
+		check(Card.title_art(player.content, game) != null, game + " has default artwork")
+	var custom := preload("res://addons/trial_engine/content/content.gd").new()
+	custom.open(GAME + "game.toml", {
+		GAME + "strings.toml": 'word_title = "Test"\ndrive_title = "New route"',
+		GAME + "theme.toml": '[minigame_logos]\ndrive = "pictures/title.svg"\nduel = ""\nblocks = "missing.png"',
+	})
+	check(Card.title_art(custom, "drive") == load(GAME + "pictures/title.svg"), "custom art wins")
+	for game: String in ["word", "duel", "blocks"]:
+		check(Card.title_art(custom, game) == null, game + " falls back to lettering")
+	check(Card.title_art(custom, "rhythm") != null, "unrelated logos stay intact")
+
+
+func _check_transitions() -> void:
+	var word: Control = await _open("what_jammed_it")
+	var clock: float = word.time_left
+	await _frames(18)
+	check(not word.can_process() and word.time_left == clock, "title holds the clock")
+	await _action("trial_fire")
+	await _frames(14)
+	check(word.can_process() and word.typed == "" and word.mistakes == 0 and word._reload <= 0, "skip never fires a shot")
+	while not word.wanted().is_empty():
+		word.spell(word.wanted()[0])
+	check(await _until(func() -> bool: return player.screen == word and not word.can_process(), 40), "solution cut-in starts within the final hit")
+	check(word.get_child(-1).closing and word.get_child(-1).face != null, "solution cut-in uses the protagonist")
+	await _frames(80)
+	check(player.screen != word, "the solution returns to the story")
+	word = await _open("what_jammed_it")
+	await _frames(110)
+	check(word.can_process(), "the title also clears automatically")
+	word.lose()
+	await _frames(56)
+	check(player.screen != word, "failure skips the solution cut-in")
+	var debate: Control = await _open("time_of_death")
+	check(debate.introducing and debate.court.is_settling(), "the first speaker is already framed under the title")
+	await _frames(24)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	Input.parse_input_event(click)
+	await _frames(2)
+	click.pressed = false
+	Input.parse_input_event(click)
+	await _frames(14)
+	check(not debate.introducing and debate._reload <= 0, "mouse dismisses the title without firing")
+	await _until(func() -> bool: return not _statement(debate, 0).is_empty(), 100)
+	_load_clue(debate, "stopped_clock")
+	debate.land(_statement(debate, 0), "a")
+	await _frames(32)
+	check(not debate.can_process() and debate.get_child(-1).caption == player.content.term("call_weak") and debate._banner.text == "", "the portrait delivers the rebuttal once")
+	await _frames(85)
+
+
 func _check_word() -> void:
 	var word: Control = await _open("what_jammed_it")
-	check(word._slots.text == "_ _ I _ _ _ _" or word._slots.text.count("_") == 6, "one letter of seven is given: %s" % word._slots.text)
+	check(" ".join(word.shown) == "_ _ I _ _ _ _" or " ".join(word.shown).count("_") == 6, "one letter of seven is given: %s" % " ".join(word.shown))
 	check(await _until(func() -> bool: return word.flying.size() >= 5, 600), "letters fill the room")
 	check(word.flying.any(func(letter: Dictionary) -> bool: return letter.letter == "H"), "the one that is needed is among them")
-	# Shoot the first letter for real.
-	await _until(func() -> bool:
-		return word.flying.any(func(letter: Dictionary) -> bool: return letter.letter == "H" and letter.text.age > letter.text.lifetime * 0.4 and letter.text.age < letter.text.lifetime * 0.6))
-	for letter: Dictionary in word.flying:
-		if letter.letter == "H" and absf(letter.text.age / letter.text.lifetime - 0.5) < 0.12:
-			var rect: Rect2 = letter.text.areas[0].rect
-			for i in 8:
-				word.reticle.at = word._camera.unproject_position(letter.text.to_global(Vector3(rect.get_center().x, rect.get_center().y, 0)))
-				word.court.lean = (word.reticle.at / word.size - Vector2(0.5, 0.5)) * 2.0
-				word.court._place_camera()
+	check(word.court == null and word.flying.size() == 16, "the search field opens fully populated")
+	for orb: Dictionary in word.flying:
+		if orb.letter == "H" and orb.center.x > 50 and orb.center.x < 1230:
+			word.reticle.at = word.field.position + word.field.scale * orb.center
 			break
+	check(word.aimed_at().get("kind") == "target", "the reticle aims in field coordinates")
 	await _action("trial_fire")
 	check(await _until(func() -> bool: return word.typed == "H", 60), "shooting it spells it: '%s'" % word.typed)
+	check(word._reload <= 0 and word.reticle.reload == 0, "the next shot is available at impact")
+	check(word.field._radius == 0 and word.field.light_at(Vector2(640,360)) == 0, "the unlit field starts dark")
+	word.reticle.at = Vector2(45,45)
+	Input.action_press("trial_slow")
+	await _frames(16)
+	var early: float = word.field._radius
+	check(early > 0 and word.gauges.focus < 1, "focus widens the lens and costs energy")
+	await _frames(45)
+	check(word.field._radius > early and word.field.light_at(Vector2(640,360)) == 1 and word.field.light_at(Vector2(640,50)) == 0, "the circle grows around the center independently of aim")
+	Input.action_release("trial_slow")
+	await _frames(32)
+	check(word.field._radius == 0, "the circle disappears after release")
+	var beam: float = word.field._beam
+	check(word.field.light_at(Vector2(beam,300)) == 1 and word.field.light_at(Vector2(beam+80,300)) == 0, "only the narrow wave reveals letters between holds")
+	var sample: Dictionary = word.flying[0]
+	var original: Vector2 = sample.center
+	sample.center = Vector2(beam,300)
+	word.field.advance(0,false,false)
+	sample.center = Vector2(1200,350)
+	word.field.advance(0.12,false,false)
+	check(sample.glow > 0 and word.field.light_at(sample.center) == 0, "letters linger without extending the portrait mask")
+	word.field.advance(0.6,false,false)
+	check(sample.glow == 0, "unlit letters fade away")
+	sample.center = original
+	var calm: bool = Options.now.calm
+	Options.now.calm = true
+	var still: Vector2 = word.flying[0].center
+	await _frames(6)
+	check(word.flying[0].center == still and word.field._calm and word.field._beam < 0, "reduced motion reveals stationary targets")
+	Options.now.calm = calm
 	word.spell("Q")
 	check(word.mistakes == 1 and word.typed == "H", "a letter that does not belong is a mistake")
 	while not word._over:
 		word.spell(word.wanted()[0])
 	check(word.typed == "HAIRPIN", "given letters are passed over")
+	check(word.field.solved, "the final letter triggers the reveal")
 	check(await _until(func() -> bool: return player.runner.segment_id() == "questions", 200), "the whole word answers it")
 	# Several answers, spaces and a small alphabet.
 	var text := FileAccess.get_file_as_string(TRIAL).replace("answers.HAIRPIN = \"solved\"", "answers.\"hair pin\" = \"solved\"\nanswers.HAIRGRIP = \"solved\"")
@@ -436,7 +569,7 @@ func _check_word() -> void:
 		word.spell(letter)
 	check(word.wanted() == [" ", "G"] or word.wanted() == ["G", " "], "two answers are open: %s" % [word.wanted()])
 	word.spell("G")
-	check(word.possible() == ["HAIRGRIP"] and word._slots.text.begins_with("H A I R G"), "and one is left")
+	check(word.possible() == ["HAIRGRIP"] and " ".join(word.shown).begins_with("H A I R G"), "and one is left")
 	player.content = whole
 
 
@@ -446,43 +579,53 @@ func _check_duel() -> void:
 	check(await _until(func() -> bool: return duel.flying.size() > 0, 300), "phrases come")
 	var phrase: Dictionary = duel.flying[0]
 	await _until(func() -> bool: return phrase.text.age > 0.8)
-	# A real sweep: hold the button and cross the phrase.
-	var box: Rect2 = duel.bounds(phrase.text)
-	check(box.size.x > 80 and duel.get_viewport_rect().grow(200).encloses(box), "a phrase covers part of the screen: %s" % box)
-	duel.reticle.at = box.get_center() - Vector2(0, 160)
-	await _frames(2)
-	Input.action_press("trial_fire")
-	for i in 16:
-		duel.reticle.at += Vector2(0, 20)
-		await _frames(1)
-	Input.action_release("trial_fire")
-	check(phrase.text.broken and duel.mistakes == 0, "a sweep across it cuts it down")
-	# Without the button, nothing is cut.
-	await _until(func() -> bool: return duel.flying.any(func(other: Dictionary) -> bool: return not other.text.broken and other.text.age > 0.5))
-	phrase = duel.flying.filter(func(other: Dictionary) -> bool: return not other.text.broken)[0]
-	duel.reticle.at = duel.bounds(phrase.text).get_center() - Vector2(0, 160)
-	for i in 16:
-		duel.reticle.at += Vector2(0, 20)
-		await _frames(1)
-	check(not phrase.text.broken, "moving without the button does nothing")
+	var point: Vector2 = duel.target_point(phrase.text)
+	var bearing: Vector2 = (point - duel.size / 2).normalized()
+	duel.direction = bearing.rotated(duel.tolerance + 0.02)
+	await _action("trial_fire")
+	check(not phrase.text.broken, "just outside the angle is a miss")
+	duel.direction = bearing
+	duel.fire()
+	check(not phrase.text.broken, "the sword has to recover after a miss")
+	await _frames(17)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = duel.target_point(phrase.text)
+	duel.direction = -bearing
+	duel._unhandled_input(click)
+	check(duel.aligned(click.position), "a click updates aim even without a motion event")
+	check(phrase.text.broken and duel.mistakes == 0, "a precise slash cuts the word")
+	check(duel._split.goal < 0.5 and duel._blade.cleared == 1, "a cut advances the player side once")
+	var lead: float = duel._split.goal
 	check(await _until(func() -> bool: return duel.mistakes == 1, 600), "a phrase that gets through costs health")
-	# Cut the rest.
+	check(duel._split.goal > lead, "a missed cut gives the opponent ground")
 	await _until(func() -> bool:
 		for other: Dictionary in duel.flying:
-			duel._sweep += 1
-			duel.sweep(duel.bounds(other.text).position, duel.bounds(other.text).end)
+			if not other.text.broken and other.text.age > 0.4:
+				duel.direction = (duel.target_point(other.text) - duel.size / 2).normalized()
+				duel.fire()
 		return not duel.in_rounds(), 3000)
 	check(not duel.in_rounds() and duel.round_now == 2, "after both rounds comes the last phrase")
-	await _frames(60)
-	_load_clue(duel, "stopped_clock")
-	duel.answer_last_phrase()
+	await _frames(70)
+	var settled: Vector2 = duel.target_point(duel.last_phrase)
+	duel.court.advance(40.0)
+	duel.advance_last_phrase(40.0)
+	check(settled.distance_to(duel.target_point(duel.last_phrase)) < 1.0, "the gold mark stays fixed during a long evidence selection")
+	check(duel.get_viewport_rect().has_point(duel.target_point(duel.last_phrase)), "the final target stays on screen while choosing evidence")
+	duel.direction = (duel.target_point(duel.last_phrase) - duel.size / 2).normalized()
+	duel.fire()
+	check(duel.loaded == -1 and duel.mistakes == 1 and not duel._over, "the player must select evidence")
+	await _action("trial_next")
+	duel.fire()
 	check(duel.mistakes == 2 and not duel._over, "the wrong clue does not end it")
-	var rect: Rect2 = duel.last_phrase.areas.filter(func(area: Dictionary) -> bool: return area.target == "a")[8].rect
-	for i in 8:
-		duel.reticle.at = duel._camera.unproject_position(duel.last_phrase.to_global(Vector3(rect.get_center().x, rect.get_center().y, 0)))
-		duel.court.lean = (duel.reticle.at / duel.size - Vector2(0.5, 0.5)) * 2.0
-		duel.court._place_camera()
-	_load_clue(duel, "library_key")
+	await _frames(25)
+	await _action("trial_next")
+	duel.direction = -(duel.target_point(duel.last_phrase) - duel.size / 2).normalized()
+	duel.fire()
+	check(not duel._over and duel.mistakes == 2, "the correct clue still requires the correct angle")
+	await _frames(18)
+	duel.direction = (duel.target_point(duel.last_phrase) - duel.size / 2).normalized()
 	await _action("trial_fire")
 	check(await _until(func() -> bool: return player.runner.segment_id() == "mira_confides", 200), "the right one does, and wins")
 
@@ -502,27 +645,49 @@ func _check_vote() -> void:
 
 func _check_comic() -> void:
 	var comic: Control = await _open("reconstruction")
-	check(comic.gaps() == [0, 1] and comic._check.disabled, "a page has gaps to fill")
+	check(comic.gaps() == [0, 1], "a page has gaps to fill")
 	comic.pick_up("hairpin")
 	comic.put(0)
+	check(comic.mistakes == 1 and comic.placed.is_empty() and comic.held == "", "wrong panel rejected immediately")
 	comic.pick_up("library_key")
 	comic.put(1)
-	comic.check_page()
-	check(comic.mistakes == 1 and comic.placed == { 1: "library_key" }, "wrong pieces fall out, and right ones stay")
+	var card: Control = comic._panels.get_child(1)
+	check(card.disabled and card.art != null and card.art == comic._tray.get_child(0).art, "a correct panel locks with the same illustration")
+	comic.put(1)
+	comic.browse(1)
+	check(comic.placed.is_empty() and comic._tray.get_child(0).disabled, "used panels stay locked across pages")
+	comic.browse(0)
+	check(comic.placed == {1:"library_key"}, "browsing keeps completed panels")
 	comic.pick_up("coins")
 	comic.put(0)
-	comic.check_page()
-	check(comic.page == 1 and comic.placed.is_empty(), "a right page leads to the next")
+	await _frames(50)
+	check(comic.page == 1 and comic.placed.is_empty(), "a complete page advances automatically")
+	comic.browse(0)
+	comic.put(0)
+	check(comic.placed.size() == 2, "solved pages can be reviewed without editing")
+	comic.browse(1)
 	comic.pick_up("umbrella")
-	comic.put(0)
-	comic.put(0)
-	check(comic.held == "umbrella", "a placed piece can be picked up again")
 	comic.put(1)
 	comic.pick_up("hairpin")
 	comic.put(0)
-	comic.check_page()
+	await _frames(50)
 	check(comic._telling, "the finished story is told")
-	for i in 10:
+	var wide: Rect2 = comic._wide(0)
+	await _frames(90)
+	var close_up: Rect2 = comic._view
+	check(close_up.size.x < wide.size.x and close_up.get_center().x < wide.get_center().x, "camera pushes into the first panel")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	comic._input(click)
+	await _frames(60)
+	check(comic._panel_now == 1 and comic._view.get_center().y > close_up.get_center().y, "click pans down to the next panel")
+	var calm: bool = Options.now.calm
+	Options.now.calm = true
+	await _frames(2)
+	check(comic._view == wide, "reduced motion holds the whole page")
+	Options.now.calm = calm
+	for i in 8:
 		comic._skip = true
 		await _frames(2)
 	check(await _until(func() -> bool: return player.runner.segment_id() == "ballot", 1500), "and then the trial goes on")

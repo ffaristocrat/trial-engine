@@ -17,6 +17,7 @@ var _content: RefCounted
 var _saves: Saves
 var _state: RefCounted
 var _menu: VBoxContainer
+var _scroll: ScrollContainer
 ## Whether the part being played is one that can be lost, and so skipped.
 var can_skip := false
 
@@ -30,15 +31,22 @@ func setup(content: RefCounted, saves: Saves, state: RefCounted) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Look.fill(self)
-	add_child(Look.backdrop(Color(0, 0, 0, 0.65)))
+	add_child(Look.backdrop(Color(Look.back, 0.85)))
+	Look.plate(self)
 	_show_menu()
 
 
 func _show_menu() -> void:
 	if _menu != null:
-		_menu.get_parent().queue_free()
+		_scroll.queue_free()
 	_menu = Look.column(8)
-	Look.centre(self, _menu)
+	var card := Look.panel(Look.panel_color, 28)
+	_scroll = Look.centre(self, card)
+	card.add_child(_menu)
+	_menu.custom_minimum_size.x = 460
+	var heading := Look.title(_content.term("trial_pause"), 32)
+	heading.uppercase = true
+	_menu.add_child(heading)
 	_menu.add_child(Look.button(_content.term("resume"), resumed.emit))
 	_menu.add_child(Look.button(_content.term("restart_segment"), restart.emit))
 	if can_skip and Options.now.can_skip:
@@ -52,6 +60,7 @@ func _show_menu() -> void:
 		keep.custom_minimum_size.x = 110
 		var open := Look.button("%s: %s" % [_content.term("load"), save.get("label", _content.term("empty_slot"))], load_game.emit.bind(slot))
 		open.custom_minimum_size.x = 226
+		open.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		open.clip_text = true
 		open.disabled = save.is_empty()
 		row.add_child(keep)
@@ -68,7 +77,7 @@ func _show_menu() -> void:
 func open_options() -> void:
 	var page := OptionsPage.new()
 	page.setup(_content, _saves)
-	_menu.get_parent().visible = false
+	_scroll.visible = false
 	add_child(page)
 	page.closed.connect(func() -> void:
 		page.queue_free()

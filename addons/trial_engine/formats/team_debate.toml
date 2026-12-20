@@ -8,6 +8,7 @@ team_debate = { type = "string" }
 question = { "$ref" = "#/definitions/text" }
 hint = { "$ref" = "#/definitions/hint" }
 ours = { type = "array", items = { type = "string", x-names = "character" } }
+scrum = { type = "boolean" }
 
 [properties.clash]
 type = "array"
@@ -20,4 +21,6 @@ additionalProperties = { "$ref" = "#/definitions/speech" }
 
 [properties.clash.items.properties]
 answer = { type = "object", x-key-names = "character", additionalProperties = { "$ref" = "#/definitions/text" } }
+voice = { type = "string" }                                           # what the other side says
+answer_voice = { type = "object", x-key-names = "character", additionalProperties = { type = "string" } }
 camera = { "$ref" = "#/definitions/camera" }

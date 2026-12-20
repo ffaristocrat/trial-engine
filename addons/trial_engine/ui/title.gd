@@ -40,13 +40,17 @@ func _ready() -> void:
 		behind.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		behind.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(Look.fill(behind))
+	var side: String = theme.get("side", "left" if Look.graphics and picture == "" else "centre")
+	Look.plate(self, side, picture != "")
 	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(Look.fill(_front))
-	match theme.get("side", "centre"):
+	match side:
 		"left":
 			_front.anchor_right = 0.45
 		"right":
 			_front.anchor_left = 0.55
+	_menu.custom_minimum_size.x = 460
+	_menu.add_theme_constant_override("separation", 9)
 	Look.centre(_front, _menu)
 	var logo: String = _content.asset(theme.get("logo", ""))
 	if logo != "":
@@ -57,15 +61,23 @@ func _ready() -> void:
 		mark.custom_minimum_size = Vector2(460, 180)
 		_menu.add_child(mark)
 	else:
-		var name := Look.title(_content.game.get("title", ""), 52)
+		var name := Look.title(_content.game.get("title", ""), Look.title_size)
+		name.uppercase = Look.graphics
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		Look.outline(name, 12)
+		Look.outline(name, 6)
 		_menu.add_child(name)
 	# Browsers allow sound, mouse capture and gamepads only after the player presses something.
 	var press := Look.label(_content.term("press_start"), 22)
 	press.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Look.outline(press, 8)
+	Look.chip(press, true)
+	press.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_menu.add_child(press)
+	Look.reveal(_menu)
+	if not Look.Options.now.calm and Look.response > 0:
+		var pulse := press.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		pulse.tween_property(press, "modulate:a", 0.62, 0.85)
+		pulse.tween_property(press, "modulate:a", 1.0, 0.85)
 	if opens_options:
 		_waiting = false
 		_show_menu()
@@ -123,7 +135,14 @@ func _show_menu() -> void:
 	var endings := _saves.endings()
 	if endings.size() > 0:
 		var found := Look.label("%s: %s" % [_content.term("endings_found"), ", ".join(endings.map(func(name: String) -> String: return _content.term(name)))], 16)
+		found.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		found.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		Look.outline(found, 6)
 		_menu.add_child(found)
+	for item in _menu.get_children():
+		if item is Button:
+			if Look.graphics:
+				item.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			Look.reveal(item, minf(0.16, item.get_index() * 0.025))
 	Look.focus_first(_menu)

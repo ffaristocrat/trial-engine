@@ -1,6 +1,7 @@
 extends Segment
 ## What every part of a trial shares: the courtroom behind it, health, mistakes and hints.
 
+const GameTransition := preload("game_transition.gd")
 const Look := preload("../ui/look.gd")
 const Controls := preload("../ui/controls.gd")
 const Options := preload("../ui/options.gd")
@@ -20,6 +21,9 @@ var time_left := -1.0  # seconds, or less than 0 for no limit
 ## Set by segments that steer or aim with the mouse, before they call `hold_mouse`.
 var uses_mouse := false
 
+var _game := ""
+var introducing := false
+var solution_caption := ""
 var _over := false
 var _notice := Look.label("", 26)
 var _notice_for := 0.0
@@ -30,6 +34,7 @@ func begin(of_config: Dictionary, of_ctx: SegmentContext) -> void:
 	Controls.setup()
 	config = of_config
 	ctx = of_ctx
+	_game = ctx.content.segment_type(config)
 	sounds = Sounds.new(ctx.content)
 	add_child(sounds)
 	var room := ctx.trial_room()
@@ -54,6 +59,24 @@ func begin(of_config: Dictionary, of_ctx: SegmentContext) -> void:
 		label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_notice.offset_top = notice_height()
 	_banner.offset_top = -60
+	if _can_transition():
+		introducing = true
+		await _transition(false)
+		introducing = false
+
+
+func _can_transition() -> bool:
+	return Look.transitions and Look.graphics and Look.response > 0 and not Options.now.calm and GameTransition.TITLES.has(_game)
+
+
+func _transition(won: bool) -> void:
+	# Disable the whole subtree, including child inputs, tweens and the rhythm track.
+	var card := GameTransition.new()
+	add_child(Look.fill(card))
+	card.setup(ctx, _game, won, solution_caption)
+	process_mode = Node.PROCESS_MODE_DISABLED
+	await card.cleared
+	process_mode = Node.PROCESS_MODE_INHERIT
 
 
 ## For subclasses: false for those that play somewhere else.
@@ -117,6 +140,9 @@ func finish(outcome: String, wait := 0.0) -> void:
 	hold_mouse(false)
 	if wait > 0.0:
 		await get_tree().create_timer(wait, false).timeout
+	# The team has its ensemble finale. The comic celebrates before its narrated replay.
+	if outcome != "failed" and _game not in ["team_debate", "reconstruct"] and _can_transition():
+		await _transition(true)
 	finished.emit(outcome, { mistakes = mistakes })
 
 

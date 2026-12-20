@@ -14,10 +14,11 @@ var _bullet := MeshInstance3D.new()
 var _shot := {}
 var _shot_for := -1.0
 var _shot_from := Vector3.ZERO
+var reload_duration := RELOAD
 var _reload := 0.0
 var _using_pad := false
 var _aiming := false
-var _keys := Look.label("", 15)
+var _keys := Look.label("", 17)
 
 
 ## For subclasses: what is under the reticle, as { kind, at, ... }, or {}. `kind` "target" lights it up.
@@ -79,14 +80,15 @@ func start_aiming() -> void:
 
 ## Puts a label in the bottom left corner, `up` pixels from the bottom.
 func corner_label(label: Label, up: float) -> Label:
-	Look.outline(label, 8)
+	Look.chip(label, up < -100)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if label.get_parent() == null:
 		add_child(label)
 	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	label.grow_vertical = Control.GROW_DIRECTION_END
 	label.offset_left = 28
-	label.offset_top = up
+	label.offset_top = up * Look.Options.now.text_size
+	label.offset_bottom = label.offset_top
 	return label
 
 
@@ -108,7 +110,7 @@ func fire() -> void:
 	shot_fired(_shot)
 	_shot_from = _camera.global_transform * Vector3(0.35, -0.35, -0.6)
 	_shot_for = 0.0
-	_reload = RELOAD
+	_reload = reload_duration
 	reticle.recoil = 1.0
 	sounds.effect("fire")
 
@@ -125,7 +127,7 @@ func advance_aim(delta: float) -> void:
 		_stage.position = court.zoomed
 		court.lean = (reticle.at / size.max(Vector2.ONE) - Vector2(0.5, 0.5)) * 2.0
 	_reload = maxf(_reload - delta, 0.0)
-	reticle.reload = _reload / RELOAD
+	reticle.reload = _reload / reload_duration
 	if _shot_for < 0.0:
 		return
 	_shot_for += delta

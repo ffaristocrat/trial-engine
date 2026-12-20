@@ -110,10 +110,11 @@ static func name_of(content: RefCounted, action: String, pad: bool) -> String:
 
 
 ## An on-screen term in which {fire} stands for the button that fires, and so on.
-static func hint(content: RefCounted, term: String, pad := false) -> String:
+static func hint(content: RefCounted, term: String, pad := false, labels := {}) -> String:
 	var out: String = content.term(term)
 	for found in RegEx.create_from_string("\\{([a-z_]+)\\}").search_all(out):
-		out = out.replace(found.get_string(), name_of(content, "trial_" + found.get_string(1), pad))
+		var action := found.get_string(1)
+		out = out.replace(found.get_string(), labels.get(action, name_of(content, "trial_" + action, pad)))
 	return out
 
 

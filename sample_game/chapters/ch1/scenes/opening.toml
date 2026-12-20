@@ -1,7 +1,7 @@
 scene = "opening"
 lines = [
 	{ text = "Everyone takes a stand. Odell's holds only his picture." },
-	{ jonas.sad = "Odell was found beside his clock. We settle this here, tonight, between us." },
-	{ cass.smug = "Then it's simple. Mira heard it chime nine. I was with Jonas from nine onwards." },
-	{ wren.think = "Everything hangs on that chime." },
+	{ jonas.sad = "Odell was found beside his clock. We settle this here, tonight, between us.", voice = "opening_1" },
+	{ cass.smug = "Then it's simple. Mira heard it chime nine. I was with Jonas from nine onwards.", voice = "opening_2" },
+	{ wren.think = "Everything hangs on that chime.", voice = "opening_3" },
 ]

@@ -14,6 +14,7 @@ const LETTERS_PER_SECOND := 45.0
 const TEXT_SIZE := 26
 const MOST_ON_STAGE := 3
 const BOX_HEIGHT := 176.0  # for the usual text size
+const AFTER_VOICE := 0.5  # seconds a voiced line stays once it has been said, when it moves on by itself
 
 ## Set before `begin` to play over a room: nothing is drawn behind, and characters `in_view`
 ## already get no portrait.
@@ -37,8 +38,11 @@ var _box := Look.panel()
 var _name := Look.label("", 22, Look.accent)
 var _text := RichTextLabel.new()
 var _caption := Look.label("", 18, Look.dim)
+var _advance := Control.new()
+var _scroll: ScrollContainer
 var _choices := Look.column(10)
 var _reads_for := 0.0  # seconds until a line moves on by itself
+var _voice_left := 0.0  # seconds of the line still being said
 
 
 func begin(config: Dictionary, ctx: SegmentContext) -> void:
@@ -78,10 +82,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if _court != null:
 		_court.advance(delta)
+	_voice_left -= delta
 	if _typing:
 		_letters += delta * Options.letters_per_second(LETTERS_PER_SECOND)
 		_show_letters()
-	elif Options.now.auto_read and not _over and _box.visible and choices().is_empty():
+	elif Options.now.auto_read and not _over and _box.visible and choices().is_empty() and _voice_left <= 0.0:
 		_reads_for -= delta
 		if _reads_for <= 0.0:
 			_next()
@@ -90,9 +95,14 @@ func _process(delta: float) -> void:
 func _show_letters() -> void:
 	_typing = _letters < _text.get_total_character_count()
 	_text.visible_characters = int(_letters) if _typing else -1
+	_advance.visible = Look.graphics and not _typing and not Options.now.auto_read
+	if _advance.visible:
+		Look.reveal(_advance)
 
 
 func _next() -> void:
+	_sounds.hush()
+	_voice_left = 0.0
 	while _todo.size() > 0:
 		var line: Dictionary = _todo.pop_front()
 		if not _ctx.is_open(line):
@@ -121,7 +131,10 @@ func _next() -> void:
 				if _court != null:
 					_court.speak(key, pose, line.get("camera", ""))
 				if line.has("voice"):
-					_sounds.voice(key, line.voice)
+					# A voiced line is on screen as long as it is being said.
+					_voice_left = _sounds.voice(key, line.voice)
+					if _voice_left > 0.0:
+						_reads_for = AFTER_VOICE
 				return
 		if line.has("camera") and _court != null:
 			_court.look(line.get("target", _court.speaker), line.camera)
@@ -149,6 +162,7 @@ func _finish(outcome: String) -> void:
 func _say(character: String, pose: String, source: String) -> void:
 	_box.visible = true
 	_box.offset_top = -24.0 - BOX_HEIGHT * Options.now.text_size
+	_advance.hide()
 	_name.text = _ctx.content.get_named("character", character, _ctx.from).get("name", "") if character != "" else ""
 	_name.visible = character != ""
 	var styles: Dictionary = _ctx.content.styles()
@@ -198,13 +212,21 @@ func _offer(names: Array) -> bool:
 	var branches: Dictionary = _data.get("branch", {})
 	var open := names.filter(func(name: String) -> bool: return branches.has(name) and _ctx.is_open(branches[name]))
 	for name: String in open:
-		_choices.add_child(Look.button(Markup.parse(branches[name].pick).text, _choose.bind(name)))
+		var item := Look.button(Markup.parse(branches[name].pick).text, _choose.bind(name))
+		item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		item.custom_minimum_size.x = 520
+		_choices.add_child(item)
+		Look.reveal(item)
 	if open.size() > 0:
+		_advance.hide()
+		_scroll.offset_bottom = _box.offset_top - 8
+		_scroll.show()
 		Look.focus_first(_choices)
 	return open.size() > 0
 
 
 func _choose(name: String) -> void:
+	_scroll.hide()
 	for button in _choices.get_children():
 		button.queue_free()
 	_todo = _data.branch[name].get("lines", []) + _todo
@@ -215,6 +237,7 @@ func _build() -> void:
 	if not over_room and _ctx.trial_room() != "":
 		_court = Courtroom.new()
 		add_child(_court)
+		_court.dialogue_fov = Look.dialogue_fov
 		_court.build(_ctx.trial_room(), _ctx)
 	elif not over_room:
 		add_child(Look.backdrop())
@@ -246,11 +269,26 @@ func _build() -> void:
 	Look.resize(_text)
 	_caption.visible = false
 	lines.add_child(_caption)
+	if Look.graphics:
+		var tag := StyleBoxFlat.new()
+		tag.bg_color = Look.accent
+		tag.skew = Vector2(0.18, 0)
+		tag.content_margin_left = 16
+		tag.content_margin_right = 22
+		_name.add_theme_stylebox_override("normal", tag)
+		_name.add_theme_color_override("font_color", Look.back)
+		_name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	lines.add_child(_name)
 	lines.add_child(_text)
-	var middle := CenterContainer.new()
-	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Look.fill(middle)
-	middle.offset_bottom = -200
-	add_child(middle)
-	middle.add_child(_choices)
+	_advance.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_advance.hide()
+	_advance.draw.connect(_draw_advance)
+	_box.add_child(_advance)
+	_scroll = Look.centre(self, _choices)
+	_scroll.hide()
+
+
+func _draw_advance() -> void:
+	for i in 2:
+		var p := _advance.size + Vector2(-18 + 10*i, -6)
+		_advance.draw_polyline(PackedVector2Array([p+Vector2(-6,-7), p, p+Vector2(-6,7)]), Look.accent, 3, true)

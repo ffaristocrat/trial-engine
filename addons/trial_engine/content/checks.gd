@@ -117,6 +117,23 @@ func _check_file(path: String) -> void:
 			_check_graph(path)
 		"scene":
 			_check_scene(path)
+		"debate":
+			for i: int in file.data.get("statement", []).size():
+				var statement: Dictionary = file.data.statement[i]
+				for who: String in statement:
+					if who in content.names("character") and statement.get("voice") is String:
+						_check_voice(who, statement.voice, path, "/statement/%d" % i)
+		"duel":
+			_check_duel_voices(path)
+		"team_debate":
+			for i: int in file.data.get("clash", []).size():
+				var clash: Dictionary = file.data.clash[i]
+				for who: String in clash:
+					if who in content.names("character") and clash.get("voice") is String:
+						_check_voice(who, clash.voice, path, "/clash/%d" % i)
+				for who: String in clash.get("answer_voice", {}):
+					if clash.answer_voice[who] is String:
+						_check_voice(who, clash.answer_voice[who], path, "/clash/%d/answer_voice/%s" % [i, who])
 		"room":
 			_check_room(path)
 		"world":
@@ -353,9 +370,25 @@ func _check_line_files(line: Dictionary, path: String, at: String) -> void:
 			continue
 		_check_pose(who, line[who].keys()[0] if line[who] is Dictionary and line[who].size() > 0 else "default", path, at)
 		if line.get("voice") is String:
-			var folder: String = content.get_named("character", who).get("voice", "voice")
-			if not _has_any("characters/%s/%s/%s" % [who, folder, line.voice], AUDIO):
-				_need("characters/%s/%s/%s" % [who, folder, line.voice], path, at)
+			_check_voice(who, line.voice, path, at)
+
+
+func _check_voice(who: String, voice: String, path: String, at: String) -> void:
+	var file := "characters/%s/%s/%s" % [who, content.get_named("character", who).get("voice", "voice"), voice]
+	if not _has_any(file, AUDIO):
+		_need(file, path, at)
+
+
+## A duel's phrases are all said by its opponent.
+func _check_duel_voices(path: String) -> void:
+	var data := content.data(path)
+	var said := { "/final": data.get("final", {}) }
+	for round: int in data.get("rounds", []).size():
+		for i: int in data.rounds[round].size():
+			said["/rounds/%d/%d" % [round, i]] = data.rounds[round][i]
+	for at: String in said:
+		if said[at] is Dictionary and said[at].get("voice") is String:
+			_check_voice(str(data.get("opponent", "")), said[at].voice, path, at)
 
 
 func _check_pose(who: String, pose: String, path: String, at: String) -> void:

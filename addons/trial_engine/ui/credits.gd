@@ -19,6 +19,7 @@ func setup(content: RefCounted) -> void:
 func _ready() -> void:
 	Look.fill(self)
 	add_child(Look.backdrop())
+	Look.plate(self)
 	add_child(Look.fill(_scroll))
 	_scroll.offset_left = 120
 	_scroll.offset_right = -120

@@ -307,6 +307,9 @@
 				},
 				"text": {
 					"$ref": "#/definitions/text"
+				},
+				"voice": {
+					"type": "string"
 				}
 			},
 			"required": [
@@ -582,7 +585,7 @@
 				"anyOf": [
 					{
 						"additionalProperties": false,
-						"description": "The player clears groups of blocks to uncover a picture.",
+						"description": "The player clears groups of blocks to uncover and select the correct picture.",
 						"properties": {
 							"blocks": {
 								"$ref": "#/definitions/text"
@@ -590,6 +593,13 @@
 							"columns": {
 								"minimum": 4,
 								"type": "integer"
+							},
+							"decoys": {
+								"items": {
+									"type": "string"
+								},
+								"maxItems": 3,
+								"type": "array"
 							},
 							"do": {
 								"$ref": "#/definitions/effects"
@@ -726,13 +736,41 @@
 					},
 					{
 						"additionalProperties": false,
-						"description": "The player steers along a road, collects letters that reveal a question, and drives through the right answer.",
+						"description": "The player steers along a road, collects floating cubes that reveal a question, and drives through the right answer.",
 						"properties": {
 							"answers": {
 								"additionalProperties": {
 									"$ref": "#/definitions/answer"
 								},
 								"type": "object"
+							},
+							"checkpoints": {
+								"items": {
+									"properties": {
+										"correct": {
+											"type": "string"
+										},
+										"decoys": {
+											"items": {
+												"type": "string"
+											},
+											"maxItems": 3,
+											"minItems": 1,
+											"type": "array"
+										},
+										"question": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"question",
+										"correct",
+										"decoys"
+									],
+									"type": "object"
+								},
+								"maxItems": 2,
+								"type": "array"
 							},
 							"decoys": {
 								"items": {

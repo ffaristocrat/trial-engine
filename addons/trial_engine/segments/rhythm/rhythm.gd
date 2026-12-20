@@ -27,6 +27,7 @@ var assembling := false
 var placed := 0
 var order := {}  # button -> place in the right order
 
+var _arena := preload("arena.gd").new()
 var _data := {}
 var _beat := 0.5
 var _length := 0.0  # seconds that a stage's bars last
@@ -44,15 +45,28 @@ var _pads := Pads.new()
 var _phrase := Look.label("", 32)
 var _verdict := Look.label("", 26)
 var _slots := Look.label("", 34, Look.accent)
-var _keys := Look.label("", 15)
+var _keys := Look.label("", 17)
+
+
+func wants_court() -> bool:
+	return false
 
 
 func start() -> void:
 	_data = ctx.find("rhythm", config.rhythm)
+	_arena.setup(ctx, _data)
+	add_child(Look.fill(_arena))
+	move_child(_arena, 0)
 	_song = AudioStreamPlayer.new()
 	_song.bus = "Music"
 	add_child(_song)
 	ctx.hush()
+	gauges.hide()
+	_pads.gauges = gauges
+	_pads.player_name = ctx.content.get_named("character",ctx.player()).get("name",ctx.player())
+	var bust: String = ctx.content.asset(_data.get("rebuttal", ""),ctx.graph)
+	if bust != "":
+		_pads.portrait = load(bust)
 	_pads.stages = _data.stage.size()
 	_pads.opponent = ctx.content.get_named("character", _data.opponent).get("name", "")
 	add_child(Look.fill(_pads))
@@ -62,14 +76,20 @@ func start() -> void:
 		Look.outline(label, 12)
 		add_child(label)
 		label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_phrase.offset_top = 92
-	_phrase.offset_left = 120
-	_phrase.offset_right = -120
+	_phrase.anchor_top = 0.40
+	_phrase.offset_top = 0
+	_phrase.add_theme_color_override("font_color", Color("ffd4de"))
+	if Look.title_font != null:
+		_phrase.add_theme_font_override("font",Look.title_font)
+	_phrase.offset_left = 340
+	_phrase.offset_right = -340
 	_phrase.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_verdict.anchor_left = 0.74
-	_verdict.anchor_top = 0.66
-	_slots.offset_top = 150
-	Look.outline(_keys, 8)
+	_verdict.anchor_left = 0.72
+	_verdict.anchor_top = 0.06
+	_verdict.anchor_bottom = 0.06
+	_slots.anchor_top = 0.59
+	_slots.offset_top = 0
+	Look.chip(_keys)
 	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_keys)
 	_keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -108,7 +128,7 @@ static func lay_out(bars: Array, beat: float, offset: float, mash_rate: float) -
 			var at := offset + i * 4.0 * beat + j * each
 			if places[j] in "ldur*":
 				# A mash always lasts at least its own place. A tap has no length until a hold follows it.
-				out.append({ time = at, end = at + each if places[j] == "*" else at, kind = places[j],
+				out.append({ bar = i, time = at, end = at + each if places[j] == "*" else at, kind = places[j],
 						started = false, done = false, presses = 0, need = 0 })
 			elif places[j] == "-" and out.size() > 0:
 				out[-1].end = at + each
@@ -181,9 +201,11 @@ func start_fever() -> void:
 
 
 func tick(delta: float) -> void:
+	_arena.advance(delta, (_heard() - _offset) / _beat, _hold, in_fever(), opponent_health)
 	_pads.time = _heard()
 	_pads.fever = fever
 	_pads.fever_left = fever_left / ctx.setting("fever_time")
+	_pads.combo = combo
 	_pads.health = opponent_health
 	_pads.advance(delta)
 	if _over:
@@ -206,9 +228,9 @@ func tick(delta: float) -> void:
 		_bar = bar
 		var phrases: Array = _data.stage[stage].get("phrases", [])
 		var line: int = bar % _data.stage[stage].bars.size()
-		_phrase.text = Markup.parse(phrases[line]).text if line < phrases.size() else ""
-		if court != null and bar > 0 and bar % 2 == 0:
-			court.speak(_data.opponent, "default", Courtroom.AUTOMATIC[(bar + stage) % Courtroom.AUTOMATIC.size()])
+		# Bars without targets still need to carry their dialogue.
+		var silent := RegEx.create_from_string("[lrdu*]").search(_data.stage[stage].bars[line]) == null
+		_phrase.text = Markup.parse(phrases[line]).text if silent and line < phrases.size() else ""
 	if time > _offset + _passes * _length - Pads.AHEAD - 0.5:
 		_add_pass()
 
@@ -273,6 +295,7 @@ func _judge_passed() -> void:
 
 
 func _hit(weight: float, verdict: String) -> void:
+	_arena.impact = 1.0
 	combo += 1
 	if not in_fever():
 		fever = minf(fever + 1.0 / ctx.setting("fever_hits"), 1.0)
@@ -298,7 +321,7 @@ func _miss() -> void:
 
 func _light(button: String) -> void:
 	if button in BUTTONS:
-		_pads.flash[button] = 1.0
+		_pads.strike(button)
 
 
 func _begin_stage(to: int) -> void:
@@ -315,8 +338,8 @@ func _begin_stage(to: int) -> void:
 	var path: String = ctx.content.asset(data.get("song", _data.get("song", "")), ctx.graph)
 	_song.stop()
 	_song.stream = load(path) if path != "" else null
-	if court != null:
-		court.speak(_data.opponent, "default", "steady")
+	_verdict.text = ""
+	_arena.enter(stage)
 	banner(ctx.content.term("stage") % (stage + 1))
 	create_tween().tween_property(_banner, "modulate:a", 0.0, 0.4).set_delay(0.8)
 	time = _offset - LEAD_IN * _beat
@@ -337,7 +360,30 @@ func _begin_stage(to: int) -> void:
 ## one ends, so that its first beats can be seen coming.
 func _add_pass() -> void:
 	notes = notes.filter(func(note: Dictionary) -> bool: return not note.done)
-	notes.append_array(lay_out(_data.stage[stage].bars, _beat, _offset + _passes * _length, ctx.setting("mash_rate")))
+	var data: Dictionary = _data.stage[stage]
+	var phrases: Array = data.get("phrases", [])
+	var chart := lay_out(data.bars, _beat, _offset + _passes * _length, ctx.setting("mash_rate"))
+	var cursor := 0
+	for i in data.bars.size():
+		var first := cursor
+		while cursor < chart.size() and chart[cursor].bar == i:
+			cursor += 1
+		var bar := chart.slice(first,cursor)
+		var line: String = Markup.parse(phrases[i]).text if i < phrases.size() else ""
+		var words := line.split(" ", false)
+		var absolute_bar: int = i + _passes * data.bars.size()
+		var side := (stage + floori(absolute_bar / (2.0 if stage == 0 else 1.0))) % 2
+		if not _arena.moving():
+			side = 1
+		for j in bar.size():
+			var note: Dictionary = bar[j]
+			var start := ceili(float(j)*words.size()/bar.size())
+			var stop := ceili(float(j+1)*words.size()/bar.size())
+			note.word = " ".join(words.slice(start,stop))
+			var row := (first+j+_passes*chart.size())%3
+			var x := 0.22 + (0.065 if row%2 else -0.01)
+			note.at = Vector2(1-x if side == 0 else x, 0.29 + row*0.195)
+		notes.append_array(bar)
 	_passes += 1
 	_pads.notes = notes
 
@@ -348,8 +394,7 @@ func _end_stage() -> void:
 	_phrase.text = ""
 	fever_left = 0.0
 	sounds.effect("hit")
-	if court != null:
-		court.shake()
+	_arena.impact = 1.0
 	_song.stop()
 	_hold = 0.7
 	_then = _begin_stage.bind(stage + 1) if stage + 1 < _data.stage.size() else _begin_last
@@ -368,8 +413,7 @@ func _begin_last() -> void:
 	time_left = ctx.setting("final_time")
 	_phrase.text = Markup.parse(_data.final.text).text
 	_verdict.text = ""
-	if court != null:
-		court.speak(_data.opponent, "default", "push_in")
+	_arena.finale = true
 	_show_slots()
 	_show_keys()
 
@@ -386,13 +430,22 @@ func _place(button: String) -> void:
 	sounds.effect("hit")
 	_show_slots()
 	if placed == 4:
-		_pads.visible = false
+		_slots.hide()
+		_keys.hide()
 		_phrase.text = ""
-		if court != null:
-			court.shake()
+		_arena.impact = 1.0
 		sounds.effect("win")
 		var clue: String = _data.final.get("clue", "")
-		banner(ctx.content.get_named("clue", clue).get("name", ctx.content.term("call_weak")) if clue != "" else ctx.content.term("call_weak"))
+		_banner.text = ctx.content.get_named("clue", clue).get("name", ctx.content.term("call_weak")) if clue != "" else ctx.content.term("call_weak")
+		_banner.hide()
+		if _can_transition():
+			solution_caption = _banner.text
+			finish("won", 0.32)
+			return
+		_pads.finish_text = _banner.text
+		if _arena.moving():
+			_pads.entrance = 1.0
+			create_tween().tween_property(_pads, "entrance", 0.0, 0.18).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 		finish("won", 1.4)
 
 
@@ -433,7 +486,14 @@ func _show_keys() -> void:
 	var term := "keys_pieces" if assembling else "keys_rhythm"
 	_keys.text = Controls.hint(ctx.content, term, _pads.using_pad).replace("   ", "\n")
 	for action: Array in ACTIONS:
-		_pads.letters[action[1]] = Controls.name_of(ctx.content, action[0], true)
+		var key := Controls.name_of(ctx.content, action[0], _pads.using_pad)
+		if not _pads.using_pad:
+			# Prefer the compact physical key when both it and an arrow are bound.
+			for event in InputMap.action_get_events(action[0]):
+				if event is InputEventKey and event.physical_keycode >= KEY_A and event.physical_keycode <= KEY_Z:
+					key = OS.get_keycode_string(event.physical_keycode)
+					break
+		_pads.letters[action[1]] = key
 	_pads.ready_text = Controls.hint(ctx.content, "fever_ready", _pads.using_pad)
 
 

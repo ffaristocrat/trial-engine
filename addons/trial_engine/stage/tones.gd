@@ -3,6 +3,8 @@ extends RefCounted
 
 ## name -> from and to in Hz, seconds, and how much hiss
 const TONES := {
+	game_start = [670.0, 84.0, 0.32, 0.37],
+	game_solve = [185.0, 930.0, 0.41, 0.23],
 	fire = [900.0, 300.0, 0.12, 0.25],
 	hit = [300.0, 1200.0, 0.35, 0.1],
 	block = [180.0, 90.0, 0.22, 0.35],

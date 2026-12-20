@@ -32,6 +32,7 @@ var music := Music.new()
 ## Whatever fills the screen now: the title, a segment, or an ending.
 var screen: Control
 
+var _shutter: Control
 var _pause: PauseMenu
 var _handbook: Handbook
 var _stamp := 0  # when the game's files last changed
@@ -340,6 +341,11 @@ func _show_segment(stand_in: bool) -> void:
 
 
 func _show(next: Control) -> void:
+	var switching := screen != null
+	if is_instance_valid(_shutter):
+		_shutter.hide()
+		_shutter.queue_free()
+		_shutter = null
 	_close_handbook()
 	if screen != null:
 		# Out at once, because a screen lets go of the mouse as it leaves, and the next one may want it.
@@ -349,8 +355,11 @@ func _show(next: Control) -> void:
 	add_child(next)
 	Look.fill(next)
 	next.mouse_filter = MOUSE_FILTER_IGNORE
-	next.modulate.a = 0.0
-	next.create_tween().tween_property(next, "modulate:a", 1.0, 0.2)
+	if switching and Look.graphics and Look.response > 0 and not Options.now.calm:
+		_shutter = preload("ui/shutter.gd").new()
+		add_child(Look.fill(_shutter))
+	else:
+		Look.reveal(next)
 
 
 func _show_message(text: String, after: Callable, button := "to_title", skippable := false) -> void:

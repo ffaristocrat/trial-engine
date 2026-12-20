@@ -420,6 +420,7 @@ func _take_requested(path: String, data: Dictionary) -> void:
 
 func _show_status() -> void:
 	_status.text = status_text()
+	_status.visible = not _status.text.is_empty()
 
 
 func _build_screen() -> void:
@@ -439,8 +440,12 @@ func _build_screen() -> void:
 	_prompt.offset_bottom = 90
 	_toast.offset_top = -220
 	_toast.offset_bottom = -190
+	Look.chip(_title, true)
+	Look.chip(_status)
 	_title.position = Vector2(24, 16)
-	_status.position = Vector2(24, 50)
+	var place_status := func() -> void: _status.position = Vector2(24, 19 + _title.size.y)
+	_title.resized.connect(place_status)
+	place_status.call()
 	_cover.color = Color(0, 0, 0, 0)
 	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(Look.fill(_cover))

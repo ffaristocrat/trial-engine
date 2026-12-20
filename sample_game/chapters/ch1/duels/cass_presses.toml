@@ -1,12 +1,21 @@
 # chapters/ch1/duels/cass_presses.toml
 duel = "cass_presses"
 opponent = "cass"
+backdrop = "pictures/belfry.png"
 ammo = ["stopped_clock", "library_key"]
 rounds = [                                    # phrases to cut down, round by round
-	["Stop covering for her.", "You weren't even there.", "Why would you lie?"],
-	["Face it.", "She was alone in the library."],
+	[
+		{ text = "Stop covering for her.", voice = "cass_presses_1" },
+		{ text = "You weren't even there.", voice = "cass_presses_2" },
+		{ text = "Why would you lie?", voice = "cass_presses_3" },
+	],
+	[
+		{ text = "Face it.", voice = "cass_presses_4" },
+		{ text = "She was alone in the library.", voice = "cass_presses_5" },
+	],
 ]
 
 [final]
 text = "[a]Nobody else could have got in[/a]!"
+voice = "cass_presses_final"
 answers.library_key = "won"

@@ -6,3 +6,9 @@ seat = 7
 profile = [
 	{ text = "Keeps the halls, the keys and the chime log." },
 ]
+
+[scrum]
+right = "art/default/scrum_right.png"
+right_speaking = "art/default/scrum.png"
+dead = "art/default/dead.png"
+counter = "art/default/counter.png"

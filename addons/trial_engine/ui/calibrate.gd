@@ -25,6 +25,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Look.fill(self)
 	add_child(Look.backdrop())
+	Look.plate(self)
 	_sounds = Sounds.new(_content)
 	add_child(_sounds)
 	var list := Look.column(24)

@@ -1,22 +1,27 @@
 # l d u r are the four buttons, - holds, * mashes, and . rests. The songs keep exactly to each tempo.
 rhythm = "eight_strokes"
 opponent = "jonas"
+attack = "pictures/clockwork.png"
+rebuttal = "pictures/rebuttal.png"
 hint = "It hangs on a hook in the hall."
 
 [[stage]]
 tempo = 96
+backdrop = "pictures/gears.png"
 song = "audio/strokes_1.ogg"
 bars = ["l . r .", "l . r r", "d - - .", "u . d ."]
 phrases = ["One for the ferry.", "Two for the stair.", "Three for the ferns.", "Four for the rain."]
 
 [[stage]]
 tempo = 116
+backdrop = "pictures/belfry.png"
 song = "audio/strokes_2.ogg"
 bars = ["l r l r", "u - - .", "d . u . d . u .", "* - - -"]
 phrases = ["Five for the key.", "Six for the page.", "Seven for the log.", "Eight! Eight! Eight!"]
 
 [[stage]]
 tempo = 138
+backdrop = "pictures/rooftop.png"
 song = "audio/strokes_3.ogg"
 bars = ["l d u r", "l . r l . r d .", "u - - - d - - -", "* - - - l . r ."]
 phrases = ["I counted every one.", "Every night.", "Every year.", "And nobody ever asked!"]

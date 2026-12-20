@@ -8,7 +8,7 @@ change.trial.focus_time = { add = 3 }
 
 [open_guard]
 name = "Open Guard"
-text = "Move freely in duels, with a little longer to win."
+text = "Widen the slash angle in duels, with a little longer to win."
 cost = 6
 price = { bond_points = 2 }
 excludes = ["steady_hands"]

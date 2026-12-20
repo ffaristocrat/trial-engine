@@ -8,33 +8,54 @@ const SINGLE_COST := 4.0  # seconds
 
 var board := Board.new()
 
-var _kinds := 4
+var _kinds := 3
+var _block_hint: Label
+var _instructions: String
 
 
 func start() -> void:
 	super()
 	time_left = ctx.setting("time_limit")
-	var keys := Look.label(ctx.content.term("keys_blocks"), 15)
+	_instructions = Controls.hint(ctx.content, "keys_blocks")
+	var keys := Look.label(_instructions, 17)
+	_block_hint = keys
 	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Look.outline(keys, 8)
+	Look.chip(keys)
 	add_child(keys)
 	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	keys.offset_top = -34
 
 
 func build(into: Control) -> void:
-	_kinds = int(ctx.setting("kinds"))
-	board.columns = config.get("columns", 12)
-	board.rows = config.get("rows", 7)
+	_kinds = clampi(int(ctx.setting("kinds")), 1, Board.COLORS.size())
+	board.columns = config.get("columns", 22)
+	board.rows = config.get("rows", 11)
 	for i in board.columns * board.rows:
 		board.cells.append(randi() % _kinds)
 	var path: String = ctx.content.asset(config.get("picture", ""), ctx.graph)
 	if path != "":
 		board.picture = load(path)
+	var pictures := [board.picture]
+	for file: String in config.get("decoys", []):
+		var asset: String = ctx.content.asset(file, ctx.graph)
+		if asset != "":
+			pictures.append(load(asset))
+	if pictures.size() > 4:
+		pictures.resize(4)
+	board.bury(pictures)
 	into.add_child(Look.fill(board))
-	board.offset_left = 60
-	board.offset_right = -60
-	board.offset_bottom = -14
+	into.offset_top = 58
+	into.offset_bottom = -50
+	board.offset_left = 28
+	board.offset_right = -28
+	# Keep the question visible without covering any selectable cells.
+	var panel := _prompt.get_parent() as Control
+	panel.offset_top = 0
+	panel.offset_left = 206
+	panel.offset_right = -206
+	_prompt.add_theme_font_size_override("font_size", 23)
+	panel.resized.connect(func() -> void:
+		into.offset_top = maxf(58.0, panel.size.y + 7))
 	_mark(Vector2i(board.columns / 2, board.rows / 2))
 
 
@@ -56,8 +77,20 @@ func group_at(at: Vector2i) -> Array:
 
 
 func clear(at: Vector2i) -> void:
-	if _over:
+	if _over or not Rect2i(0, 0, board.columns, board.rows).has_point(at):
 		return
+	if _kind(at) < 0:
+		var choice := board.object_at(at)
+		if choice >= 0 and board.exposed(choice):
+			if choice == 0:
+				_reveal()
+			else:
+				mistake(ctx.content.term("not_that"))
+		return
+	# A new dig ends the previous answer feedback without hiding a timeout.
+	if _notice_for > 0.0:
+		_notice_for = 0.0
+		_notice.hide()
 	var group := group_at(at)
 	if group.is_empty():
 		return
@@ -67,6 +100,7 @@ func clear(at: Vector2i) -> void:
 			time_left = maxf(time_left - SINGLE_COST, 0.1)
 	else:
 		sounds.effect("hit")
+	board.burst(group)
 	var changed := []
 	for cell: Vector2i in group:
 		_change(cell, -1)
@@ -77,8 +111,6 @@ func clear(at: Vector2i) -> void:
 		if _kind(cell) >= 0:
 			_change(cell, (_kind(cell) + 1) % _kinds)
 	_mark(at)
-	if cleared() >= ctx.setting("enough"):
-		_reveal()
 
 
 func tick(delta: float) -> void:
@@ -86,14 +118,17 @@ func tick(delta: float) -> void:
 
 
 func _reveal() -> void:
-	board.cells.fill(-1)
+	_notice_for = 0.0
+	_notice.hide()
+	board.solved = true
+	_block_hint.hide()
 	board.marked = Vector2i(-1, -1)
 	board.group = []
 	board.queue_redraw()
 	sounds.effect("win")
 	if config.has("found"):
 		_prompt.text = Markup.parse(config.found).text
-	finish("solved", 2.2)
+	finish("solved", 1.45 if _can_transition() else 2.2)
 
 
 func _kind(at: Vector2i) -> int:
@@ -112,6 +147,12 @@ func _beside(at: Vector2i) -> Array:
 func _mark(at: Vector2i) -> void:
 	board.marked = at
 	board.group = group_at(at) if at.x >= 0 else []
+	if _block_hint:
+		var index := board.object_at(at)
+		if index >= 0 and board.exposed(index):
+			_block_hint.text = ctx.content.term("blocks_select")
+		else:
+			_block_hint.text = _instructions
 	board.queue_redraw()
 
 

@@ -13,3 +13,8 @@ corner = 10
 picture = "pictures/title.svg"
 music = "island"                              # audio/island.ogg
 side = "left"
+
+# Replace a minigame logo here. Use an empty string to show the title as live text.
+# [minigame_logos]
+# drive = "pictures/road_logo.png"
+# word = ""

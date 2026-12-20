@@ -1,7 +1,7 @@
 scene = "lie_exposed"
 lines = [
-	{ cass.smug = "Eight o'clock. The last entry is eight o'clock. So why would you lie, Wren?" },
+	{ cass.smug = "Eight o'clock. The last entry is eight o'clock. So why would you lie, Wren?", voice = "lie_exposed_1" },
 	{ wren.sad = "..." },
-	{ mira.sad = "Leave them alone. I was wrong about the chime. That's all." },
-	{ wren.think = "She won't look at me now. Whatever she knew, I've lost it." },
+	{ mira.sad = "Leave them alone. I was wrong about the chime. That's all.", voice = "lie_exposed_2" },
+	{ wren.think = "She won't look at me now. Whatever she knew, I've lost it.", voice = "lie_exposed_3" },
 ]

@@ -6,3 +6,9 @@ seat = 1
 profile = [
 	{ text = "Notices things. Wishes they didn't." },
 ]
+
+[scrum]
+left = "art/default/scrum_left.png"
+left_speaking = "art/default/scrum.png"
+dead = "art/default/dead.png"
+counter = "art/default/counter.png"

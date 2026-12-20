@@ -26,6 +26,7 @@ const PAGES := {
 const ROW := 640.0
 
 var page := ""
+var _scroll := ScrollContainer.new()
 ## Language code -> its own name. With fewer than two, there is nothing to choose.
 var languages := {}
 
@@ -45,6 +46,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Look.fill(self)
 	add_child(Look.backdrop())
+	Look.plate(self)
 	var whole := Look.column(18)
 	add_child(Look.fill(whole))
 	whole.offset_left = 60
@@ -61,15 +63,17 @@ func _ready() -> void:
 	var back := Look.button(_content.term("back"), closed.emit)
 	back.custom_minimum_size.x = 120
 	_tabs.add_child(back)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.follow_focus = true
-	whole.add_child(scroll)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.follow_focus = true
+	whole.add_child(_scroll)
 	var middle := CenterContainer.new()
+	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(middle)
-	middle.add_child(_list)
+	_scroll.add_child(middle)
+	var card := Look.panel(Look.panel_color, 28)
+	middle.add_child(card)
+	card.add_child(_list)
 	show_page("reading")
 
 
@@ -77,7 +81,7 @@ func show_page(title: String) -> void:
 	page = title
 	_waiting = {}
 	for tab in _tabs.get_children():
-		tab.modulate = Look.accent if tab.get_meta("page", "") == title else Color.WHITE
+		Look.select_tab(tab, tab.get_meta("page", "") == title)
 	for child in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
@@ -217,8 +221,7 @@ func _listen(event: InputEvent) -> void:
 		Controls.change(Options.now.keys, _waiting.action, event)
 		_saves.save_options()
 	get_viewport().set_input_as_handled()
-	var scroll: ScrollContainer = _list.get_parent().get_parent()
-	var place := scroll.scroll_vertical
+	var place := _scroll.scroll_vertical
 	show_page("controls")
 	await get_tree().process_frame
-	scroll.scroll_vertical = place
+	_scroll.scroll_vertical = place

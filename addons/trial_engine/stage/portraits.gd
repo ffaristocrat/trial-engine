@@ -33,6 +33,18 @@ func picture(character: String, pose: String, status := "") -> Texture2D:
 	return _drawn[character]
 
 
+## Each scrum slot can be supplied relative to character.toml, or as a status pose.
+func scrum_art(character: String, slot: String, status := "") -> Texture2D:
+	var home: String = _content.find("character", character, _content.root + "/game.toml")
+	var file: String = _content.asset(_content.data(home).get("scrum", {}).get(slot, ""), home)
+	if file != "":
+		return load(file)
+	if slot in ["dead", "unknown"]:
+		return marked(character, slot)
+	var art := picture(character, "counter" if slot == "counter" else "scrum_" + slot, status)
+	return null if art == picture(character, "default", status) else art
+
+
 ## The picture that stands in for someone who is "dead" or "unknown". A character's own [picture] is used
 ## as it is. Otherwise their portrait is framed and greyed, with a mark over it: the game's own from [mark]
 ## in styles.toml, or else a red cross or a question mark.

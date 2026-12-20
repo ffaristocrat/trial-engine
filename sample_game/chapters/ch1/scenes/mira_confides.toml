@@ -1,7 +1,7 @@
 scene = "mira_confides"
 lines = [
-	{ cass.angry = "Fine. Have it your way." },
-	{ mira.sad = "Nobody has ever stood up for me like that. I have to tell you something." },
-	{ mira.sad = "I never heard it. I was paid to say so. I didn't know what it was for." },
-	{ wren.surprised = "Will you write that down?" },
+	{ cass.angry = "Fine. Have it your way.", voice = "mira_confides_1" },
+	{ mira.sad = "Nobody has ever stood up for me like that. I have to tell you something.", voice = "mira_confides_2" },
+	{ mira.sad = "I never heard it. I was paid to say so. I didn't know what it was for.", voice = "mira_confides_3" },
+	{ wren.surprised = "Will you write that down?", voice = "mira_confides_4" },
 ]

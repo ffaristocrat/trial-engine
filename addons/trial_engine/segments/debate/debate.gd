@@ -8,7 +8,7 @@ extends "../../trial/ammo_segment.gd"
 const GAP := 0.15
 const HIT_PAUSE := 0.1
 const LANE_HEIGHT := 0.85
-const FAST := 3.0
+
 
 var lying := false
 ## Statements in the air: { data, index, speaker, lane, text, hits }
@@ -39,6 +39,8 @@ func start() -> void:
 	_build_beats()
 	show_ammo()
 	_next_beat()
+	if court and _can_transition():
+		court.advance(court.MOVE_TIME)  # Frame the first witness before the title lands.
 
 
 func hint() -> String:
@@ -175,8 +177,10 @@ func _answer(statement: Dictionary, target: String) -> void:
 	if court != null:
 		court.shake()
 	sounds.effect("win")
-	banner(ctx.content.term("call_lie" if lied else "call_" + kind))
-	finish(outcome, 1.3)
+	solution_caption = ctx.content.term("call_lie" if lied else "call_" + kind)
+	if not _can_transition():
+		banner(solution_caption)
+	finish(outcome, 0.36 if _can_transition() else 1.3)
 
 
 func tick(delta: float) -> void:
@@ -189,10 +193,13 @@ func tick(delta: float) -> void:
 		flow *= ctx.setting("focus_speed")
 	else:
 		focus = minf(focus + delta * ctx.setting("focus_refill"), ctx.setting("focus_time"))
-		if not _over and Input.is_action_pressed("trial_hurry"):
-			flow *= FAST
+	gauges.fast_forward = not slow and not _over and Input.is_action_pressed("trial_hurry")
 	gauges.focus = focus / maxf(ctx.setting("focus_time"), 0.01)
-	_run(delta * flow)
+	# Accelerate statements and camera travel without spending extra trial time.
+	var speed := Gauges.FAST if gauges.fast_forward else 1.0
+	if court != null and speed > 1.0:
+		court.advance(delta * (speed - 1.0))
+	_run(delta * flow * speed)
 	run_clock(delta * flow)
 
 	reticle.lying = lying
@@ -238,8 +245,6 @@ func _next_beat() -> void:
 	_speaker.text = ctx.content.get_named("character", who).get("name", "")
 	if court != null:
 		court.speak(who, _pose_of(first, who), first.get("camera", ""))
-	if first.has("voice") and who != "":
-		sounds.voice(who, first.voice)
 
 
 func _open_in(beat: Array) -> Array:
@@ -268,8 +273,12 @@ func _launch(index: int, place: int) -> void:
 	elif data.get("loud", false):
 		style.size *= 1.15
 	text.motion = _styles.motion([_data.get("motion"), character.get("motion"), data.get("motion")], "left" if index % 2 == 0 else "right")
-	text.lifetime = data.get("time", _styles.time_for(Markup.parse(source, _styles.named()).text))
-	text.lifetime /= Options.now.pace
+	# A voiced statement is on screen as long as it is being said; slower pace can only lengthen that.
+	var said: float = sounds.voice(who, data.voice, place) if data.has("voice") and who != "" else 0.0
+	if data.has("time") or said <= 0.0:
+		text.lifetime = data.get("time", _styles.time_for(Markup.parse(source, _styles.named()).text)) / Options.now.pace
+	else:
+		text.lifetime = (said + AFTER_VOICE) / minf(Options.now.pace, 1.0)
 	if text.motion.by_word:
 		# The last word gets its full time too.
 		text.lifetime += source.split(" ").size() * text.motion.word_delay
@@ -304,6 +313,7 @@ func _text_of(data: Dictionary, who: String) -> String:
 
 
 func show_ammo() -> void:
+	_loaded_name.visible = not ammo.is_empty()
 	var content := ctx.content
 	if ammo.is_empty():
 		_loaded_name.text = ""

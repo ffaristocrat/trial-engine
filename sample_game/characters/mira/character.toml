@@ -40,3 +40,9 @@ when = "time.night and has.library_key"
 id = "what_she_saw"
 scene = { wren = "bond_4_wren", jonas = "bond_4_jonas" }    # a different scene per protagonist
 when = "flag.mira_confided"                   # only if one trial route was taken
+
+[scrum]
+left = "art/default/scrum_left.png"
+left_speaking = "art/default/scrum.png"
+dead = "art/default/dead.png"
+counter = "art/default/counter.png"

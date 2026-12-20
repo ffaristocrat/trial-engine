@@ -4,14 +4,20 @@ room = "courtroom"
 start = "uncover"
 
 [segment.uncover]
-blocks = "What is under all this dust?"
+blocks = "Which object records last winter’s entries?"
+picture = "pictures/buried/ledger.tres"
+decoys = ["pictures/buried/key.tres", "pictures/buried/clock.tres", "pictures/buried/umbrella.tres"]
 found = "A page from last winter's log."
-columns = 10
-rows = 6
+columns = 22
+rows = 11
 next = "ride"
 
 [segment.ride]
 drive = "Where was the page cut out?"
+checkpoints = [
+  { question = "What was buried under the dust?", correct = "A page", decoys = ["A key", "A glove"] },
+  { question = "Which log did the page come from?", correct = "Winter", decoys = ["Summer", "Spring"] },
+]
 answers.greenhouse = "solved"
 decoys = ["library", "ferry"]
 hint = "It smells of ferns."

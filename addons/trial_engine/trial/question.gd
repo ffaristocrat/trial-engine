@@ -66,6 +66,7 @@ func list_buttons(into: Control, entries: Array) -> void:
 	for entry: Array in entries:
 		var button := Look.button(entry[0], entry[1])
 		button.custom_minimum_size.x = 480
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(button)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

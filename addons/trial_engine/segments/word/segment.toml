@@ -13,5 +13,9 @@ decoys = { type = "string", x-text = true }                          # letters t
 [settings]
 time_limit = { gentle = 0, normal = 120, harsh = 75 }       # seconds; 0 = none
 shown = { gentle = 0.4, normal = 0.2, harsh = 0 }           # how much of the word is given
-letter_speed = { gentle = 0.8, normal = 1.1, harsh = 1.5 }  # metres per second
+letter_speed = { gentle = 0.8, normal = 1.1, harsh = 1.5 }  # drift speed multiplier
 aim_sway = { gentle = 0, normal = 0, harsh = 5 }
+lens_radius = 380  # maximum focus radius at 1280 x 720
+wave_width = 150   # full width of a passing light
+wave_period = 9.0  # seconds between sweeps
+letter_fade = 0.52 # seconds for a revealed letter to fade after the light passes

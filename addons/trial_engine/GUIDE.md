@@ -381,7 +381,7 @@ The types:
 | `spot = "Question?"` | `picture`, a Godot scene whose named `Control` nodes are the places, and `answers.<node>`. Until the scene exists, the places are listed instead. | Named per answer |
 | `word = "Question?"` | `answers.HAIRPIN`: the player shoots its letters | Named per answer |
 | `drive = "Question?"` | `answers` and `decoys`, two to four together | Named per answer |
-| `blocks = "What is under here?"` | `picture`, and `found`, its caption | `solved` |
+| `blocks = "What is under here?"` | `picture`, optional `decoys` and `found`, the success caption | `solved` |
 | `duel = "name"` | A duel file | `won` |
 | `team_debate = "name"` | A team debate file | `won` |
 | `rhythm = "name"` | A rhythm file | `won` |
@@ -391,6 +391,36 @@ The types:
 In questions, anything you do not list is a mistake, unless `otherwise = "outcome"` gives it somewhere to go. `present`, `person`, `choice`, `spot`, `word`, `drive` and `blocks` take a `hint`, shown after a few mistakes.
 
 Losing offers another try. To make losing part of the story, write `on.failed = "somewhere"`.
+
+### Driving
+
+Move the pointer horizontally or click to steer. The quarter points and midpoint of the window align with the three pickup lanes. During decisions, point at an answer sign and keep the car in its lane until the gate. Stick and left and right controls also work. Set `relative_steering = true` for captured mouse movement. Each floating cube reveals part of the question. Pass slower cars in another lane. The lane under the car’s center when its front bumper reaches a row determines the pickup or crash. On Palm Coast the cubes slide across lanes and settle just before contact. After the last pickup the road clears for the answer gates.
+
+Add up to two optional `checkpoints` before the final `drive` question. Each checkpoint has one correct answer and one to three distinct decoys. After a correct checkpoint, the road leaves the Strip and enters the next area before four overhead “NEXT QUESTION” signs appear. The timer pauses through the transition and the signs. Override the sign text with `drive_next`. The final gate uses the usual answer outcomes. The recap lists each solved question and its selected answer in order. Click or confirm to resume the trial.
+
+```toml
+drive = "Where was the page cut out?"
+checkpoints = [
+  { question = "What was buried under the dust?", correct = "A page", decoys = ["A key", "A glove"] },
+  { question = "Which log did the page come from?", correct = "Winter", decoys = ["Summer", "Spring"] },
+]
+answers.greenhouse = "solved"
+decoys = ["library", "ferry"]
+```
+
+With two checkpoints the three questions take place in the city, desert and on the coast respectively. With fewer checkpoints, the opening question spans the extra scenery as cubes are collected.
+
+Set `collection_seconds` in the drive settings to pace each question. The default is 20 seconds of cube collection, excluding the answer gates and intermission. The `letters` setting fixes the cube count for every question regardless of text length. Gentle, normal and harsh require 15, 21 and 27 respectively. Mirrored lane patterns include same-lane bursts and full-width crossings. The engine reserves more steering time for wider crossings, even if that extends a short custom duration. Scraping a rail caps speed at 68% until you steer away. Hitting traffic cuts speed to 48% for 0.46 seconds before acceleration resumes. Boosts shorten a clean run slightly. Misses and crashes extend it. The last pickup turns remaining traffic and cubes into vertical light bolts. Each answer takes place on the Neon Strip. The phase number stays with the current question until the correct gate, and a wrong gate keeps the player on the Strip.
+
+The `drive` settings include `camera_distance` (5.7–8.5 metres, default 6.3), `road_speed` (44, 56 or 72 metres per second on gentle, normal or harsh), `letters` (cubes per question), `obstacles` (traffic probability on eligible rows) and `time_limit` (seconds across the whole drive, 0 for unlimited). The timer stops at the recap. Set `pickup_boost` to adjust the brief acceleration after each pickup (default 0.12, range 0–0.25). Both `motion_blur` and `neon_glow` range from 0 to 2 and default to 1. Set `hills` to scale the highway elevation from 0 (flat) to 1.3, with a default of 1. Reduced motion keeps the road flat, fades the bolts in place and disables blur, camera roll, changing field of view and cube movement. The car uses the UI accent color. Override `crashed`, `wrong_gate`, `drive_next`, `drive_continue` and `drive_summary` in the game’s strings.
+
+### Letter of the Law
+
+A `word` segment uses the current protagonist’s `insight` pose. For a full-screen illustration, place a 16∶9 image named `insight.png` in their sprite folder. Keep the subject centered. The engine lights the artwork and adds the grid, lens and moving letters. The default portrait works when the pose is absent.
+
+Aim with the mouse or either stick and fire to spell the answer in order. Watch for the narrow sweep of light or hold the right mouse button or the slow control to expand a spotlight at the center as you spend focus. Release to close the spotlight and recharge. Binding fire to the right button disables that focus shortcut. Letters fade briefly after leaving the light. The portrait disappears at the light boundary. Reduced motion holds the letters still and keeps them readable without a sweep.
+
+The `word` settings include `lens_radius` (maximum 380 at 1280 × 720), `wave_width` (150 pixels), `wave_period` (9 seconds), `letter_fade` (0.52 seconds, set to 0 for immediate darkness), `letter_speed`, `shown` and `time_limit`. Focus uses the common trial settings. Override `word_title`, `word_solved`, `wrong_letter` and `keys_word` in the game’s strings file.
 
 ### Searching
 
@@ -566,17 +596,27 @@ The statements come round again until the player answers one, and the first righ
 
 ### Duels, team debates, rhythm and comics
 
+The sword pivots at screen center. Aim with the mouse, either stick, or the left and right arrows. Press fire when the dotted guide meets the ring and turns green. Each press makes one cut, with 0.24 seconds to recover. An ×2 mark requires two cuts. Letting a phrase through costs health.
+
+For the final blow, select evidence with the wheel, Q/E or the shoulder buttons, then cut the marked gold text. A wrong clue costs health only on a connected slash. The duel setting `angle_window` controls the allowed error on either side in degrees (12 gentle, 8 normal, 5 harsh). Aim help or `free_aim` widens the window to 18 degrees.
+
+Duels use the opponent’s right-facing and player’s left-facing scrum portraits, switching to the speaking pose during an attack. Missing poses fall back to the idle profile or the default portrait. For a single custom image on either side, set `challenger` or `defender` in the duel file. Use transparent busts with the face near the upper third. The divider tracks cuts and misses without changing the outcome rules.
+
 ```toml
 duel = "an_example"
 opponent = "cass"
+backdrop = "pictures/belfry.png"              # optional, behind both portraits
+# challenger = "pictures/rival.png"           # optional, facing right
+# defender = "pictures/hero.png"              # optional, facing left
 ammo = ["library_key"]
 rounds = [
 	["You weren't there.", "Why would you lie?"],    # phrases to cut down, round by round
-	["Face it."],
+	[{ text = "Face it.", voice = "face_it" }],      # a phrase can be a table, to give it a voice
 ]
 
 [final]
 text = "[a]Nobody else could have got in[/a]!"
+voice = "last_word"
 answers.library_key = "won"
 ```
 
@@ -588,15 +628,40 @@ ours = ["wren", "mira"]                       # the player's side
 [[clash]]
 jonas.think = "It's [a]bad luck[/a]."         # what the other side says
 answer.mira = "[a]Luck[/a] didn't stop it."   # who can answer, and how
+voice = "bad_luck"                            # voices, if you have them
+answer_voice.mira = "luck_didnt"
 ```
+
+In a trial the default scrum stages the two teams across an aisle. Each character can provide six optional images in their own `character.toml`. Left and right describe the direction the character looks. The player's team faces left.
+
+```toml
+[scrum]
+left = "art/default/scrum_left.png"
+left_speaking = "art/default/scrum_left_speaking.png"
+right = "art/default/scrum_right.png"
+right_speaking = "art/default/scrum_right_speaking.png"
+dead = "art/default/dead.png"
+counter = "art/default/counter.png"
+```
+
+Use matching transparent waist-up profiles for resting and speaking. A missing direction mirrors the other profile for that pose. Supply both directions for asymmetric outfits or lettering. Without explicit paths, the engine looks for the corresponding `scrum_left`, `scrum_right`, `scrum_left_speaking` and `scrum_right_speaking` poses. Existing `scrum.png` and regular character portraits still work.
+
+The death image is a finished memorial card. Without it, the game uses the courtroom's marked picture. In Unison! uses a square front-facing headshot with the eyes near the center, falling back to the speaking portrait. Allies enter in roster order with the player saved for the central strip.
+
+Hold Shift or L3 (remappable as `trial_hurry`) to fast-forward at 3×. Split Decision speeds up the question and spoken lines and returns to normal speed for selection. Nonstop speeds up testimony and camera moves. The countdown stays at normal speed during fast-forward and focus takes priority.
+
+The health and focus colors identify the two sides. Override `team_vs` and `team_counter` in strings.toml to change the center badge and victory line. Set `scrum = false` above the first `[[clash]]` to use the courtroom camera instead. Outside a trial, selection still uses portrait buttons.
 
 While the player looks for who can answer, they see only the marked words of each answer, so every answer needs some.
 
 ```toml
 rhythm = "an_example"
 opponent = "jonas"
+attack = "pictures/clockwork.png"             # optional left-facing full-body illustration
+rebuttal = "pictures/rebuttal.png"           # optional square protagonist portrait
 
 [[stage]]                                     # usually three, each faster
+backdrop = "pictures/gears.png"                # optional wall artwork for this stretch
 tempo = 96                                    # beats per minute
 song = "audio/stage_1.ogg"                    # optional; without it the engine beats time
 offset = 0.0                                  # seconds into the song at which the first bar begins
@@ -609,6 +674,12 @@ pieces = ["the only", "spare key", "to the", "library"]    # always four, in the
 clue = "library_key"                          # optional
 ```
 
+Rhythm battles take place in a continuous 3D hallway. Each stage can supply a `backdrop` illustration for the framed wall panels. Keep important details near the center since the panels crop to a square. Without artwork the walls use colored lights. Successful beats move the camera down the corridor. The last stage starts at the clock and stays there through the final answer and retries. A single-stage song starts there too. Less movement cuts directly between positions and keeps the opponent still.
+
+Each bar distributes its phrase across the upcoming targets in reading order. Tap as the ring closes. The final round puts the four answer pieces around the opponent. The optional `attack` image moves across the screen throughout the entire battle, including the count-in and final question. The `rebuttal` portrait appears beside the player meters and in the winning cut-in. Both images should have transparent backgrounds.
+
+Without `attack`, the engine uses the opponent’s `rhythm` pose or default portrait. For older charts with only a `performer` sheet, it uses the top-left pose throughout.
+
 In a bar, `l`, `d`, `u` and `r` are the left, bottom, top and right buttons. `-` keeps holding, `*` mashes and `.` rests.
 
 ```toml
@@ -616,8 +687,7 @@ reconstruct = "an_example"
 hint = "Think about what each thing was used for."
 
 [piece.hairpin]                               # a piece that no panel needs is a decoy
-name = "Hairpin"
-image = "pictures/hairpin.png"
+name = "Jamming the gears"
 
 [[page]]
 panels = [
@@ -626,7 +696,11 @@ panels = [
 ]
 ```
 
-A picture with a gap stays dark until the page is right, so it cannot give the answer away.
+Give each missing scene a unique gap ID and a landscape panel image. The tray, drag preview, filled gap and recap use the same illustration. A piece's own optional `image` supplies art for a decoy or a gap without panel art. A piece with neither image uses its name.
+
+Drag a panel into a gap or click the panel and then the gap. Right-click cancels a selection. Each correct placement locks immediately and reveals the caption. A wrong placement costs one health and returns the panel to the tray. Browse with the page thumbnails, the wheel outside the tray, Q/E or the shoulder buttons. Completing a page automatically turns to the next unfinished page.
+
+The `reconstruct` settings are `time_limit` in seconds for the entire puzzle (540 gentle, 420 normal, 300 harsh, 0 unlimited) and `panel_time` for each recap image (3.2 seconds by default). The recap pans and zooms across the completed pages in story order, with captions fixed below the artwork. The camera movement is included in `panel_time`. Reduced motion keeps the entire page in view and highlights the current panel. Click or press confirm to advance.
 
 ### Rooms and worlds
 
@@ -743,9 +817,44 @@ focus = "#66ccff"
 corner = 10
 border = 0
 
+[interface]                                   # defaults shown
+graphics = true                               # dial, panel accents and button markers
+motion = true                                 # player calm mode takes priority
+response_ms = 160                             # 40–500, selection and reveal timing
+button_height = 48                            # 36–72, minimum before wrapping
+button_size = 20                              # 14–32, before player text scaling
+title_size = 56                               # 24–96, for the title screen text
+dialogue_fov = 17                             # 16–42 degrees, larger gives a wider courtroom shot
+
 [title]
 side = "left"                                 # where the menu goes: left, centre or right
 ```
+
+With no artwork the default menu sits on the left. A picture defaults to a centred menu. Set `graphics = false` to leave the artwork unobstructed by the dial and side panel.
+
+The diagonal shutter opens on segment changes and never takes input. Turning off `motion` or choosing less movement skips it and the block particles. The player's less movement setting also cuts directly between dialogue speakers. The dialogue lens only applies in courtroom conversations. Use `camera = "wide"` on a line for a room view. Aiming and manual seat selection use their own lens.
+
+The eight trial minigames open with a title over the paused playfield. Click or confirm to shorten a transition. Successful answers bring in the protagonist’s team `counter` portrait, falling back to their default pose. Debates use the relevant agreement, rebuttal or lie text in the cut-in. Rhythm shows the assembled clue below it. Split Decision keeps its group finale. Frame by Felony celebrates before the comic replay, and driving celebrates when the player confirms the summary. Failures skip the celebration.
+
+Set `transitions = false` under `[interface]` in `theme.toml` to disable both cards independently of the shutter. Turning off graphics or motion or choosing less movement also skips them. The start strip uses `game_start = "{cue}"` in `strings.toml`. You can include `{game}` for the title or use an empty string to hide the strip. A custom `game_got_it` or title font replaces the hand lettering. Supply `audio/game_start.ogg` and `audio/game_solve.ogg` to replace the built-in sounds.
+
+Override each title and cue in the game's `strings.toml`. Set artwork paths under `[minigame_logos]` in `theme.toml`, relative to the game directory. For instance, pair `drive_title = "The Long Way Home"` and `drive_cue = "Follow the trail"` with `drive = "pictures/road_logo.png"`. Use transparent 3:1 art. A translated asset such as `road_logo.fr.png` takes precedence in that language. A changed title without an override, a missing file or an explicit empty path uses animated text.
+
+| Default | Title key | Cue key | Logo key |
+| --- | --- | --- | --- |
+| Witness Blitz | debate_title | debate_cue | debate |
+| Sharp Retort | duel_title | duel_cue | duel |
+| Split Decision | team_debate_title | team_debate_cue | team_debate |
+| Block & Dagger | blocks_title | blocks_cue | blocks |
+| Highway Hypothesis | drive_title | drive_cue | drive |
+| Letter of the Law | word_title | word_cue | word |
+| Beat the Rap | rhythm_title | rhythm_cue | rhythm |
+| Frame by Felony | comic_title | reconstruct_cue | reconstruct |
+
+
+The driving sunset takes its colors from `accent`, `health` and `back`. The roadside lighting also uses `focus`. Set `graphics = false` for the simpler road, pads, and tiles.
+
+Block & Dagger starts with 22 columns, 11 rows and three colors. Set `columns` and `rows` on the segment to resize it. The `picture` is the correct answer. Add up to three other image paths in `decoys`. Use transparent PNGs or atlas regions for irregular objects. A tile counts if it overlaps a pixel above 10% opacity. Clear those tiles, then click the object or confirm on one of its tiles. Empty margins and holes can stay covered. A wrong choice costs health. Selecting the correct picture solves the puzzle even with other tiles remaining. For an example, see `sample_game/chapters/ch2_quiet/mock_trial.toml`.
 
 Under `[title]` you can also name a `picture`, a `logo` that replaces the game's name, and `music`. Under `[font]`, `main` and `title` name font files, and `others` is a list to try for letters the main font lacks. `base` names a Godot theme, for anything else.
 
@@ -793,7 +902,13 @@ Put files in `audio/`, as `.ogg`, `.wav` or `.mp3`, and name them without the fo
 
 - **Music:** `music = "name"` on a segment or in a line. It plays on, and starts again at its end, until something else is named. `music = ""` is silence.
 - **Sounds:** `sound = "name"` in a line.
-- **Voices:** `voice = "name"` in a line plays `characters/<speaker>/voice/<name>`.
+- **Voices:** `voice = "name"` in a line plays `characters/<speaker>/voice/<name>`. Debate statements, duel phrases and a duel's `[final]` can have one too (said by the duel's opponent), and so can a team debate's clash, with `answer_voice.<who>` for each answer. A voiced line stays as long as it takes to say: in a scene that reads by itself, it moves on half a second after; a debate statement, duel phrase or team debate line stays on screen until it has been said, unless the statement gives its own `time`. With voices turned off, text keeps its own timing.
+- **Stand-in voices:** on a Mac, this makes a file with the system's speech for every line that names a voice and has none yet. Each character gets a voice of their own, and poses such as `angry` or `sad` speak faster or slower. Name a character's voice with `name=Voice` (`say -v '?'` lists them), and add `--again` to make every file again. Then run `godot --headless --path . --import`.
+
+```bash
+godot --headless --path . -s addons/trial_engine/cli/voice_placeholders.gd -- wren=Samantha cass=Karen
+```
+
 - **Trial sounds:** the engine makes its own until `audio/` has `fire`, `hit`, `block`, `mistake`, `absorb`, `pick`, `win`, `beat` or `bar`.
 
 ### Other languages

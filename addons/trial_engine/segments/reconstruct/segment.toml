@@ -4,3 +4,7 @@ scene = "reconstruct.tscn"
 outcomes = ["done"]
 can_fail = true
 value = { type = "string", x-names = "reconstruct" }
+
+[settings]
+time_limit = { gentle = 540, normal = 420, harsh = 300 } # seconds for the puzzle, 0 for unlimited
+panel_time = 3.2 # seconds per panel in the recap

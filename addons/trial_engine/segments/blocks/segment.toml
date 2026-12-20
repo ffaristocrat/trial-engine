@@ -1,5 +1,5 @@
 segment_type = "blocks"
-about = "The player clears groups of blocks to uncover a picture."
+about = "The player clears groups of blocks to uncover and select the correct picture."
 scene = "blocks.tscn"
 outcomes = ["solved"]
 can_fail = true
@@ -7,6 +7,7 @@ value = { "$ref" = "#/definitions/text" }             # what is being looked for
 
 [keys]
 picture = { type = "string", x-file = true }
+decoys = { type = "array", maxItems = 3, items = { type = "string", x-file = true } }
 found = { "$ref" = "#/definitions/text" }             # shown with the picture at the end
 columns = { type = "integer", minimum = 4 }
 rows = { type = "integer", minimum = 4 }
@@ -14,5 +15,4 @@ hint = { "$ref" = "#/definitions/hint" }
 
 [settings]
 time_limit = { gentle = 150, normal = 100, harsh = 70 }     # seconds
-kinds = { gentle = 3, normal = 4, harsh = 5 }               # of block
-enough = { gentle = 0.75, normal = 0.85, harsh = 0.92 }     # how much has to be cleared
+kinds = { gentle = 3, normal = 3, harsh = 3 }               # of block

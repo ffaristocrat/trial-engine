@@ -37,12 +37,17 @@ const MOVES := {
 ## What the automatic camera picks from, in turn.
 const AUTOMATIC := ["right", "tilt_right", "left", "low", "steady", "tilt_left", "high"]
 
+## Only dialogue scenes request a tighter lens. Aiming uses the original FOV.
+var dialogue_fov := 0
+var _lens_from := FOV
+var _lens_to := FOV
 var camera := Camera3D.new()
 ## Where the reticle is, from -1 to 1 each way. The camera leans towards it.
 var lean := Vector2.ZERO
 var speaker := ""
 ## How far a slow move in or out has carried the camera. Text moves with it, or it would grow off the screen.
 var zoomed := Vector3.ZERO
+var drift_enabled := true
 
 var _ctx: SegmentContext
 var _room: Node3D
@@ -110,9 +115,15 @@ func speak(who: String, pose := "default", move := "") -> void:
 
 
 func look(who: String, move: String) -> void:
+	if dialogue_fov > 0:
+		_lens_from = camera.fov
+		_lens_to = FOV if move == "wide" or not _seats.has(who) else float(dialogue_fov)
+		if move in ["close", "push_in", "pull_out"]:
+			# Authored dollies also reduce subject distance. Leave headroom at their nearest point.
+			_lens_to = maxf(_lens_to, 25.0)
 	_from = _now()
 	_to = _shot(who, move)
-	_moved_for = 0.0
+	_moved_for = MOVE_TIME if dialogue_fov > 0 and Options.now.calm else 0.0
 	_talked_for = 0.0
 
 
@@ -252,7 +263,19 @@ func _place_camera() -> void:
 	shot[5] *= clampf(1.0 + _zoom * _talked_for, 0.55, 1.6)
 	var view := _view(shot)
 	zoomed = view.origin - still
-	view.origin += view.basis.x * _talked_for * DRIFT
+	if dialogue_fov > 0:
+		# Ease out between seats, then leave room for the dialogue box under the chin.
+		var t := _progress()
+		var lens := lerpf(_lens_from, _lens_to, t)
+		if not Options.now.calm:
+			lens += sin(t * PI) * (FOV - lens) * 0.45
+		camera.fov = lens
+		var tight := clampf((FOV - lens) / 25.0, 0, 1)
+		view.basis *= Basis(Vector3.RIGHT, -deg_to_rad(2.1) * tight)
+		if not Options.now.calm:
+			view.origin += view.basis.x * sin(_talked_for * 0.6) * DRIFT
+	elif drift_enabled:
+		view.origin += view.basis.x * _talked_for * DRIFT
 	view.basis = view.basis * Basis.from_euler(Vector3(-lean.y, -lean.x, 0) * deg_to_rad(FOLLOW))
 	if _shake > 0.0:
 		var jolt := _shake * _shake * deg_to_rad(SHAKE)

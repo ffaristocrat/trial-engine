@@ -3,19 +3,37 @@ extends "../../trial/people_question.gd"
 ## whoever can answer. The marker shows what each of them has to say.
 
 const LISTEN := 2.2  # seconds to hear each side out; a press moves on
+const AFTER_VOICE := 0.6  # seconds a voiced line stays once it has been said
 
 var clash := -1
+const TeamStage := preload("team_stage.gd")
+var stage: TeamStage
 
 var _data := {}
 var _listening := 0.0
+## Seconds this line is heard for: LISTEN, or as long as its voice lasts.
+var listen_for := LISTEN
+var _voice := []  # [who, name] still to be said, once the opening is over
 var _answered := false
+var _pad := false
+var hurry_hint := ""
 
 
 func start() -> void:
 	_data = ctx.find("team_debate", config.team_debate)
 	super()
-	_keys.text = Controls.hint(ctx.content, "keys_team")
+	_update_keys()
+	if court != null and _data.get("scrum", true):
+		stage = TeamStage.new()
+		add_child(stage)
+		stage.setup(self)
+		_prompt.get_parent().hide()
+		_keys.hide()
+		court.hide()
+		move_child(gauges, -1)
 	_next_clash()
+	if stage and prompt() != "":
+		_listening += stage.INTRO
 
 
 func prompt() -> String:
@@ -53,23 +71,41 @@ func choose(who: String) -> void:
 		return
 	sounds.effect("win")
 	_answered = true
-	_say(who, "default", answers[who])
+	_say(who, "default", answers[who], "", _data.clash[clash].get("answer_voice", {}).get(who, ""))
+
+
+func _update_keys() -> void:
+	hurry_hint = Controls.hint(ctx.content, "keys_hurry", _pad)
+	_keys.text = Controls.hint(ctx.content, "keys_team", _pad)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or event is InputEventKey or event is InputEventMouseButton:
+		var pad := event is InputEventJoypadButton
+		if pad != _pad:
+			_pad = pad
+			_update_keys()
 
 
 func tick(delta: float) -> void:
+	gauges.fast_forward = is_listening() and not _over and Input.is_action_pressed("trial_hurry")
 	if not is_listening():
 		super(delta)
 		run_clock(delta)
 		return
 	if _selector != null:
 		_selector.visible = false
-	_listening -= delta
+	if _voice.size() > 0 and _listening <= listen_for:
+		sounds.voice(_voice[0], _voice[1])
+		_voice = []
+	_listening -= delta * (Gauges.FAST if gauges.fast_forward else 1.0)
 	if _listening <= 0.0 and not _over:
 		_heard()
 
 
 func _heard() -> void:
 	_listening = 0.0
+	gauges.fast_forward = false
 	if _answered:
 		_next_clash()
 		return
@@ -85,17 +121,30 @@ func _next_clash() -> void:
 	_answered = false
 	time_left = -1.0
 	if clash >= _data.clash.size():
-		finish("won", 0.4)
+		if stage:
+			stage.victory()
+		finish("won", stage.duration() if stage else 0.4)
 		return
 	var now: Dictionary = _data.clash[clash]
 	for who: String in now:
 		if ctx.content.names("character").has(who):
 			var speech: Variant = now[who]
-			_say(who, speech.keys()[0] if speech is Dictionary else "default", speech.values()[0] if speech is Dictionary else speech, now.get("camera", ""))
+			_say(who, speech.keys()[0] if speech is Dictionary else "default", speech.values()[0] if speech is Dictionary else speech,
+					now.get("camera", ""), now.get("voice", ""))
 
 
-func _say(who: String, pose: String, text: String, camera := "") -> void:
-	_listening = LISTEN
+func _say(who: String, pose: String, text: String, camera := "", voice := "") -> void:
+	# A voiced line is heard for as long as it takes to say.
+	var said: float = sounds.voice_length(who, voice) if voice != "" else 0.0
+	listen_for = said + AFTER_VOICE if said > 0.0 else LISTEN
+	_listening = listen_for
+	sounds.hush()
+	_voice = [who, voice] if said > 0.0 else []
+	time_left = -1.0
+	gauges.time_left = -1.0
+	gauges.queue_redraw()
+	if stage:
+		stage.speak(who, pose, text, _answered)
 	_prompt.text = "%s: %s" % [ctx.content.get_named("character", who).get("name", who), Markup.parse(text).text]
 	if court != null:
 		court.speak(who, pose, camera if camera != "" else "steady")
@@ -109,7 +158,10 @@ func _mark(who: String) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_listening():
-		if Look.is_advance(event) and _listening < LISTEN - 0.25:
+		if stage and _listening > listen_for and Look.is_advance(event):
+			_listening = listen_for
+			get_viewport().set_input_as_handled()
+		elif Look.is_advance(event) and _listening < listen_for - 0.25:
 			get_viewport().set_input_as_handled()
 			_listening = 0.001
 		return

@@ -16,7 +16,7 @@ var _selector: Selector
 var _angle := 0.0
 var _goal := 0.0
 var _still_for := 0.0
-var _keys := Look.label("", 15)
+var _keys := Look.label("", 18)
 
 
 func build(into: Control) -> void:
@@ -28,7 +28,7 @@ func build(into: Control) -> void:
 	add_child(_keys)
 	_keys.text = Controls.hint(ctx.content, "keys_person")
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Look.outline(_keys, 8)
+	Look.chip(_keys)
 	_keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_keys.offset_top = -40
 	var seated := people()

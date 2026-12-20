@@ -11,6 +11,9 @@ additionalProperties = false
 [properties]
 rhythm = { type = "string" }
 opponent = { type = "string", x-names = "character" }
+performer = { type = "string", x-file = true } # 2x2 sheet: ready, run, challenge, belt
+attack = { type = "string", x-file = true }
+rebuttal = { type = "string", x-file = true }
 song = { type = "string", x-file = true }            # for every stage that has none of its own
 hint = { "$ref" = "#/definitions/hint" }
 
@@ -23,6 +26,7 @@ type = "object"
 required = ["tempo", "bars"]
 additionalProperties = false
 properties.tempo = { type = "number", minimum = 20 }  # beats per minute
+properties.backdrop = { type = "string", x-file = true }
 properties.song = { type = "string", x-file = true }
 properties.offset = { type = "number" }               # seconds into the song at which the first bar begins
 properties.bars = { type = "array", items = { type = "string" } }

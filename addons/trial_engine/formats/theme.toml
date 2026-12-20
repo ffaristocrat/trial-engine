@@ -44,3 +44,30 @@ properties.side = { type = "string", enum = ["left", "centre", "right"] }
 [properties.base]
 type = "string"
 x-file = true
+
+[properties.interface]
+type = "object"
+additionalProperties = false
+properties.transitions = { type = "boolean" } # trial game titles and solution cut-ins
+properties.graphics = { type = "boolean" } # decorative dials, rails and stripes
+properties.motion = { type = "boolean" }
+properties.response_ms = { type = "integer", minimum = 40, maximum = 500 }
+properties.button_height = { type = "integer", minimum = 36, maximum = 72 }
+properties.button_size = { type = "integer", minimum = 14, maximum = 32 }
+properties.title_size = { type = "integer", minimum = 24, maximum = 96 }
+properties.dialogue_fov = { type = "integer", minimum = 16, maximum = 42 } # courtroom dialogue lens in degrees
+
+# Per-game title art. An explicit empty path selects live text.
+[properties.minigame_logos]
+type = "object"
+additionalProperties = false
+
+[properties.minigame_logos.properties]
+debate = { type = "string", x-file = true }
+duel = { type = "string", x-file = true }
+team_debate = { type = "string", x-file = true }
+word = { type = "string", x-file = true }
+blocks = { type = "string", x-file = true }
+drive = { type = "string", x-file = true }
+rhythm = { type = "string", x-file = true }
+reconstruct = { type = "string", x-file = true }

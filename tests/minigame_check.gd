@@ -22,6 +22,7 @@ func _run() -> void:
 	player = load("res://addons/trial_engine/player.tscn").instantiate()
 	player.game_file = GAME + "game.toml"
 	root.add_child(player)
+	player.Look.transitions = false  # Drive the game from its first playable frame.
 	Options.reset()  # not whatever this computer's player has chosen
 	await _frames(3)
 	Options.sound_delay = 0.0
@@ -29,6 +30,7 @@ func _run() -> void:
 	for stage: Dictionary in player.content.get_named("rhythm", "eight_strokes").stage:
 		stage.erase("song")
 	await _check_team_debate()
+	await _check_team_voices()
 	await _check_rhythm()
 	await _check_calibration()
 	await _check_drive()
@@ -76,14 +78,45 @@ func _open(segment: String) -> Control:
 	return player.screen
 
 
+## Each side is heard for as long as its voice lasts, once the opening is over.
+func _check_team_voices() -> void:
+	var game: Control = await _open("sides")
+	var long: float = load(GAME + "characters/jonas/voice/wind_the_clock_1.wav").get_length()
+	check(long > 1.0 and is_equal_approx(game.listen_for, long + game.AFTER_VOICE), "a voiced line is heard while it is said: %.2f s" % game.listen_for)
+	var voice: Variant = game.sounds._players.get("voice")
+	check(voice == null or not voice.playing, "not during the opening")
+	check(await _until(func() -> bool: return game.sounds._players.has("voice") and game.sounds._players.voice.playing, 300), "but straight after it")
+	# Sound plays in real time and these tests do not, so only the timing is compared.
+	check(await _until(func() -> bool: return not game.is_listening(), 600), "and the player's turn comes once it has been said")
+	game.choose("mira")
+	long = load(GAME + "characters/mira/voice/wind_the_clock_1_answer.wav").get_length()
+	await _frames(2)
+	check(is_equal_approx(game.listen_for, long + game.AFTER_VOICE) and game.sounds._players.voice.playing, "the answer is said too")
+
+
 func _check_team_debate() -> void:
 	var game: Control = await _open("sides")
+	check(game.stage != null and game.stage.allies == ["wren", "mira"] and game.stage.rivals == ["jonas"], "scrum separates the speakers")
+	for actor in ["wren", "mira", "jonas"]:
+		check(game.stage.cast[actor].resource_path.ends_with("/scrum.png"), "scrum profile for " + actor)
+		check(game.stage.resting[actor] != game.stage.cast[actor], "separate resting profile for " + actor)
+	var remaining: float = game._listening
+	Input.action_press("trial_hurry")
+	await _frames(10)
+	check(game.gauges.fast_forward and absf(remaining-game._listening-0.5) < 0.06, "hurry plays the opening at triple speed")
+	Input.action_release("trial_hurry")
+	check(game.stage.line.get_parsed_text() == "It's bad luck to start it again.", "scrum keeps the full spoken line")
 	check(game.is_listening() and game.court.speaker == "jonas", "the other side speaks first")
 	check(game._prompt.text == "Jonas Pike: It's bad luck to start it again.", "and can be read: " + game._prompt.text)
 	game.choose("mira")
 	check(game.is_listening() and game.mistakes == 0, "nobody answers before they have finished")
 	check(await _until(func() -> bool: return not game.is_listening(), 300), "then it is the player's turn")
 	check(game.people() == ["wren", "mira"], "only the player's side can be chosen")
+	var before: float = game.time_left
+	Input.action_press("trial_hurry")
+	await _frames(12)
+	Input.action_release("trial_hurry")
+	check(not game.gauges.fast_forward and absf(before-game.time_left-0.2)<0.04, "hurry stops at selection")
 	game.select("mira")
 	check(game._selector.title == "Mira Voss: Luck / log", "the marker shows what each can say: " + game._selector.title)
 	await _frames(40)
@@ -93,6 +126,7 @@ func _check_team_debate() -> void:
 	check(game.mistakes == 1 and game.clash == 0, "the wrong person is a mistake")
 	game.step(1)
 	await _press("ui_accept")
+	check(game.stage.answering and game.stage.speaker == "mira", "the responder takes the other side")
 	check(game._answered and game._prompt.text.begins_with("Mira Voss"), "the right one is heard")
 	await _frames(30)
 	await _press("ui_accept")
@@ -100,15 +134,25 @@ func _check_team_debate() -> void:
 	game._listening = 0.01
 	await _frames(3)
 	check(game.offers("mira") == ["log"], "what has been said is gone")
+	check(game.stage.profile("jonas", "left", true) == game.stage.cast.jonas and game.stage.mirror.jonas[true], "the other side can use a mirrored speaking profile")
+	check(game.stage.profile("jonas", "left", false) == game.stage.resting.jonas and game.stage.mirror.jonas[false], "the other side can use a mirrored resting profile")
 	game.time_left = 0.02
 	check(await _until(func() -> bool: return not player.screen.has_method("offers"), 200), "running out of time loses")
-	game = await _open("sides")
+	player.play_from(TRIAL + "/sides", {status={odell="dead"}})
+	await _frames(3)
+	game = player.screen
+	check(game.stage.memorials.odell.resource_path.ends_with("/dead.png") and "odell" not in game.stage.order, "a death portrait stays at the podium")
 	for who: String in ["mira", "wren", "mira"]:
 		game._listening = 0.01
 		await _frames(3)
 		game.choose(who)
 		game._listening = 0.01
 		await _frames(3)
+	check(game.stage.order == ["mira", "wren"], "the player takes the final panel")
+	for who in game.stage.order:
+		check(game.stage.counters[who].resource_path.ends_with("/counter.png"), "dedicated counter art for " + who)
+	check(game.stage.entrance(1) > game.stage.SLAM, "the first panel lands before the player enters")
+	check(game.stage.won and not game.stage.line.visible, "the team takes the screen after the final reply")
 	check(await _until(func() -> bool: return player.runner.segment_id() == "in_time", 200), "answering every clash wins")
 
 
@@ -148,6 +192,12 @@ func _check_rhythm() -> void:
 	check(notes[0].end == 1.0 and notes[1].end == 3.0 and notes[2].end == 3.5 and notes[2].need == 2, "holds and mashes have a length: %s" % [notes[1]])
 	var game: Control = await _open("in_time")
 	check(game.stage == 0 and game.time < -2.0 and game._data.stage.size() == 3, "the first of three stages counts in")
+	check(game.court == null and game._arena.performer != null, "rhythm uses the dedicated performer outside court")
+	check(game._arena.hall.camera.current and game._arena.hall.distance > 0, "3D hallway has an active camera")
+	check(game._arena.performer.resource_path.ends_with("clockwork.png") and game._pads.portrait != null, "attack and rebuttal illustrations loaded")
+	check(game.notes[0].word == "One for" and game.notes[1].word == "the ferry.", "bar text is distributed over the targets")
+	check(game.notes[0].at != game.notes[1].at and game._pads.letters.l == "A", "separate targets display compact default bindings")
+	var solo: Texture2D = game._arena.performer
 	var from: float = game.time
 	await _frames(60)
 	check(absf(game.time - from - 1.0) < 0.05, "the clock runs true")
@@ -166,6 +216,7 @@ func _check_rhythm() -> void:
 		await _frames(2)
 	check(game.combo == 6 and game.misses == 0, "taps and holds can be hit in time: %d, missed %d" % [game.combo, game.misses])
 	check(game.opponent_health < 0.8 and game.opponent_health > 0.6, "each wears the opponent down: %.2f" % game.opponent_health)
+	check(game._arena.hall.camera.position.z < 0, "successful notes advance the camera")
 	# The stage ends at its share, and the next is faster.
 	var slow: float = game._beat
 	_play_stage(game)
@@ -214,12 +265,18 @@ func _check_rhythm() -> void:
 	game.fever_left = 0.01
 	await _frames(3)
 	check(not game.in_fever(), "and it runs out")
+	check(game._arena.level == 1 and game._arena.performer == solo, "the faster song keeps the same solo illustration")
 	_play_stage(game)
 	await _until(func() -> bool: return game.stage == 2, 200)
 	_play_stage(game)
 	check(await _until(func() -> bool: return game.assembling, 200) and game.opponent_health == 0.0, "three stages wear the opponent out")
+	check(game._arena.level == 2 and game._arena.finale, "the final answer stays at the clock")
+	check(is_equal_approx(game._arena.hall.camera.position.z, -game._arena.hall.distance), "the final stage stops at the far wall")
 	# The four pieces. A wrong one lets the opponent recover.
 	check(game._pads.pieces.size() == 4 and game._slots.text == "___  ___  ___  ___", "four pieces, one on each button")
+	for direction: String in game._pads.pieces:
+		var target: Vector2 = game._pads.place_of(direction)
+		check(game._pads.button_at(target) == direction, "clickable answer at " + direction)
 	var right := _order_of(game)
 	var mistakes: int = game.mistakes
 	game.press(right[0])
@@ -277,67 +334,176 @@ func _check_calibration() -> void:
 func _check_drive() -> void:
 	var game: Control = await _open("ride")
 	check(game.court == null and game._question.text.replace(" ", "").replace("_", "") == "", "the question is hidden at first")
-	check(game.options().size() == 3 and "greenhouse" in game.options(), "answers and decoys are mixed")
-	# Steering.
+	check(game.options().size() == 3 and "A page" in game.options(), "answers and decoys are mixed")
+	var tokens: Array = game.things.filter(func(t: Dictionary) -> bool: return t.kind == "cube")
+	check(tokens.size() >= 4, "the approach is populated before the first turn")
+	check(tokens[0].x == tokens[1].x and tokens[1].x == tokens[2].x and absf(tokens[3].x-tokens[2].x) > 4, "opening triple leads into an opposite-side pickup")
+	for i in range(1,tokens.size()):
+		check(is_equal_approx(tokens[i].at-tokens[i-1].at,game._gaps[i]), "pickup rows follow the route timing")
+	# Compare a full lane change, an off-window event and a small correction.
+	var motion := InputEventMouseMotion.new()
+	motion.position = game.size * Vector2(.75,.5)
+	game._unhandled_input(motion)
+	await _frames(18)
+	check(absf(game.across-2.4)<.1, "pointer reaches the intended lane in 300ms")
+	motion.position = game.size * Vector2(1.2,.5)
+	game._unhandled_input(motion)
+	check(is_equal_approx(game._goal,2.4), "outside motion does not pull the car to the shoulder")
+	motion.position = game.size * Vector2(.505,.5)
+	game._unhandled_input(motion)
+	await _frames(18)
+	check(absf(game.across)<.1, "small offsets settle in the center")
 	Input.action_press("trial_right")
 	await _frames(60)
 	Input.action_release("trial_right")
 	check(game.across > 2.5 and game.across <= game.WIDTH, "the car steers, and stays on the road: %.1f" % game.across)
+	check(game.speed < game.cruise*.75, "riding the rail limits speed")
+	game._goal = 2.4
 	# A thing on the road is met only by driving into it.
 	for thing: Dictionary in game.things.duplicate():
 		game._remove(thing)
 	game._next_row = INF
 	game.mistakes = 0
 	game._safe = 0.0
-	game._put(game._box(Vector3.ONE, Vector3.ZERO, Color.RED), "block", -2.4, 0.65, 10.0)
-	await _frames(90)
-	check(game.mistakes == 0, "a block in another lane is passed")
-	game._put(game._box(Vector3.ONE, Vector3.ZERO, Color.RED), "block", 2.4, 0.65, 10.0)
+	var sedan: Node3D = game._traffic()
+	game._put(sedan, "traffic", -2.4, 0.65, 40.0)
+	await _frames(2)
+	var start_z := sedan.position.z
+	var start_distance: float = game._driven
+	await _frames(8)
+	var approach := sedan.position.z - start_z
+	check(approach > 0 and approach < game._driven - start_distance, "traffic travels forward more slowly than the player")
+	await _frames(80)
+	check(game.mistakes == 0 and is_equal_approx(game.speed,game.cruise), "leaving the rail restores cruising speed")
+	game._put(game._traffic(), "traffic", 2.4, 0.65, 40.0)
 	await _frames(60)
-	check(game.mistakes == 1, "one in the way is a crash")
+	check(game.mistakes == 1 and game.speed < game.cruise*.6, "traffic impact brakes the car")
+	await _frames(40)
 	var label := Label3D.new()
-	game._put(label, "letter", 2.4, 0.4, 10.0)
+	game._put(label, "cube", 2.4, 0.4, 40.0)
+	game._put(game._traffic(), "traffic", 0.0, 0.65, 40.0)
+	game._goal = 1.32
+	game._safe = 0.0
 	var before: int = game.collected
 	await _frames(60)
-	check(game.collected == before + 1 and game._question.text.replace("_", "").replace(" ", "").length() > 0, "a letter fills in part of the question: " + game._question.text)
-	while not game.gates_open:
-		game.collect()
-	check(game._question.text == "Where was the page cut out?", "enough letters show all of it")
-	check(await _until(func() -> bool: return game.things.size() == 3 and game.things[0].kind == "gate", 900), "then the gates come, one for each answer")
-	# Drive through a wrong one, then the right one.
-	for wanted: bool in [false, true]:
-		await _until(func() -> bool: return game.things.size() == 3, 900)
-		var gate: Dictionary = game.things.filter(func(thing: Dictionary) -> bool: return (thing.answer == "greenhouse") == wanted)[0]
-		game._goal = clampf(gate.x, -game.WIDTH, game.WIDTH)
-		var mistakes: int = game.mistakes
-		await _until(func() -> bool: return game._over or game.mistakes > mistakes, 900)
-		check(game._over == wanted, "the %s gate %s" % ["right" if wanted else "wrong", "answers it" if wanted else "is a mistake, and the gates come again"])
+	check(game.mistakes == 1, "a successful pickup cannot also hit an adjacent car")
+	check(game.speed > game.cruise, "a pickup accelerates the car")
+	await _frames(35)
+	check(is_equal_approx(game.speed,game.cruise), "the pickup boost settles back to cruise")
+	check(game.collected == before + 1 and game._question.text.replace("_", "").replace(" ", "").length() > 0, "a cube fills in part of the question: " + game._question.text)
+	for leg in 3:
+		check(game.required_letters == 21, "all question lengths require 21 cubes")
+		var duration := 0.0
+		for i in game.required_letters:
+			var gap: float = game._gaps[i] / game.cruise
+			duration += gap
+			if i > 0:
+				var travel: float = absf(game._lane(i) - game._lane(i-1)) * 2.4
+				check(gap / 1.12 > travel / game.STEER + .12, "keyboard can reach every lane at boost speed")
+		check(absf(duration - 20.0) < .01, "a clean run targets twenty seconds per question")
+		check(game.stage == leg and game.biome == leg, "each checkpoint leaves the Strip for its collection scenery")
+		if leg > 0:
+			check(game.signs.size() == 4 and game.things.is_empty(), "four next-question signs lead into a clear stretch")
+			var sign: Node3D = game.signs[0]
+			var z := sign.position.z
+			await _frames(22)
+			check(not sign.visible and sign.position.z == z, "no signs while leaving the Strip")
+			check(await _until(func() -> bool: return sign.visible, 150), "next question sign appears in the new area")
+			check(not game._sets[game.Roadside.STRIP].visible and sign.position.z > z and game.things.is_empty(), "signs approach only after the Strip has cleared")
+			check(await _until(func() -> bool: return game.signs.is_empty() and not game.things.is_empty(), 300), "the next stretch fills after the signs")
+		if leg == 2:
+			await _frames(2)
+			var cube: Dictionary = game.things.filter(func(t: Dictionary) -> bool: return t.kind == "cube")[0]
+			var before_x: float = cube.node.position.x
+			await _frames(15)
+			check(not is_equal_approx(before_x,cube.node.position.x), "coastal cubes move laterally")
+		if leg > 0:
+			# Follow each upcoming lane with a mouse event after 200 ms of reaction time.
+			for pickup in game.required_letters:
+				await _frames(12)
+				motion.position = game.size * Vector2(.25 + .25 * game._lane(pickup),.5)
+				game._unhandled_input(motion)
+				if not await _until(func() -> bool: return game.collected > pickup, 160):
+					check(false, "mouse missed pickup %d" % pickup)
+					break
+			check(game.gates_open, "mouse steering clears route %d" % leg)
+		while not game.gates_open:
+			game.collect()
+		if leg > 0:
+			check(game.things.is_empty() and not game.dash.bolts.is_empty(), "bolts replace the remaining road objects immediately")
+			await _frames(14)
+			check(game.lift_time > 0 and game.things.is_empty(), "gates wait until the light clears")
+		check(game.biome == game.Roadside.STRIP and game.stage == leg, "each answer uses the Strip without changing the question number")
+		check(game._question.text == game.question(), "all cubes reveal the full question")
+		check(await _until(func() -> bool: return game.things.size() == 3 and game.things[0].kind == "gate", 900), "the gates come, one per answer")
+		var answer: String = ["A page","Winter","greenhouse"][leg]
+		if leg == 0:
+			var mistakes: int = game.mistakes
+			game.pass_gate("A glove")
+			check(game.mistakes == mistakes+1 and game.history.is_empty(), "a wrong gate stays out of the recap")
+		for gate in game.things:
+			if gate.answer == answer:
+				game._goal = gate.x
+		check(await _until(func() -> bool: return game.history.size() > leg, 900), "the right gate advances the drive")
+		check(game.history[leg].answer == answer, "the recap preserves the correct answer")
+	check(game.summary and not game._over and game.history[2].question == "Where was the page cut out?", "the recap waits for confirmation")
+	await _press("ui_accept")
 	check(await _until(func() -> bool: return player.runner.segment_id() == "sides", 200), "and the trial goes on")
 
 
 func _check_blocks() -> void:
 	var game: Control = await _open("uncover")
-	check(game.board.cells.size() == 60 and game.cleared() == 0.0, "the board is full")
+	check(game.board.columns == 22 and game.board.rows == 11 and game.board.cells.size() == 242 and game._kinds == 3 and game.cleared() == 0.0, "the board is full")
 	# A small board whose outcome is known: clear the middle pair and its neighbours change.
 	game.board.columns = 4
 	game.board.rows = 2
-	game.board.cells = [0, 1, 1, 2, 3, 0, 2, 3]
+	game.board.cells = [0, 1, 1, 2, 2, 0, 2, 2]
 	check(game.group_at(Vector2i(1, 0)).size() == 2 and game.group_at(Vector2i(0, 0)).size() == 1, "joined blocks of a kind are a group")
 	game.clear(Vector2i(1, 0))
-	check(game.board.cells == [1, -1, -1, 3, 3, 1, 3, 3], "they go, and the blocks beside them change: %s" % [game.board.cells])
+	check(game.board.cells == [1, -1, -1, 0, 2, 1, 0, 2], "they go, and the blocks beside them change: %s" % [game.board.cells])
 	var left: float = game.time_left
 	game.clear(Vector2i(0, 0))
 	check(game.board.cells[0] == -1 and left - game.time_left >= 3.9, "a single block can be broken, for time")
-	# Any full board can be finished.
+	# Thin strokes count even when they miss the cell center. Empty corners
+	# and the hollow center of the shape are neither blockers nor targets.
+	var sprite := Image.create_empty(40, 24, false, Image.FORMAT_RGBA8)
+	sprite.fill_rect(Rect2i(0, 0, 40, 1), Color.WHITE)
+	sprite.fill_rect(Rect2i(39, 0, 1, 24), Color.WHITE)
+	game.board.columns = 8
+	game.board.rows = 7
+	game.board.cells.resize(56)
+	game.board.cells.fill(1)
+	game.board.bury([ImageTexture.create_from_image(sprite)])
+	var origin: Vector2i = game.board.areas[0].position
+	check(game.board.footprints[0].size() == 7, "five wide by three high L-shaped footprint")
+	for tile: Vector2i in game.board.footprints[0]:
+		game._change(tile, -1)
+	check(game.board.exposed(0) and game.cleared() < 0.2, "transparent and letterboxed tiles never block exposure")
+	check(game.board.object_at(origin) == -1 and game.board.object_at(origin + Vector2i(1, 2)) == -1, "transparent space cannot present evidence")
+	# The answer requires both complete exposure and a separate selection.
+	game = await _open("uncover")
+	var answer: Array = game.board.footprints[0]
+	game.board.cells.fill(-1)
+	game.board.cells[answer[0].y * game.board.columns + answer[0].x] = 1
+	game.clear(answer.back())
+	check(not game._over and not game.board.exposed(0), "partial evidence is locked")
+	game.clear(answer.front())
+	check(game.board.exposed(0) and not game._over, "empty board awaits selection")
+	game.clear(game.board.footprints[1][0])
+	await _frames(2)
+	check(not game._over and game.mistakes == 1 and game._notice.visible, "a decoy shows a mistake")
+	game.clear(answer.front())
+	check(game._over and not game._notice.visible, "success dismisses the mistake immediately")
+	await _frames(2)
+	check(not game._notice.visible, "the mistake stays hidden during the reveal")
 	for i in 5:
 		game = await _open("uncover")
-		while not game._over:
-			var best := Vector2i(-1, -1)
-			for j: int in game.board.cells.size():
-				var at := Vector2i(j % game.board.columns, j / game.board.columns)
-				if game.board.cells[j] >= 0 and (best.x < 0 or game.group_at(at).size() > game.group_at(best).size()):
-					best = at
-			game.clear(best)
-		check(game.time_left > 40.0 and game.cleared() == 1.0, "a board can be cleared in time: %.0f seconds left" % game.time_left)
+		answer = game.board.footprints[0]
+		for tile: Vector2i in answer:
+			if game._kind(tile) >= 0:
+				game.clear(tile)
+		check(game.board.exposed(0) and not game._over, "uncovering alone never wins")
+		game.clear(answer.front())
+		check(game._over, "presenting the uncovered answer wins")
 	check(game._prompt.text == "A page from last winter's log.", "and what was hidden is named")
 	check(await _until(func() -> bool: return player.runner.segment_id() == "ride", 300), "the trial goes on")

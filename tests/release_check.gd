@@ -223,13 +223,15 @@ func _check_pack() -> void:
 
 func _check_theme() -> void:
 	Look.use(_open(GAME + "game.toml"))
-	_write(COPY + "/theme.toml", "[color]\naccent = \"#102030\"\nbutton = \"red\"\n\n[shape]\ncorner = 0\nborder = 2\n")
+	_write(COPY + "/theme.toml", "[color]\naccent = \"#102030\"\nbutton = \"red\"\n\n[shape]\ncorner = 0\nborder = 2\n\n[interface]\ngraphics = false\nmotion = false\nbutton_height = 60\nbutton_size = 23\ntitle_size = 48\ndialogue_fov = 28\n")
 	var content := _open()
 	Look.use(content)
 	check(Look.accent == Color("#102030") and Look.corner == 0, "a theme changes the engine's colours and shapes")
 	check(Look.health == Color(Look.COLORS.health), "what it does not name stays")
 	var button := Look.button("x", Callable())
 	root.add_child(button)
+	check(not Look.graphics and Look.response == 0 and Look.title_size == 48 and Look.dialogue_fov == 28, "game can disable decoration and motion")
+	check(button.custom_minimum_size.y == 60 and button.get_theme_font_size("font_size") == Look.scaled(23), "game controls button dimensions")
 	check(button.get_theme_stylebox("normal").bg_color == Color.RED and button.get_theme_stylebox("normal").border_width_left == 2, "buttons follow it")
 	button.free()
 	_write(COPY + "/theme.toml", "[color]\naccent = \"goldish\"\naccnt = \"red\"\n\n[title]\npicture = \"art/none.png\"\nmusic = \"none\"\n")
@@ -240,6 +242,7 @@ func _check_theme() -> void:
 	check(checks.missing.has("art/none.png") and checks.missing.has("audio/none"), "and what it needs is listed")
 	DirAccess.remove_absolute(COPY + "/theme.toml")
 	Look.use(_open(GAME + "game.toml"))
+	check(Look.graphics and Look.response > 0 and Look.button_height == 48, "switching games restores interface defaults")
 
 
 func _check_release_list() -> void:
@@ -283,18 +286,29 @@ func _check_controls() -> void:
 
 
 func _check_aids() -> void:
+	Options.now.calm = false
+	player.play_from(TRIAL + "/opening")
+	var lens = player.screen._court
+	lens.speak("jonas", "default", "steady")
+	lens.advance(0.5)
+	check(is_equal_approx(lens.camera.fov, Look.dialogue_fov), "dialogue settles on the configured lens")
+	lens.look("jonas", "wide")
+	lens.advance(0.5)
+	check(is_equal_approx(lens.camera.fov, lens.FOV), "a wide shot restores the establishing view")
+	check(is_instance_valid(player._shutter) and player._shutter.mouse_filter == Control.MOUSE_FILTER_IGNORE, "scene transition passes clicks through")
 	player.play_from(TRIAL + "/time_of_death")
 	var state: RefCounted = player.runner.state
 	var value := func(type: String, name: String) -> Variant: return Settings.value(player.content, state, type, name)
 	var before: float = value.call("duel", "phrase_time")
 	Options.now.pace = 0.7
-	check(value.call("duel", "phrase_time") > before and value.call("drive", "road_speed") < 14, "slower action slows every minigame")
+	check(value.call("duel", "phrase_time") > before and value.call("drive", "road_speed") < 56, "slower action slows every minigame")
 	Options.now.time = "longer"
 	check(value.call("duel", "time_limit") == 180, "time limits can be doubled")
 	Options.now.aim_help = true
 	check(value.call("debate", "hit_margin") > 0.05 and value.call("duel", "free_aim") == true, "aiming can be easier")
 	check(value.call("reconstruct", "aim_sway") == null, "a setting a type does not have stays away")
 	var debate: Control = player.screen
+	check(debate.court.dialogue_fov == 0, "dialogue lens does not affect aiming")
 	var clock: float = debate.time_left
 	check(clock > 0.0, "the debate has a clock")
 	Options.now.time = "none"
@@ -309,6 +323,10 @@ func _check_aids() -> void:
 	check(motion.enter == "fade" and motion.exit == "fade" and motion.angle == 0.0, "text can arrive without spinning")
 	debate.court.shake()
 	check(debate.court._shake == 0.0, "and the camera without shaking")
+	player.play_from(TRIAL + "/opening")
+	check(not is_instance_valid(player._shutter), "calm mode skips the shutter")
+	player.screen._court.speak("jonas")
+	check(player.screen._court.is_settling(), "calm mode cuts directly to the speaker")
 	Options.reset()
 	check(TextStyle.syllables("été") == 2.0, "accented vowels count")
 

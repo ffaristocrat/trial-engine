@@ -27,9 +27,9 @@ const MISTAKES := [
 	["typo in a flag", TRIAL, "not flag.knew_it_was_jammed", "not flag.knew_it_was_jamed", 38, "Did you mean 'knew_it_was_jammed'"],
 	["debate outcome not handled", TRIAL, "on.sabotage = { to = \"questions\", set = \"knew_it_was_jammed\" }\n", "", 10, "sabotage"],
 	["loop with no way out", TRIAL, "on.named_cass = \"reason\"", "on.named_cass = \"wrong_person\"", 0, "no ending can be reached"],
-	["lie with a clue the debate lacks", DEBATE, "lie.chime_log =", "lie.chime_logs =", 22, "ammo"],
-	["target not marked in the text", DEBATE, "The hands were [a]jammed with something[/a].", "The hands were jammed with something.", 26, "not marked"],
-	["mark never closed", DEBATE, "with something[/a]", "with something", 25, "never closed"],
+	["lie with a clue the debate lacks", DEBATE, "lie.chime_log =", "lie.chime_logs =", 25, "ammo"],
+	["target not marked in the text", DEBATE, "The hands were [a]jammed with something[/a].", "The hands were jammed with something.", 30, "not marked"],
+	["mark never closed", DEBATE, "with something[/a]", "with something", 28, "never closed"],
 	["segment name used twice", TRIAL, "[segment.lie_exposed]", "[segment.opening]", 30, "twice"],
 	["file setting at the bottom", TRIAL, "end = \"wrong_verdict\"", "end = \"wrong_verdict\"\nroom = \"courtroom_2\"", 112, "above the first"],
 	["comma forgotten between lines", CLOCK, "nine exactly.\" },", "nine exactly.\" }", 4, "comma"],
@@ -350,6 +350,9 @@ func _play_minigame(game: Control) -> void:
 		else:
 			game.collect()
 	else:
+		if game.board.exposed(0):
+			game.clear(game.board.footprints[0][0])
+			return
 		var best := Vector2i.ZERO
 		for i: int in game.board.cells.size():
 			var at := Vector2i(i % game.board.columns, i / game.board.columns)
@@ -364,12 +367,12 @@ func _fence(duel: Control) -> void:
 	if duel.in_rounds():
 		for phrase: Dictionary in duel.flying:
 			if not phrase.text.broken and randf() < 0.02:
-				duel._sweep += 1
-				var box: Rect2 = duel.bounds(phrase.text)
-				duel.sweep(box.position, box.end)
+				duel.direction = (duel.target_point(phrase.text) - duel.size / 2).normalized()
+				duel.fire()
 	elif randf() < 0.1:
 		duel.choose(1)
-		duel.answer_last_phrase()
+		duel.direction = (duel.target_point(duel.last_phrase) - duel.size / 2).normalized()
+		duel.fire()
 
 
 func _fill_in(comic: Control) -> void:
@@ -379,8 +382,10 @@ func _fill_in(comic: Control) -> void:
 	if comic._over:
 		return
 	for index: int in comic.gaps():
-		comic.placed[index] = comic.panels()[index].gap if randf() < 0.9 else comic._data.piece.keys().pick_random()
-	comic.check_page()
+		if not comic.placed.has(index):
+			comic.pick_up(comic.panels()[index].gap)
+			comic.put(index)
+			return
 
 
 ## Plays through the real screens, pressing buttons at random, until every segment has been seen.
@@ -438,7 +443,7 @@ func _check_playing() -> void:
 					screen.spell(screen.wanted().pick_random() if randf() < 0.9 else "?")
 				await process_frame
 				continue
-			elif screen.has_method("sweep"):
+			elif screen.has_method("target_point"):
 				_fence(screen)
 				await process_frame
 				continue
@@ -449,7 +454,7 @@ func _check_playing() -> void:
 						screen.choose(screen.selected)
 				await process_frame
 				continue
-			elif screen.has_method("check_page"):
+			elif screen.has_method("gaps"):
 				_fill_in(screen)
 				await process_frame
 				continue

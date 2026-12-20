@@ -6,3 +6,9 @@ seat = 12
 profile = [
 	{ text = "Wound the library clock every Sunday for thirty years." },
 ]
+
+[scrum]
+right = "art/default/scrum_right.png"
+right_speaking = "art/default/scrum_right_speaking.png"
+dead = "art/default/dead.png"
+counter = "art/default/counter.png"

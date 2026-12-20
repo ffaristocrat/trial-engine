@@ -6,3 +6,9 @@ seat = 9
 profile = [
 	{ text = "Never lost an argument. Never admitted to starting one." },
 ]
+
+[scrum]
+right = "art/default/scrum_right.png"
+right_speaking = "art/default/challenge.tres"
+dead = "art/default/dead.png"
+counter = "art/default/counter.png"

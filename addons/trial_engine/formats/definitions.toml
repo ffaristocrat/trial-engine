@@ -170,5 +170,6 @@ required = ["text"]
 additionalProperties = false
 properties.text = { "$ref" = "#/definitions/text" }
 properties.hits = { type = "integer", minimum = 1 }
+properties.voice = { type = "string" }
 properties.style = { "$ref" = "#/definitions/use_style" }
 properties.motion = { "$ref" = "#/definitions/use_motion" }

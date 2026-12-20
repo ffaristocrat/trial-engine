@@ -307,6 +307,9 @@
 				},
 				"text": {
 					"$ref": "#/definitions/text"
+				},
+				"voice": {
+					"type": "string"
 				}
 			},
 			"required": [
@@ -677,6 +680,30 @@
 				"type": "object"
 			},
 			"type": "array"
+		},
+		"scrum": {
+			"additionalProperties": false,
+			"properties": {
+				"counter": {
+					"type": "string"
+				},
+				"dead": {
+					"type": "string"
+				},
+				"left": {
+					"type": "string"
+				},
+				"left_speaking": {
+					"type": "string"
+				},
+				"right": {
+					"type": "string"
+				},
+				"right_speaking": {
+					"type": "string"
+				}
+			},
+			"type": "object"
 		},
 		"seat": {
 			"type": "integer"

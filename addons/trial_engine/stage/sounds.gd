@@ -1,6 +1,7 @@
 extends Node
 ## Plays what the data names. A sound that does not exist is simply silent.
 
+const Options := preload("../ui/options.gd")
 const Tones := preload("tones.gd")
 
 const KINDS := ["ogg", "wav", "mp3"]
@@ -25,15 +26,35 @@ func effect(name: String) -> void:
 		_players.effect.play()
 
 
-func voice(character: String, name: String) -> void:
+## Says a line, and gives how many seconds it lasts: 0 if there is no such file or voices are off, so
+## that the text keeps its own timing. People who talk over each other need a `lane` each.
+func voice(character: String, name: String, lane := 0) -> float:
 	var folder: String = _content.get_named("character", character).get("voice", "voice")
-	_start("voice", "characters/%s/%s/%s" % [character, folder, name])
+	var stream := _start("voice%d" % lane if lane > 0 else "voice", "characters/%s/%s/%s" % [character, folder, name])
+	return stream.get_length() if stream != null and Options.now.voices > 0.0 else 0.0
 
 
-func _start(channel: String, name: String) -> void:
+## How many seconds a voice lasts, without saying it: 0 if there is no such file or voices are off.
+func voice_length(character: String, name: String) -> float:
+	var folder: String = _content.get_named("character", character).get("voice", "voice")
+	for kind: String in KINDS:
+		var path: String = _content.asset("characters/%s/%s/%s.%s" % [character, folder, name, kind])
+		if path != "":
+			return load(path).get_length() if Options.now.voices > 0.0 else 0.0
+	return 0.0
+
+
+## Stops every voice, as when a line is skipped.
+func hush() -> void:
+	for channel: String in _players:
+		if channel.begins_with("voice"):
+			_players[channel].stop()
+
+
+func _start(channel: String, name: String) -> AudioStream:
 	if not _players.has(channel):
 		_players[channel] = AudioStreamPlayer.new()
-		_players[channel].bus = "Voices" if channel == "voice" else "Sounds"
+		_players[channel].bus = "Voices" if channel.begins_with("voice") else "Sounds"
 		add_child(_players[channel])
 	var player: AudioStreamPlayer = _players[channel]
 	player.stop()
@@ -42,4 +63,5 @@ func _start(channel: String, name: String) -> void:
 		if path != "":
 			player.stream = load(path)
 			player.play()
-			return
+			return player.stream
+	return null

@@ -5,6 +5,9 @@ additionalProperties = false
 [properties]
 duel = { type = "string" }
 opponent = { type = "string", x-names = "character" }
+backdrop = { type = "string", x-file = true }
+challenger = { type = "string", x-file = true }
+defender = { type = "string", x-file = true }
 ammo = { type = "array", items = { type = "string", x-names = "clue" } }
 hint = { "$ref" = "#/definitions/hint" }
 rounds = { type = "array", items = { type = "array", items = { "$ref" = "#/definitions/phrase" } } }
@@ -14,4 +17,5 @@ type = "object"
 required = ["text", "answers"]
 additionalProperties = false
 properties.text = { "$ref" = "#/definitions/text" }
+properties.voice = { type = "string" }
 properties.answers = { type = "object", x-key-names = "clue", additionalProperties = { "$ref" = "#/definitions/answer" } }

@@ -23,6 +23,7 @@ var game := {}
 var files := {}  # path -> { kind, name, data, lines }
 var types := {}  # segment type -> { definition, folder, rules }
 var strings := {}
+var default_strings := {}  # before game overrides and translations
 var trial_settings := {}  # what every trial segment shares
 var licence := ""  # the engine's own, for the credits
 ## The language in use, or "" for the one the game is written in.
@@ -283,6 +284,7 @@ func _add_type(type: String, definition: Dictionary, folder: String) -> void:
 
 
 func _index() -> void:
+	default_strings = strings.duplicate()
 	for path: String in files:
 		var file: Dictionary = files[path]
 		if file.kind == "game":

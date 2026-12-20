@@ -1,3 +1,6 @@
 # Replaces the engine's own on-screen terms. See addons/trial_engine/ui/strings.toml for all of them.
 new_game = "Open the case"
 game_over = "The End of the Week"
+
+# A renamed minigame uses live text until you supply art in theme.toml.
+# drive_title = "The Long Way Home"

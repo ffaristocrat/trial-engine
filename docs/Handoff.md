@@ -86,6 +86,7 @@ python3 -m http.server 8060 --bind 127.0.0.1 --directory build/web
 - The owner has not said much about the other phase 4 minigames. Their speeds, timings and difficulty are guesses.
 - Rhythm has been measured against the sample's songs: beats and music stay within about 30 ms of each other. Nobody has played it to them yet, and the sound delay has been tested only by simulated taps.
 - No human has listened to the sample's music. It was made from written notes by a script.
+- The first trial's spoken lines have stand-in voices made with the Mac's `say` command (`cli/voice_placeholders.gd`), and each line's time on screen follows its voice. Nobody has listened to them in the game. So does the mock trial's team debate. Conversations outside the trials and the debate's `noise` have no voices.
 - The exported Mac game starts. The Windows and Linux ones were only built, never run.
 - No real translation exists. The tests replace every text in the sample case and check that it can still be finished. Languages written right to left, or without spaces between words, have not been tried.
 - On the web, changed controls are shown by their place on a US keyboard, because a browser does not say what is printed on a key.

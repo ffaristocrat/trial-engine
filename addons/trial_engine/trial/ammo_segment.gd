@@ -6,6 +6,7 @@ const Statement := preload("statement.gd")
 const TextStyle := preload("text_style.gd")
 
 const LAST_PHRASE_TIME := 8.0
+const AFTER_VOICE := 0.6  # seconds a voiced statement or last phrase stays once it has been said
 
 ## What can be fired: { clue, name, absorbed }. `clue` is also the name of an absorbed phrase.
 var ammo: Array[Dictionary] = []
@@ -15,6 +16,7 @@ var last_phrase: Statement
 var _styles: TextStyle
 var _last := {}  # { text, answers }
 var _last_speaker := ""
+var _last_said := 0.0  # seconds its voice lasts
 var _loaded_name := Look.label("", 24)
 
 
@@ -24,6 +26,7 @@ func start_ammo(clues: Array) -> void:
 		if ctx.has_item(clue):
 			ammo.append({ clue = clue, name = ctx.content.get_named("clue", clue).get("name", clue), absorbed = false })
 	corner_label(_loaded_name, -84)
+	_loaded_name.visible = not ammo.is_empty()
 
 
 func choose(step: int) -> void:
@@ -35,6 +38,7 @@ func choose(step: int) -> void:
 
 func show_ammo() -> void:
 	_loaded_name.text = "" if ammo.is_empty() else "%s: %s   (%d / %d)" % [ctx.content.term("loaded"), ammo[loaded].name, loaded + 1, ammo.size()]
+	_loaded_name.visible = not ammo.is_empty()
 
 
 func other_press(event: InputEvent) -> void:
@@ -48,6 +52,7 @@ func other_press(event: InputEvent) -> void:
 func start_last_phrase(last: Dictionary, who: String) -> void:
 	_last = last
 	_last_speaker = who
+	_last_said = sounds.voice(who, last.voice) if last.has("voice") else 0.0
 	show_ammo()
 	_throw_last_phrase()
 
@@ -58,7 +63,7 @@ func _throw_last_phrase() -> void:
 	last_phrase = Statement.new()
 	_stage.add_child(last_phrase)
 	last_phrase.motion = _styles.motion([ctx.content.get_named("character", _last_speaker).get("motion"), "spring"], "left")
-	last_phrase.lifetime = LAST_PHRASE_TIME
+	last_phrase.lifetime = maxf(LAST_PHRASE_TIME, _last_said + AFTER_VOICE)
 	last_phrase.home = text_place(0.0)
 	last_phrase.build(_last.text, _styles.look([ctx.content.get_named("character", _last_speaker).get("style"), { size = 1.3 }]), _styles, [])
 
@@ -108,5 +113,7 @@ func answer_last_phrase() -> void:
 	if court != null:
 		court.shake()
 	sounds.effect("win")
-	banner(ctx.content.term("call_weak"))
-	finish(to, 1.3)
+	solution_caption = ctx.content.term("call_weak")
+	if not _can_transition():
+		banner(solution_caption)
+	finish(to, 0.4 if _can_transition() else 1.3)

@@ -309,6 +309,9 @@
 				},
 				"text": {
 					"$ref": "#/definitions/text"
+				},
+				"voice": {
+					"type": "string"
 				}
 			},
 			"required": [
