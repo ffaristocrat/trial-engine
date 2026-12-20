@@ -545,6 +545,14 @@ func _check_questions() -> void:
 		var above: Vector2 = person._selector.at
 		check(absf(above.x - person.size.x / 2) < 60 and above.y > 100 and above.y < person.size.y / 2, "the marker is over %s: %s" % [person.selected, above])
 	check(met.size() == 5 and person.selected == "wren", "every person can be turned to")
+	check(is_equal_approx(person.court.camera.fov, player.Look.pick_fov), "choosing a person uses the game's pick lens")
+	person.court.camera.fov = 24
+	person.step(1)
+	await _frames(30)
+	var close: Vector2 = person._selector.at
+	check(absf(close.x - person.size.x / 2) < 60 and close.y > 100 and close.y < person.size.y / 2, "a tight pick lens keeps the marker on screen: %s" % [close])
+	person.step(-1)
+	await _frames(30)
 	person.step(1)
 	var right: String = person.selected
 	person.step(-1)

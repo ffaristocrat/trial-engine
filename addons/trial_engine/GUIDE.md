@@ -885,6 +885,7 @@ button_height = 48                            # 36–72, minimum before wrapping
 button_size = 20                              # 14–32, before player text scaling
 title_size = 56                               # 24–96, for the title screen text
 dialogue_fov = 17                             # 8–42 degrees, larger gives a wider courtroom shot
+pick_fov = 42                                 # 8–42 degrees, the lens for choosing a person or voting
 
 [title]
 side = "left"                                 # where the menu goes: left, centre or right
@@ -894,7 +895,7 @@ With no artwork the default menu sits on the left. A picture defaults to a centr
 
 A speaker's name sits on a tab in their own `color` from `character.toml`, with ink or paper type, whichever reads better. Clues not yet looked at in the handbook are stamped NEW, and the vote stamps GUILTY on its result; the words are `new` and `guilty` in `strings.toml`.
 
-The diagonal shutter opens on segment changes and never takes input. Turning off `motion` or choosing less movement skips it and the block particles. The player's less movement setting also cuts directly between dialogue speakers. The dialogue lens only applies in courtroom conversations. The camera tilts so the top of the shot sits just above the speaker's head, so a smaller lens frames their head and shoulders: about 12 degrees leaves the dialogue box under their chest. Use `camera = "wide"` on a line for a room view. Aiming and manual seat selection use their own lens.
+The diagonal shutter opens on segment changes and never takes input. Turning off `motion` or choosing less movement skips it and the block particles. The player's less movement setting also cuts directly between dialogue speakers. The dialogue lens only applies in courtroom conversations. The camera tilts so the top of the shot sits just above the speaker's head, so a smaller lens frames their head and shoulders: about 12 degrees leaves the dialogue box under their chest. Use `camera = "wide"` on a line for a room view. Aiming uses its own lens. Choosing a person and voting use `pick_fov`: a smaller lens makes the person in front larger, and shows less of their neighbours.
 
 The trial minigames open with a title over the paused playfield, on a band in the minigame's own ink. Click or confirm to shorten a transition. Successful answers bring in the protagonist’s team `counter` portrait, falling back to their default pose. Debates use the relevant agreement, rebuttal or lie text in the cut-in. Its band is orange for a rebuttal (`target_color`), cyan for agreement (`support_color`), magenta for a lie (the `noise` style) and yellow (`accent`) for any other solution. Rhythm shows the assembled clue below it. Split Decision keeps its group finale. Frame by Felony celebrates before the comic replay, and driving celebrates when the player confirms the summary. Failures skip the celebration.
 

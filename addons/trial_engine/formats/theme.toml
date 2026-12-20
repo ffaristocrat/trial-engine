@@ -56,6 +56,7 @@ properties.button_height = { type = "integer", minimum = 36, maximum = 72 }
 properties.button_size = { type = "integer", minimum = 14, maximum = 32 }
 properties.title_size = { type = "integer", minimum = 24, maximum = 96 }
 properties.dialogue_fov = { type = "integer", minimum = 8, maximum = 42 } # courtroom dialogue lens in degrees
+properties.pick_fov = { type = "integer", minimum = 8, maximum = 42 }     # courtroom lens for choosing a person or voting
 
 # Per-game title art. An explicit empty path selects live text.
 [properties.minigame_logos]

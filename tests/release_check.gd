@@ -225,14 +225,14 @@ func _check_theme() -> void:
 	Look.use(_open(GAME + "game.toml"))
 	check(Look.corner == 0 and Look.border == 2 and Look.back == Color("#0f0d16") and Look.target == Color("#ff8a1f"), "the built-in look is square, ruled and printed in the house inks")
 	check(Look.on(Look.accent) == Look.back and Look.on(Look.back) == Look.text_color, "type on a colour is ink or paper, whichever reads")
-	_write(COPY + "/theme.toml", "[color]\naccent = \"#102030\"\nbutton = \"red\"\n\n[shape]\ncorner = 6\nborder = 3\n\n[interface]\ngraphics = false\nmotion = false\nbutton_height = 60\nbutton_size = 23\ntitle_size = 48\ndialogue_fov = 28\n")
+	_write(COPY + "/theme.toml", "[color]\naccent = \"#102030\"\nbutton = \"red\"\n\n[shape]\ncorner = 6\nborder = 3\n\n[interface]\ngraphics = false\nmotion = false\nbutton_height = 60\nbutton_size = 23\ntitle_size = 48\ndialogue_fov = 28\npick_fov = 30\n")
 	var content := _open()
 	Look.use(content)
 	check(Look.accent == Color("#102030") and Look.corner == 6, "a theme changes the engine's colours and shapes")
 	check(Look.health == Color(Look.COLORS.health), "what it does not name stays")
 	var button := Look.button("x", Callable())
 	root.add_child(button)
-	check(not Look.graphics and Look.response == 0 and Look.title_size == 48 and Look.dialogue_fov == 28, "game can disable decoration and motion")
+	check(not Look.graphics and Look.response == 0 and Look.title_size == 48 and Look.dialogue_fov == 28 and Look.pick_fov == 30, "game can disable decoration and motion")
 	check(button.custom_minimum_size.y == 60 and button.get_theme_font_size("font_size") == Look.scaled(23), "game controls button dimensions")
 	check(button.get_theme_stylebox("normal").bg_color == Color.RED and button.get_theme_stylebox("normal").border_width_left == 3, "buttons follow it")
 	button.free()
@@ -244,7 +244,7 @@ func _check_theme() -> void:
 	check(checks.missing.has("art/none.png") and checks.missing.has("audio/none"), "and what it needs is listed")
 	DirAccess.remove_absolute(COPY + "/theme.toml")
 	Look.use(_open(GAME + "game.toml"))
-	check(Look.graphics and Look.response > 0 and Look.button_height == 48, "switching games restores interface defaults")
+	check(Look.graphics and Look.response > 0 and Look.button_height == 48 and Look.pick_fov == 42, "switching games restores interface defaults")
 
 
 func _check_release_list() -> void:

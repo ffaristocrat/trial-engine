@@ -22,6 +22,7 @@ func build(into: Control) -> void:
 	if court == null:
 		_build_portraits(into)
 		return
+	court.camera.fov = Look.pick_fov
 	_selector = Selector.new()
 	add_child(Look.fill(_selector))
 	var seated := people()

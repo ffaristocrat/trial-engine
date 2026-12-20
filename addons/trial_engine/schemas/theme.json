@@ -649,6 +649,11 @@
 				"motion": {
 					"type": "boolean"
 				},
+				"pick_fov": {
+					"maximum": 42,
+					"minimum": 8,
+					"type": "integer"
+				},
 				"response_ms": {
 					"maximum": 500,
 					"minimum": 40,

@@ -170,7 +170,11 @@ func angle_of(who: String) -> float:
 ## Faces a direction at once, for looking around by hand. `who` is whoever is nearest to it.
 func face(angle: float, who: String) -> void:
 	_to = _shot(who, "steady")
-	_to = [angle, _to[1], 0.0, 0.15, 0.0, DISTANCE * PAN_DISTANCE, _to[6]]
+	# Whatever the lens, the head of whoever is in front stays at the same height on the screen, so a smaller
+	# lens makes them larger without pushing the marker over their head into the question.
+	var lens := tan(deg_to_rad(camera.fov) / 2.0) / tan(deg_to_rad(FOV) / 2.0)
+	var aim := height_of(who) - (PERSON_HEIGHT - FACE) * lens
+	_to = [angle, _to[1], 0.0, 0.15, 0.0, DISTANCE * PAN_DISTANCE, aim]
 	_from = _to
 	_moved_for = 100.0
 	_talked_for = 0.0
