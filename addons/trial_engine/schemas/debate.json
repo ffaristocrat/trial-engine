@@ -574,6 +574,23 @@
 			},
 			"type": "array"
 		},
+		"backlight": {
+			"type": "boolean"
+		},
+		"beat_gap": {
+			"maximum": 5,
+			"minimum": 0,
+			"type": "number"
+		},
+		"camera_cycle": {
+			"items": {
+				"$ref": "#/definitions/camera"
+			},
+			"type": "array"
+		},
+		"crossfire": {
+			"type": "boolean"
+		},
 		"debate": {
 			"type": "string"
 		},
@@ -592,6 +609,16 @@
 		},
 		"motion": {
 			"$ref": "#/definitions/use_motion"
+		},
+		"portrait": {
+			"type": "string"
+		},
+		"round_time": {
+			"minimum": 1,
+			"type": "number"
+		},
+		"show_controls": {
+			"type": "boolean"
 		},
 		"statement": {
 			"items": {
@@ -631,6 +658,9 @@
 					"noise": {
 						"$ref": "#/definitions/text"
 					},
+					"portrait": {
+						"type": "string"
+					},
 					"style": {
 						"$ref": "#/definitions/use_style"
 					},
@@ -665,6 +695,11 @@
 		},
 		"style": {
 			"$ref": "#/definitions/use_style"
+		},
+		"target_scale": {
+			"maximum": 2,
+			"minimum": 0.5,
+			"type": "number"
 		},
 		"time_limit": {
 			"minimum": 1,

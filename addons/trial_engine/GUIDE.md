@@ -420,7 +420,7 @@ A `word` segment uses the current protagonist’s `insight` pose. For a full-scr
 
 Aim with the mouse or either stick and fire to spell the answer in order. Watch for the narrow sweep of light or hold the right mouse button or the slow control to expand a spotlight at the center as you spend focus. Release to close the spotlight and recharge. Binding fire to the right button disables that focus shortcut. Letters fade briefly after leaving the light. The portrait disappears at the light boundary. Reduced motion holds the letters still and keeps them readable without a sweep.
 
-The `word` settings include `lens_radius` (maximum 380 at 1280 × 720), `wave_width` (150 pixels), `wave_period` (9 seconds), `letter_fade` (0.52 seconds, set to 0 for immediate darkness), `letter_speed`, `shown` and `time_limit`. Focus uses the common trial settings. Override `word_title`, `word_solved`, `wrong_letter` and `keys_word` in the game’s strings file.
+The `word` settings include `lens_radius` (maximum 380 at 1280 × 720), `wave_width` (150 pixels), `wave_period` (9 seconds), `letter_fade` (0.52 seconds, set to 0 for immediate darkness), `letter_speed`, `shown` and `time_limit`. Focus uses the common trial settings. Override `word_title`, `word_solved` and `wrong_letter` in the game’s strings file.
 
 ### Searching
 
@@ -559,6 +559,7 @@ Each `[[statement]]` is one speaker, or `noise`, which has to be shot away. What
 
 ```toml
 debate = "an_example"
+lanes = 2                                     # opt in to overlapping speech
 time_limit = 240
 ammo = ["chime_log", "library_key"]           # clues the player can fire, if they have them
 
@@ -594,6 +595,63 @@ bonus.b = 1                                   # coins
 
 The statements come round again until the player answers one, and the first right answer ends the debate with its outcome. So if several phrases can be answered, the player chooses a route by choosing which. Every outcome needs somewhere to go, in `on` or with `next`. A statement can also have `when`, `camera`, `voice`, `time` (how many seconds it stays), `style` and `motion`; see [Trial text](#trial-text).
 
+Normal debates play one voice at a time. With `lanes` omitted or set to 1, extra lane tags start separate turns and `loud` has no effect. Noise still overlaps its speaker. To stage an interruption, set `lanes = 2` above the first table and put `lane = 2` on the interrupting statement. A lane above the declared count starts a separate turn.
+
+Optional settings above the first table control the presentation.
+
+```toml
+camera_cycle = ["tilt_right", "left", "low", "tilt_left", "right"]
+target_scale = 1.16       # marked type multiplier, 0.5 to 2
+beat_gap = 0.15           # seconds between turns, 0 to 5
+show_controls = false      # bottom control hints
+backlight = true          # illuminated panels behind the seats
+portrait = "counter"      # optional bust pose from each character's sprite folder
+```
+
+An individual statement can override the camera with `camera` and the bust with `portrait`. Omit the bust setting for ordinary poses, or use `portrait = ""` to return to them for one line. A missing bust falls back to the speaking pose. Use `backlight = false` to leave a custom room untouched.
+
+### Crossfire
+
+Set `crossfire = true` in a debate file to split the screen into three panels. Use the usual `debate` segment and outcome routes. See `chapters/ch1/debates/jonas_objects.toml` in the sample. Choose Mira in the culprit question to play it.
+
+```toml
+debate = "three_accounts"
+crossfire = true
+round_time = 6
+ammo = ["library_key"]
+
+[[statement]]
+wren.think = "[a]Nobody else could get in[/a]."
+weak.a = { library_key = "solved" }
+
+[[statement]]
+cass.smug = "Listen to me!"
+lane = 2
+loud = true
+hits = 2
+
+[[statement]]
+mira.sad = "I left at eight."
+lane = 3
+```
+
+Each speaker can supply transparent busts in their own `character.toml`. Keep the eyes at a similar height across the set. Files resolve relative to that character.
+
+```toml
+[crossfire]
+speaking = "art/default/crossfire_speaking.png"
+shouting = "art/default/counter.png"
+blocked = "art/default/crossfire_blocked.png"
+flinch = "art/default/crossfire_flinch.png"
+stunned = "art/default/crossfire_stunned.png"
+```
+
+The speaking and shouting slots replace the debate's default portrait. A statement's explicit `portrait` takes priority for that line. Blocked speakers return to speaking when the chains break. A partial hit briefly shows the flinch. The last hit or a successful challenge shows the stunned expression. Omit any slot to retain the line's base portrait.
+
+Lane 1 starts a round on the left. Add up to one speaker each in lane 2 (upper right) and lane 3 (lower right). The next lane 1 starts the next round. Voices start together. Aim at a panel to hear it more clearly and hold focus to quiet the others further. The shared window lasts at least `round_time` seconds (default 5) and extends for longer lines. Fast-forward advances all three together.
+
+Use an unmarked `loud` statement in lane 2 or 3 instead of a noise row. Hit its words the indicated number of times to silence it for this round. A live interruption blocks all marked phrases, including absorption. Chains cover the other occupied panels until the last interruption is silenced. Reduced motion removes the chains instantly. Missing the window resets interruptions on the next loop. The usual portrait, style and motion options apply. Short lines and small movements work best inside the panels. A shouting panel expands over 0.36 seconds. The other speakers regain their space when the interruption ends. Reduced motion switches framing instantly and disables portrait movement.
+
 ### Duels, team debates, rhythm and comics
 
 The sword pivots at screen center. Aim with the mouse, either stick, or the left and right arrows. Press fire when the dotted guide meets the ring and turns green. Each press makes one cut, with 0.24 seconds to recover. An ×2 mark requires two cuts. Letting a phrase through costs health.
@@ -622,6 +680,7 @@ answers.library_key = "won"
 
 ```toml
 team_debate = "an_example"
+lanes = 2                                     # opt in to overlapping speech
 question = "Should the clock be wound again?"
 ours = ["wren", "mira"]                       # the player's side
 
@@ -836,15 +895,16 @@ A speaker's name sits on a tab in their own `color` from `character.toml`, with 
 
 The diagonal shutter opens on segment changes and never takes input. Turning off `motion` or choosing less movement skips it and the block particles. The player's less movement setting also cuts directly between dialogue speakers. The dialogue lens only applies in courtroom conversations. Use `camera = "wide"` on a line for a room view. Aiming and manual seat selection use their own lens.
 
-The eight trial minigames open with a title over the paused playfield, on a band in the minigame's own ink. Click or confirm to shorten a transition. Successful answers bring in the protagonist’s team `counter` portrait, falling back to their default pose. Debates use the relevant agreement, rebuttal or lie text in the cut-in. Its band is orange for a rebuttal (`target_color`), cyan for agreement (`support_color`), magenta for a lie (the `noise` style) and yellow (`accent`) for any other solution. Rhythm shows the assembled clue below it. Split Decision keeps its group finale. Frame by Felony celebrates before the comic replay, and driving celebrates when the player confirms the summary. Failures skip the celebration.
+The trial minigames open with a title over the paused playfield, on a band in the minigame's own ink. Click or confirm to shorten a transition. Successful answers bring in the protagonist’s team `counter` portrait, falling back to their default pose. Debates use the relevant agreement, rebuttal or lie text in the cut-in. Its band is orange for a rebuttal (`target_color`), cyan for agreement (`support_color`), magenta for a lie (the `noise` style) and yellow (`accent`) for any other solution. Rhythm shows the assembled clue below it. Split Decision keeps its group finale. Frame by Felony celebrates before the comic replay, and driving celebrates when the player confirms the summary. Failures skip the celebration.
 
-Set `transitions = false` under `[interface]` in `theme.toml` to disable both cards independently of the shutter. Turning off graphics or motion or choosing less movement also skips them. The start strip uses `game_start = "{cue}"` in `strings.toml`. You can include `{game}` for the title or use an empty string to hide the strip. A custom `game_got_it` or title font replaces the hand lettering. Supply `audio/game_start.ogg` and `audio/game_solve.ogg` to replace the built-in sounds.
+Set `transitions = false` under `[interface]` in `theme.toml` to disable both cards independently of the shutter. Turning off graphics or motion or choosing less movement also skips them. The start strip is hidden by default. Enable it with `game_start = "{cue}"` in `strings.toml`. You can include `{game}` for the title or use an empty string to hide the strip. A custom `game_got_it` or title font replaces the hand lettering. Supply `audio/game_start.ogg` and `audio/game_solve.ogg` to replace the built-in sounds.
 
 Override each title and cue in the game's `strings.toml`. Set artwork paths under `[minigame_logos]` in `theme.toml`, relative to the game directory. For instance, pair `drive_title = "The Long Way Home"` and `drive_cue = "Follow the trail"` with `drive = "pictures/road_logo.png"`. Use transparent 3:1 art. A translated asset such as `road_logo.fr.png` takes precedence in that language. A changed title without an override, a missing file or an explicit empty path uses animated text.
 
 | Default | Title key | Cue key | Logo key |
 | --- | --- | --- | --- |
 | Witness Blitz | debate_title | debate_cue | debate |
+| Crossfire | crossfire_title | crossfire_cue | crossfire |
 | Sharp Retort | duel_title | duel_cue | duel |
 | Split Decision | team_debate_title | team_debate_cue | team_debate |
 | Block & Dagger | blocks_title | blocks_cue | blocks |

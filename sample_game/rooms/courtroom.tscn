@@ -429,7 +429,7 @@ material = SubResource("StandardMaterial3D_nmd1a")
 size = Vector3(0.5, 7, 0.5)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3picx"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_e0r2l"]
@@ -437,7 +437,7 @@ material = SubResource("StandardMaterial3D_3picx")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8hawq"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_fti47"]
@@ -445,7 +445,7 @@ material = SubResource("StandardMaterial3D_8hawq")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sdp2q"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_3lvw7"]
@@ -453,7 +453,7 @@ material = SubResource("StandardMaterial3D_sdp2q")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_npfr0"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_bj3m4"]
@@ -461,7 +461,7 @@ material = SubResource("StandardMaterial3D_npfr0")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ld8th"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_rd05n"]
@@ -469,7 +469,7 @@ material = SubResource("StandardMaterial3D_ld8th")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_celme"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_xafh0"]
@@ -477,7 +477,7 @@ material = SubResource("StandardMaterial3D_celme")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jtgia"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_vdoev"]
@@ -485,7 +485,7 @@ material = SubResource("StandardMaterial3D_jtgia")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bnsjl"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_7fd8g"]
@@ -493,7 +493,7 @@ material = SubResource("StandardMaterial3D_bnsjl")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hebus"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_5roe2"]
@@ -501,7 +501,7 @@ material = SubResource("StandardMaterial3D_hebus")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dc04k"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_cqb2u"]
@@ -509,7 +509,7 @@ material = SubResource("StandardMaterial3D_dc04k")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tq7e3"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_g8me3"]
@@ -517,7 +517,7 @@ material = SubResource("StandardMaterial3D_tq7e3")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qv2ad"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_4a1qc"]
@@ -525,7 +525,7 @@ material = SubResource("StandardMaterial3D_qv2ad")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rjrw5"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_6fl4q"]
@@ -533,7 +533,7 @@ material = SubResource("StandardMaterial3D_rjrw5")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n7l6v"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_uk1ge"]
@@ -541,7 +541,7 @@ material = SubResource("StandardMaterial3D_n7l6v")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i7ft1"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_42ddj"]
@@ -549,7 +549,7 @@ material = SubResource("StandardMaterial3D_i7ft1")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q6db1"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_wav4t"]
@@ -557,7 +557,7 @@ material = SubResource("StandardMaterial3D_q6db1")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nj1pq"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_j22j6"]
@@ -565,7 +565,7 @@ material = SubResource("StandardMaterial3D_nj1pq")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stkyi"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_3ba4b"]
@@ -573,7 +573,7 @@ material = SubResource("StandardMaterial3D_stkyi")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3xhp3"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_mn5k3"]
@@ -581,7 +581,7 @@ material = SubResource("StandardMaterial3D_3xhp3")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a6lnf"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_fk0uu"]
@@ -589,7 +589,7 @@ material = SubResource("StandardMaterial3D_a6lnf")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_72gva"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_wgktd"]
@@ -597,7 +597,7 @@ material = SubResource("StandardMaterial3D_72gva")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pymbk"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_pwkt7"]
@@ -605,7 +605,7 @@ material = SubResource("StandardMaterial3D_pymbk")
 size = Vector3(1.6, 0.06, 0.3)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n2n2v"]
-albedo_color = Color(0.43, 0.28, 0.18, 1)
+albedo_color = Color(0.055, 0.092, 0.16, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_2ca6b"]
@@ -613,7 +613,7 @@ material = SubResource("StandardMaterial3D_n2n2v")
 size = Vector3(1.5, 0.92, 0.14)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1vekd"]
-albedo_color = Color(0.55, 0.37, 0.24, 1)
+albedo_color = Color(0.84, 0.60, 0.29, 1)
 roughness = 0.9
 
 [sub_resource type="BoxMesh" id="BoxMesh_trc8t"]

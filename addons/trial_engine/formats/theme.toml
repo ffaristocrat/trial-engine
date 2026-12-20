@@ -63,6 +63,7 @@ type = "object"
 additionalProperties = false
 
 [properties.minigame_logos.properties]
+crossfire = { type = "string", x-file = true }
 debate = { type = "string", x-file = true }
 duel = { type = "string", x-file = true }
 team_debate = { type = "string", x-file = true }

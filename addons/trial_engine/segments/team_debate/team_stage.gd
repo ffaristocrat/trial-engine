@@ -227,9 +227,6 @@ func _draw() -> void:
 	chamber()
 	if game.introducing:
 		return
-	if game.is_listening():
-		draw_rect(Rect2(0,676,1280,44),INK)
-		caption(game.hurry_hint,640,696,1150,19)
 	if game._listening > game.listen_for:
 		ribbon(425,Look.accent)
 		caption(Markup.parse(game.prompt()).text,640,425,1080,54)
@@ -264,9 +261,6 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO,60,INK)
 	draw_set_transform(Vector2.ZERO)
 	caption(game.ctx.content.term("team_vs"),640,610,95,39,Look.accent)
-	if not game.is_listening():
-		draw_rect(Rect2(0,676,1280,44),INK)
-		caption(game._keys.text,640,696,1150,19)
 
 
 func display_name(who: String) -> String:

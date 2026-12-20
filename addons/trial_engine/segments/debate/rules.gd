@@ -44,7 +44,23 @@ func check(segment: Dictionary, _at: String, content: RefCounted, from: String, 
 			report.call(path, "/lies/" + lie, "[lies] has a text for '%s', which is not in this debate's ammo" % lie)
 	if outcomes(segment, content, from).is_empty():
 		report.call(path, "", "this debate can never be won: no statement has an answer")
+	var occupied := {}
 	for i: int in data.get("statement", []).size():
+		if data.get("crossfire") == true:
+			var row: Dictionary = data.statement[i]
+			var lane: int = row.lane if row.get("lane") is int else 1
+			var at := "/statement/%d" % i
+			if lane == 1:
+				occupied.clear()
+			if (i == 0 and lane != 1) or lane > 3 or occupied.has(lane) or row.has("noise"):
+				report.call(path, at, "Crossfire needs a speaker in lane 1 followed by distinct speakers in lanes 2 or 3")
+			for name: String in content.names("character"):
+				if row.has(name):
+					if name in occupied.values():
+						report.call(path, at, "a witness cannot speak in two panels in one round")
+					occupied[lane] = name
+			if row.get("loud") == true and (lane == 1 or TARGETS.any(func(key: String) -> bool: return row.has(key))):
+				report.call(path, at, "a loud interruption needs an unmarked line in lane 2 or 3")
 		_check_statement(data.statement[i], path, "/statement/%d" % i, content, ammo, lies, report)
 
 

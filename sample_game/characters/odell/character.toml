@@ -7,6 +7,13 @@ profile = [
 	{ text = "Wound the library clock every Sunday for thirty years." },
 ]
 
+[crossfire]
+speaking = "art/default/crossfire_speaking.png"
+shouting = "art/default/counter.png"
+blocked = "art/default/crossfire_blocked.png"
+flinch = "art/default/crossfire_flinch.png"
+stunned = "art/default/crossfire_stunned.png"
+
 [scrum]
 right = "art/default/scrum_right.png"
 right_speaking = "art/default/scrum_right_speaking.png"

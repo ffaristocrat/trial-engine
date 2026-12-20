@@ -78,16 +78,6 @@ func _mouse_focus() -> bool:
 	return true
 
 
-func keys_text() -> String:
-	var labels := {}
-	if not _using_pad and _mouse_focus():
-		var key := Controls.name_of(ctx.content,"trial_slow",false)
-		var mouse: String = ctx.content.term("mouse_right")
-		if key != mouse:
-			labels["slow"] = mouse + " / " + key
-	return Controls.hint(ctx.content, "keys_word", _using_pad, labels)
-
-
 ## Answers that still fit what has been spelled.
 func possible() -> Array:
 	return _answers.keys().filter(func(word: String) -> bool: return word.begins_with(typed))

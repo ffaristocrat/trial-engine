@@ -50,11 +50,6 @@ func in_rounds() -> bool:
 	return last_phrase == null
 
 
-func keys_text() -> String:
-	var kind := "keys_duel" if in_rounds() else "keys_duel_final"
-	return Controls.hint(ctx.content, kind + "_pad" if _using_pad else kind, _using_pad)
-
-
 ## Unlike the free reticle, the sword always points from center to a screen position.
 ## Keep the OS pointer absolute so reversing the mouse never builds up drift.
 func hold_mouse(held: bool) -> void:
@@ -215,7 +210,6 @@ func _run_round(delta: float) -> void:
 		if _closing <= 0.0:
 			loaded = -1
 			start_last_phrase(_data.final, _data.opponent)
-			show_keys()
 		return
 	_wait -= delta
 	if _wait > 0.0:

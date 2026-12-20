@@ -153,4 +153,4 @@ func _summary() -> void:
 		type_at("%02d" % (i+1),Vector2(193,y),48,tint,96)
 		type_at(item.question,Vector2(687,y-23),26,Color.WHITE,846)
 		type_at(item.answer,Vector2(687,y+21),38,tint,846)
-	type_at(game.ctx.content.term("drive_continue"),Vector2(640,644),23,Color.WHITE,1000)
+	draw_colored_polygon(PackedVector2Array([Vector2(625,636), Vector2(655,636), Vector2(640,652)]), Look.accent)

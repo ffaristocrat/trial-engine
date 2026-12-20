@@ -72,6 +72,7 @@ func start_aiming() -> void:
 	add_child(Look.fill(reticle))
 	reticle.at = get_viewport_rect().size / 2.0
 	_keys = corner_label(_keys, -40)
+	_keys.hide()
 	_aiming = true
 	uses_mouse = true
 	hold_mouse(true)

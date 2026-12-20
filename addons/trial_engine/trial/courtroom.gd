@@ -99,9 +99,9 @@ func build(path: String, ctx: SegmentContext) -> void:
 
 
 ## Turns the camera to someone. `move` names a camera move; without one, the next automatic one is used.
-func speak(who: String, pose := "default", move := "") -> void:
+func speak(who: String, pose := "default", move := "", portrait := "") -> void:
 	if _people.has(who):
-		_people[who].texture = _portraits.picture(who, pose, _ctx.state().data.status.get(who, ""))
+		_show_pose(who, pose, portrait, move)
 	for name: String in _people:
 		_people[name].modulate = Color.WHITE if name == who or who == "" else Color(0.6, 0.6, 0.68)
 	if who == speaker and move == "" and not _named_move:
@@ -112,6 +112,28 @@ func speak(who: String, pose := "default", move := "") -> void:
 		_turn += 1
 	speaker = who
 	look(who, move)
+
+
+func listen() -> void:
+	if _people.has(speaker):
+		_show_pose(speaker, "default", "", "")
+
+
+func _show_pose(who: String, pose: String, portrait: String, move: String) -> void:
+	var status: String = _ctx.state().data.status.get(who, "")
+	var flat: Sprite3D = _people[who]
+	var bust := _portraits.picture(who, portrait, status) if portrait != "" else null
+	if bust != null and bust != _portraits.picture(who, "default", status):
+		flat.texture = bust
+		# Keep eyes above the text in medium shots, leave headroom on dollies.
+		var tight := move in ["close", "push_in", "pull_out"]
+		flat.pixel_size = (1.48 if tight else 1.8) / bust.get_height()
+		flat.position.y = _seats[who].y + 0.78
+	else:
+		flat.texture = _portraits.picture(who, pose, status)
+		flat.pixel_size = PERSON_HEIGHT / flat.texture.get_height()
+		flat.position.y = _seats[who].y
+	flat.offset.y = flat.texture.get_height() / 2.0
 
 
 func look(who: String, move: String) -> void:
@@ -329,3 +351,19 @@ func _box(to: Node3D, size: Vector3, at: Vector3, turn: float, color: Color) -> 
 	node.position = at
 	node.rotation.y = turn
 	to.add_child(node)
+
+## A vertical, backlit panel recessed behind each witness.
+func light_seats(material: Material) -> void:
+	var panel := QuadMesh.new()
+	panel.size = Vector2(4.6, 5.5)
+	panel.material = material
+	for marker in _room.find_children("seat_*", "Node3D", true, false):
+		var seat: Vector3 = marker.global_position
+		var outward := (seat - _centre) * Vector3(1, 0, 1)
+		if outward.length_squared() < 0.01:
+			continue
+		var wall := MeshInstance3D.new()
+		wall.mesh = panel
+		add_child(wall)
+		wall.global_position = seat + outward.normalized() * 1.6 + Vector3.UP * 1.75
+		wall.look_at(wall.global_position + outward)

@@ -431,14 +431,16 @@ func _paint() -> void:
 	words(_book,ctx.content.term("pieces").to_upper(),Rect2(22,122,329,40),24,paper)
 	_book.draw_rect(Rect2(367,120,891,480),ink)
 	_book.draw_rect(Rect2(367,120,891,480),paper,false,4)
-	var note: String = ctx.content.term("comic_choose")
+	var note := ""
 	if _solved.has(page):
 		note = ctx.content.term("comic_review")
 	elif held != "":
-		note = ctx.content.term("comic_place") % piece_name(held)
+		note = piece_name(held)
 	_book.draw_rect(Rect2(904,630,341,60),ink)
 	words(_book,ctx.content.term("comic_progress").to_upper()+"    %02d / %02d" % [_filled,_total],Rect2(910,631,329,50),23,paper)
 	_book.draw_rect(Rect2(904,683,341.0*_filled/maxi(_total,1),7),Look.focus)
+	if note == "" and _message_time <= 0:
+		return
 	_book.draw_colored_polygon(PackedVector2Array([Vector2(28,635),Vector2(878,619),Vector2(856,687),Vector2(48,698)]),paper)
 	if _message_time > 0:
 		note = _message
@@ -529,4 +531,4 @@ func _recap() -> void:
 	words(_book,ctx.content.term("comic_recap").to_upper(),Rect2(22,676,300,44),19,Look.accent)
 	words(_book,ctx.content.term("comic_page").to_upper()+"   %02d / %02d" % [page+1,_data.page.size()],Rect2(420,676,206,44),18,paper)
 	words(_book,"%02d   /   %02d" % [_story_index,_story_length],Rect2(639,676,150,44),19,Look.accent)
-	words(_book,ctx.content.term("comic_next"),Rect2(990,676,268,44),19,paper)
+	_book.draw_colored_polygon(PackedVector2Array([Vector2(1210,688), Vector2(1230,698), Vector2(1210,708)]),paper)

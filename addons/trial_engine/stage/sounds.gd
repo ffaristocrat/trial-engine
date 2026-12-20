@@ -44,6 +44,20 @@ func voice_length(character: String, name: String) -> float:
 	return 0.0
 
 
+## Bring the voice under the pointer forward without restarting its clip.
+func mix_lane(lane: int, gain_db: float, delta: float) -> void:
+	var key := "voice%d" % lane if lane > 0 else "voice"
+	if _players.has(key):
+		var player: AudioStreamPlayer = _players[key]
+		player.volume_db = move_toward(player.volume_db, gain_db, delta * 90.0)
+
+
+func hush_lane(lane: int) -> void:
+	var key := "voice%d" % lane if lane > 0 else "voice"
+	if _players.has(key):
+		_players[key].stop()
+
+
 ## Stops every voice, as when a line is skipped.
 func hush() -> void:
 	for channel: String in _players:

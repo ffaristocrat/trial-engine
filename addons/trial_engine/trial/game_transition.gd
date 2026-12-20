@@ -10,6 +10,7 @@ const Portraits := preload("../stage/portraits.gd")
 const Sounds := preload("../stage/sounds.gd")
 ## Each minigame's term for its title, and its inks by name in the palette. A second ink is the other side.
 const TITLES := {
+	crossfire = ["crossfire_title", ["target", "health"]],
 	debate = ["debate_title", ["target"]],
 	duel = ["duel_title", ["health"]],
 	team_debate = ["team_debate_title", ["focus", "health"]],
@@ -82,7 +83,7 @@ static func title_art(content: RefCounted, game: String) -> Texture2D:
 	else:
 		var key: String = TITLES[game][0]
 		if content.term(key) == content.default_strings.get(key, ""):
-			path = "res://addons/trial_engine/ui/logos/%s.png" % game
+			path = "res://addons/trial_engine/ui/logos/%s.%s" % [game, "svg" if game == "crossfire" else "png"]
 	if path.is_empty() or not ResourceLoader.exists(path, "Texture2D"):
 		return null
 	return load(path) as Texture2D

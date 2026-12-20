@@ -1,5 +1,9 @@
 debate = "jonas_objects"
 time_limit = 180
+crossfire = true
+portrait = "counter"
+round_time = 7
+hint = "Was there only one key? Did the clock actually chime?"
 ammo = ["library_key", "chime_log"]
 
 [[statement]]
@@ -10,7 +14,26 @@ weak.a = { library_key = "solved" }
 [[statement]]
 cass.smug = "Wren's right, for once."
 voice = "jonas_objects_2"
+lane = 2
+loud = true
+hits = 2
 
 [[statement]]
 mira.sad = "I was only there until eight."
 voice = "jonas_objects_3"
+lane = 3
+
+[[statement]]
+wren.think = "Everything hangs on that chime."
+voice = "opening_3"
+
+[[statement]]
+mira.calm = "I heard the clock [a]chime nine[/a], so he was still alive."
+voice = "time_of_death_1"
+lane = 2
+weak.a = { chime_log = "solved" }
+
+[[statement]]
+cass.smug = "She's making it up. Nobody else heard a chime."
+voice = "time_of_death_3"
+lane = 3

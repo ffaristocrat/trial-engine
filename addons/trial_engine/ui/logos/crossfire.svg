@@ -1,0 +1,28 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1400" height="520" viewBox="0 0 1400 520">
+ <defs>
+  <linearGradient id="gold" x2="0" y2="1">
+   <stop stop-color="#fff9d6"/><stop offset=".49" stop-color="#ffdc57"/><stop offset=".5" stop-color="#ffa41e"/><stop offset="1" stop-color="#fa4530"/>
+  </linearGradient>
+  <path id="c" d="M110 70H71V42H44V151H71V120H110V168L86 191H19L0 170V20L21 0H91L110 20Z"/>
+  <path id="r" fill-rule="evenodd" d="M0 0H92L112 20V91L91 112L121 191H72L50 119H44V191H0ZM44 39V81H68V39Z"/>
+  <path id="s" d="M110 63H68V38H43V72L110 97V170L90 191H19L0 171V128H43V153H68V121L0 95V21L21 0H90L110 21Z"/>
+  <g id="letters" transform="translate(198 201) rotate(-5) skewX(-13)">
+   <use xlink:href="#c"/><use xlink:href="#r" x="124"/>
+   <path fill-rule="evenodd" d="M270 0H338L360 22V170L339 191H270L249 170V22ZM292 40V151H318V40Z"/>
+   <use xlink:href="#s" x="374"/><use xlink:href="#s" x="498"/>
+   <path d="M628 0H735V42H676V77H722V116H676V191H628Z M749 0H795V191H749Z"/>
+   <use xlink:href="#r" x="810"/>
+   <path d="M937 0H1041V41H980V76H1032V114H980V150H1041V191H937Z"/>
+  </g>
+ </defs>
+ <path d="M39 265L379 206L218 91L543 165L576 36L682 136L947 18L896 128L1350 39L1179 184L1383 171L1168 272L1299 349L910 355L803 482L729 380L450 503L505 384L43 476L205 351L15 341L161 294Z" fill="#e32248" stroke="#150e20" stroke-width="17"/>
+ <path d="M58 115L680 225L1307 10L757 272L1243 432L674 316L113 487L594 265Z" fill="#ffcf37" stroke="#120f1b" stroke-width="12"/>
+ <g fill="none" stroke="#140d1d">
+  <circle cx="683" cy="255" r="201" stroke-width="31"/><circle cx="683" cy="255" r="201" stroke="#ffefb0" stroke-width="10"/>
+  <circle cx="683" cy="255" r="170" stroke-width="13"/>
+  <path d="M684 13V151M684 374V505" stroke-width="23"/>
+ </g>
+ <use xlink:href="#letters" transform="translate(0 19)" stroke="#120e1d" stroke-width="34"/>
+ <use xlink:href="#letters" stroke="#130e18" stroke-width="26" fill="#130e18"/>
+ <use xlink:href="#letters" stroke="#fffae0" stroke-width="6" fill="url(#gold)"/>
+</svg>

@@ -45,7 +45,6 @@ var _pads := Pads.new()
 var _phrase := Look.label("", 32)
 var _verdict := Look.label("", 26)
 var _slots := Look.label("", 34, Look.accent)
-var _keys := Look.label("", 17)
 
 
 func wants_court() -> bool:
@@ -89,14 +88,6 @@ func start() -> void:
 	_verdict.anchor_bottom = 0.06
 	_slots.anchor_top = 0.59
 	_slots.offset_top = 0
-	Look.chip(_keys)
-	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_keys)
-	_keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_keys.offset_left = 24
-	_keys.offset_bottom = -12
-	_keys.offset_top = -12
 	_show_keys()
 	_begin_stage(0)
 
@@ -431,7 +422,6 @@ func _place(button: String) -> void:
 	_show_slots()
 	if placed == 4:
 		_slots.hide()
-		_keys.hide()
 		_phrase.text = ""
 		_arena.impact = 1.0
 		sounds.effect("win")
@@ -483,8 +473,6 @@ func _show_slots() -> void:
 
 
 func _show_keys() -> void:
-	var term := "keys_pieces" if assembling else "keys_rhythm"
-	_keys.text = Controls.hint(ctx.content, term, _pads.using_pad).replace("   ", "\n")
 	for action: Array in ACTIONS:
 		var key := Controls.name_of(ctx.content, action[0], _pads.using_pad)
 		if not _pads.using_pad:

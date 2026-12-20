@@ -7,6 +7,13 @@ profile = [
 	{ text = "Never lost an argument. Never admitted to starting one." },
 ]
 
+[crossfire]
+speaking = "art/default/crossfire_speaking.png"
+shouting = "art/default/counter.png"
+blocked = "art/default/crossfire_blocked.png"
+flinch = "art/default/crossfire_flinch.png"
+stunned = "art/default/crossfire_stunned.png"
+
 [scrum]
 right = "art/default/scrum_right.png"
 right_speaking = "art/default/challenge.tres"

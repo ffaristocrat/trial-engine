@@ -5,12 +5,21 @@ additionalProperties = false
 [properties]
 debate = { type = "string" }
 time_limit = { type = "number", minimum = 1 }
+crossfire = { type = "boolean" }
+round_time = { type = "number", minimum = 1 }
 lanes = { type = "integer", minimum = 1 }
 ammo = { type = "array", items = { type = "string", x-names = "clue" } }
 hint = { "$ref" = "#/definitions/hint" }
 lies = { type = "object", x-key-names = "clue", additionalProperties = { "$ref" = "#/definitions/text" } }
 style = { "$ref" = "#/definitions/use_style" }
 motion = { "$ref" = "#/definitions/use_motion" }
+
+portrait = { type = "string" }
+backlight = { type = "boolean" }
+target_scale = { type = "number", minimum = 0.5, maximum = 2 }
+beat_gap = { type = "number", minimum = 0, maximum = 5 }
+show_controls = { type = "boolean" }
+camera_cycle = { type = "array", items = { "$ref" = "#/definitions/camera" } }
 
 [properties.statement]
 type = "array"
@@ -36,3 +45,4 @@ camera = { "$ref" = "#/definitions/camera" }
 voice = { type = "string" }
 style = { "$ref" = "#/definitions/use_style" }
 motion = { "$ref" = "#/definitions/use_motion" }
+portrait = { type = "string" }

@@ -2,8 +2,13 @@
 debate = "time_of_death"
 time_limit = 240
 hint = "The clock stopped at nine. Did it ever chime?"
-lanes = 2                                     # 2 or more: people talk over each other
+portrait = "counter"                         # illustrated bust pose in each character folder
 ammo = ["stopped_clock", "chime_log", "library_key"]
+
+motion = { use = "dash", angle = 3, drift = 0.15 }
+camera_cycle = ["tilt_right", "left", "high", "tilt_left"]
+target_scale = 1.18
+beat_gap = 0.18
 
 [lies]
 chime_log = "The log shows a chime at nine"   # what this clue says when you lie with it
@@ -18,6 +23,7 @@ cass.smug = "We all know how this ends. [b]Ask anyone[/b]."
 voice = "time_of_death_2"
 bonus.b = 1                                   # a hidden coin
 camera = "close"
+motion = { use = "spring", angle = -4 }
 
 [[statement]]
 cass.smug = "She's making it up. [a]Nobody else heard a chime[/a]."
@@ -33,9 +39,10 @@ absorb.a = "jammed_hands"                     # becomes one-use ammo for this de
 cass.angry = "So [a]someone stopped it on purpose[/a]?"
 voice = "time_of_death_5"
 support.a = { jammed_hands = "sabotage" }
-lane = 2
-loud = true                                   # must be silenced before lane 1 can be hit
+camera = "tilt_left"
+motion = { use = "zoom", angle = -4 }
 
 [[statement]]
 noise = "This is pointless!"
 hits = 2
+motion = "dash"

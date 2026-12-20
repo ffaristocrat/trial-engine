@@ -671,6 +671,9 @@
 				"blocks": {
 					"type": "string"
 				},
+				"crossfire": {
+					"type": "string"
+				},
 				"debate": {
 					"type": "string"
 				},

@@ -13,6 +13,10 @@ const BREAK_TIME := 0.7
 const OUTLINE := 12  # font pixels: about 3 px of ink round each letter on screen
 const DROP := 0.013  # metres down and right: about 4 px on screen at the trial camera's distance
 
+var max_width := INF
+var wrap_width := WRAP_WIDTH
+var max_height := MAX_HEIGHT
+var target_scale := 1.0
 var motion := {}
 var home := Transform3D.IDENTITY  # where it is half way through its time
 var lifetime := 5.0
@@ -40,11 +44,12 @@ func build(source: String, look: Dictionary, styles: TextStyle, support: Array) 
 			phrases[span.target] = text.substr(span.from, span.to - span.from)
 	var pieces := _cut(text, parsed.spans, look, styles, support)
 	var paragraph := TextParagraph.new()
-	paragraph.width = WRAP_WIDTH
+	paragraph.width = wrap_width
 	for piece in pieces:
 		paragraph.add_string(text.substr(piece.from, piece.to - piece.from), piece.font, piece.size)
 	var server := TextServerManager.get_primary_interface()
-	var pixel := minf(EM * look.size / FONT_SIZE, MAX_HEIGHT / maxf(paragraph.get_size().y, 1.0))
+	var pixel := minf(EM * look.size / FONT_SIZE, max_height / maxf(paragraph.get_size().y, 1.0))
+	pixel = minf(pixel, max_width / maxf(paragraph.get_size().x, 1.0))
 	var strip := TextStyle.color(look.strip)
 	var y := paragraph.get_size().y / 2.0
 	for i in paragraph.get_line_count():
@@ -74,7 +79,7 @@ func build(source: String, look: Dictionary, styles: TextStyle, support: Array) 
 
 
 ## What a ray hits: { kind = "target", target, at }, { kind = "text", at } or { kind = "" }.
-func hit_test(from: Vector3, direction: Vector3, margin := 0.0) -> Dictionary:
+func hit_test(from: Vector3, direction: Vector3, margin := 0.0, plain_margin := 0.0) -> Dictionary:
 	var point: Variant = Plane(global_basis.z.normalized(), global_position).intersects_ray(from, direction)
 	if point == null or broken:
 		return { kind = "" }
@@ -83,7 +88,7 @@ func hit_test(from: Vector3, direction: Vector3, margin := 0.0) -> Dictionary:
 	var plain := false
 	for area in areas:
 		var marked: bool = area.target != "" and not _spent.has(area.target)
-		if area.rect.grow(margin if marked else 0.0).has_point(flat) and _has_arrived(area.word):
+		if area.rect.grow(margin if marked else plain_margin).has_point(flat) and _has_arrived(area.word):
 			if marked:
 				return { kind = "target", target = area.target, at = point }
 			plain = true
@@ -146,6 +151,7 @@ func _cut(text: String, spans: Array, look: Dictionary, styles: TextStyle, suppo
 					continue
 				if span.has("target"):
 					piece.target = span.target
+					size *= target_scale
 					piece.color = TextStyle.color(look.support_color if span.target in support else look.target_color)
 					continue
 				size *= span.style.get("size", 1.0)

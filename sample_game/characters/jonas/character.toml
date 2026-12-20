@@ -7,6 +7,13 @@ profile = [
 	{ text = "Keeps the halls, the keys and the chime log." },
 ]
 
+[crossfire]
+speaking = "art/default/crossfire_speaking.png"
+shouting = "art/default/counter.png"
+blocked = "art/default/crossfire_blocked.png"
+flinch = "art/default/crossfire_flinch.png"
+stunned = "art/default/crossfire_stunned.png"
+
 [scrum]
 right = "art/default/scrum_right.png"
 right_speaking = "art/default/scrum.png"

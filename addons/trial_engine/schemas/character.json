@@ -624,6 +624,27 @@
 		"color": {
 			"type": "string"
 		},
+		"crossfire": {
+			"additionalProperties": false,
+			"properties": {
+				"blocked": {
+					"type": "string"
+				},
+				"flinch": {
+					"type": "string"
+				},
+				"shouting": {
+					"type": "string"
+				},
+				"speaking": {
+					"type": "string"
+				},
+				"stunned": {
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
 		"gifts": {
 			"additionalProperties": false,
 			"properties": {

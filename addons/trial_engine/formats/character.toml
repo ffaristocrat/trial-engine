@@ -29,6 +29,15 @@ additionalProperties = false
 properties.dead = { type = "string", x-file = true }
 properties.unknown = { type = "string", x-file = true }
 
+[properties.crossfire]
+type = "object"
+additionalProperties = false
+properties.speaking = { type = "string", x-file = true }
+properties.shouting = { type = "string", x-file = true }
+properties.blocked = { type = "string", x-file = true }
+properties.flinch = { type = "string", x-file = true }
+properties.stunned = { type = "string", x-file = true }
+
 [properties.scrum]
 type = "object"
 additionalProperties = false

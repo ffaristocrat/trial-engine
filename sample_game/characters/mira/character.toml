@@ -41,6 +41,13 @@ id = "what_she_saw"
 scene = { wren = "bond_4_wren", jonas = "bond_4_jonas" }    # a different scene per protagonist
 when = "flag.mira_confided"                   # only if one trial route was taken
 
+[crossfire]
+speaking = "art/default/crossfire_speaking.png"
+shouting = "art/default/counter.png"
+blocked = "art/default/crossfire_blocked.png"
+flinch = "art/default/crossfire_flinch.png"
+stunned = "art/default/crossfire_stunned.png"
+
 [scrum]
 left = "art/default/scrum_left.png"
 left_speaking = "art/default/scrum.png"

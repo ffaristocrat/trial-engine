@@ -203,8 +203,7 @@ func _draw() -> void:
 	_strip()
 	draw_rect(Rect2(16,594,1248,111),Color(INK,0.92))
 	draw_line(Vector2(16,594),Vector2(1264,594),Look.focus,2)
-	_type(_title,Vector2(228,627),24,Look.accent,375)
-	_type(game._keys.text,Vector2(228,667),Look.scaled(18),Look.text_color,382)
+	_type(_title,Vector2(228,649),24,Look.accent,375)
 	draw_line(Vector2(438,612),Vector2(438,686),Look.focus,3)
 	if message_time > 0:
 		var lines := message.split("\n")

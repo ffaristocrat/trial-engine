@@ -9,21 +9,11 @@ const SINGLE_COST := 4.0  # seconds
 var board := Board.new()
 
 var _kinds := 3
-var _block_hint: Label
-var _instructions: String
 
 
 func start() -> void:
 	super()
 	time_left = ctx.setting("time_limit")
-	_instructions = Controls.hint(ctx.content, "keys_blocks")
-	var keys := Look.label(_instructions, 17)
-	_block_hint = keys
-	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Look.chip(keys)
-	add_child(keys)
-	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	keys.offset_top = -34
 
 
 func build(into: Control) -> void:
@@ -45,7 +35,7 @@ func build(into: Control) -> void:
 	board.bury(pictures)
 	into.add_child(Look.fill(board))
 	into.offset_top = 58
-	into.offset_bottom = -50
+	into.offset_bottom = -20
 	board.offset_left = 28
 	board.offset_right = -28
 	# Keep the question visible without covering any selectable cells.
@@ -121,7 +111,6 @@ func _reveal() -> void:
 	_notice_for = 0.0
 	_notice.hide()
 	board.solved = true
-	_block_hint.hide()
 	board.marked = Vector2i(-1, -1)
 	board.group = []
 	board.queue_redraw()
@@ -147,12 +136,6 @@ func _beside(at: Vector2i) -> Array:
 func _mark(at: Vector2i) -> void:
 	board.marked = at
 	board.group = group_at(at) if at.x >= 0 else []
-	if _block_hint:
-		var index := board.object_at(at)
-		if index >= 0 and board.exposed(index):
-			_block_hint.text = ctx.content.term("blocks_select")
-		else:
-			_block_hint.text = _instructions
 	board.queue_redraw()
 
 

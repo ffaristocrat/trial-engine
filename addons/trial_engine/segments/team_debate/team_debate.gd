@@ -15,20 +15,16 @@ var _listening := 0.0
 var listen_for := LISTEN
 var _voice := []  # [who, name] still to be said, once the opening is over
 var _answered := false
-var _pad := false
-var hurry_hint := ""
 
 
 func start() -> void:
 	_data = ctx.find("team_debate", config.team_debate)
 	super()
-	_update_keys()
 	if court != null and _data.get("scrum", true):
 		stage = TeamStage.new()
 		add_child(stage)
 		stage.setup(self)
 		_prompt.get_parent().hide()
-		_keys.hide()
 		court.hide()
 		move_child(gauges, -1)
 	_next_clash()
@@ -72,19 +68,6 @@ func choose(who: String) -> void:
 	sounds.effect("win")
 	_answered = true
 	_say(who, "default", answers[who], "", _data.clash[clash].get("answer_voice", {}).get(who, ""))
-
-
-func _update_keys() -> void:
-	hurry_hint = Controls.hint(ctx.content, "keys_hurry", _pad)
-	_keys.text = Controls.hint(ctx.content, "keys_team", _pad)
-
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or event is InputEventKey or event is InputEventMouseButton:
-		var pad := event is InputEventJoypadButton
-		if pad != _pad:
-			_pad = pad
-			_update_keys()
 
 
 func tick(delta: float) -> void:

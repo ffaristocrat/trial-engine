@@ -34,6 +34,7 @@ func _run() -> void:
 	_check_settings()
 	await _check_debate()
 	await _check_lanes()
+	await _check_crossfire()
 	await _check_lie_and_absorb()
 	await _check_losing()
 	await _check_court_scene()
@@ -188,6 +189,7 @@ func _check_settings() -> void:
 func _check_debate() -> void:
 	var debate: Control = await _open("time_of_death")
 	check(debate.court != null and debate.ammo.size() == 3 and debate.time_left > 230.0, "the debate opens in court with its clues and time")
+	check(debate.court._people.mira.texture.resource_path.ends_with("/counter.png"), "a debate can use a dedicated witness bust")
 	var coins: int = player.runner.state.belongings("coins").get("amount", 0)
 	# Every target in the first round can be hit where it is drawn.
 	var statement: Dictionary = await _aim(debate, 0, "a")
@@ -201,6 +203,7 @@ func _check_debate() -> void:
 	check(not statement.text.broken and not statement.text.claimed, "and the statement flies on")
 	# A hidden bonus, once only.
 	await _aim(debate, 1, "b")
+	check(debate.court._people.mira.texture == debate.court._portraits.picture("mira", "default"), "the previous speaker returns to listening")
 	await _frames(1)
 	await _action("trial_fire")
 	check(await _until(func() -> bool: return player.runner.state.belongings("coins").get("amount", 0) == coins + 1, 60), "a bonus phrase gives a coin")
@@ -234,11 +237,90 @@ func _check_debate() -> void:
 	check(player.runner.state.data.health == health - 1, "lost health stays lost for the rest of the trial")
 
 
+func _check_crossfire() -> void:
+	var game := await _open("wrong_person")
+	await _frames(40)
+	check(game.court == null and game.flying.size() == 3, "Crossfire opens three simultaneous panels")
+	var split = game._split
+	for person in ["cass", "wren", "mira", "jonas", "odell"]:
+		split.prepare(person)
+		check(split._cast[person].size() == 5, "all five Crossfire portraits load for " + person)
+	check(split._panels[0].get_shader_parameter("face") == split._cast.wren.blocked, "blocked witness listens")
+	check(split._panels[1].get_shader_parameter("face") == split._cast.cass.shouting, "dominant speaker shouts")
+	var chains: Control = game._split.chains
+	check(chains.locked == [1, 3] and not game._keys.visible, "chains cover only blocked testimony, with no control strip")
+	check(game._split.lane_at(Vector2(0.45, 0.55)) == 2, "upper interruption owns the center")
+	var first := _statement(game, 0)
+	var loud := _statement(game, 1)
+	var third := _statement(game, 2)
+	check(first.text.lifetime == loud.text.lifetime and loud.text.lifetime == third.text.lifetime, "voices share the longest window")
+	check(game.sounds._players.has("voice2"), "the third witness has an independent channel")
+	for s in [first, loud, third]:
+		var areas: Array = s.text.areas.filter(func(a: Dictionary) -> bool: return a.target != "" or s != first)
+		var rect: Rect2 = areas[areas.size()/2].rect
+		var point := rect.get_center()
+		game.reticle.at = game._camera.unproject_position(s.text.to_global(Vector3(point.x, point.y, 0)))
+		check(game.aimed_at().get("statement") == s, "the reticle hits the words in lane %d" % s.lane)
+		if s == first:
+			check(game.aimed_at().kind == "text", "chained evidence does not light the reticle")
+		if s == loud:
+			check(game.aimed_at().kind == "target", "a live interruption lights the reticle")
+	_load_clue(game, "library_key")
+	game.land(first, "a")
+	check(not game._over and game.mistakes == 0 and not first.text.claimed, "interruption protects the answer")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	var middle: Vector2 = loud.text.areas[loud.text.areas.size()/2].rect.get_center()
+	click.position = game._camera.unproject_position(loud.text.to_global(Vector3(middle.x, middle.y, 0)))
+	game._unhandled_input(click)
+	check(game.reticle.at == click.position, "a click without preceding motion aims at the pointer")
+	await _frames(14)
+	check(chains.locked == [1, 3], "a partial hit leaves both chains intact")
+	check(split._panels[1].get_shader_parameter("face") == split._cast.cass.flinch, "partial hit triggers recoil pose")
+	await _frames(24)
+	check(split._panels[1].get_shader_parameter("face") == split._cast.cass.shouting, "recovered speaker resumes shouting")
+	check(not loud.text.broken and loud.hits == 1, "the first hit weakens the shout")
+	game.land(loud, "")
+	check(chains.locked.is_empty() and chains.breaking == [1, 3], "the last hit immediately frees both panels")
+	await _frames(38)
+	check(chains.breaking.is_empty(), "broken links clear away")
+	check(split._panels[0].get_shader_parameter("face") == split._cast.wren.speaking, "released witness resumes testimony")
+	check(split._panels[1].get_shader_parameter("face") == split._cast.cass.stunned, "silenced speaker stays stunned")
+	check(game._split.lane_at(Vector2(0.45, 0.55)) == 1, "left testimony recovers its space")
+	check(first.text.home.basis.get_scale().is_equal_approx(Vector3.ONE), "returning testimony restores its original size")
+	check(loud.text.broken and not game.sounds._players.voice1.playing, "the second hit silences that voice")
+	game.land(first, "a")
+	check(game._over, "evidence can now break through")
+	check(await _until(func() -> bool: return player.runner.segment_id() == "name_culprit", 200), "the objection returns to the trial")
+
+	game = await _open("wrong_person")
+	Input.action_press("trial_hurry")
+	var reached := await _until(func() -> bool: return not _statement(game, 4).is_empty(), 300)
+	Input.action_release("trial_hurry")
+	check(reached and _statement(game, 1).is_empty(), "fast-forward changes all panels together")
+	if reached:
+		var line := _statement(game, 4)
+		check(line.speaker == "mira" and line.lane == 2, "a different witness takes over the upper panel")
+		_load_clue(game, "library_key")
+		game.land(line, "a")
+		check(game.mistakes == 1 and not game._over, "bad evidence in a side panel costs health")
+		_load_clue(game, "chime_log")
+		game.land(line, "a")
+		check(game._over, "the second round can be solved in a side panel")
+
+
 func _check_lanes() -> void:
 	var debate: Control = await _open("time_of_death")
-	# Statement 3 is in lane 1, with a loud one and noise over it.
+	debate._data = debate._data.duplicate(true)
+	debate._data.statement[4].lane = 2
+	debate._data.statement[4].loud = true
+	debate._build_beats()
+	check(debate._beats == [[0], [1], [2], [3], [4, 5]], "normal debate separates stray lane metadata but keeps noise")
+	debate._data.lanes = 2
+	debate._build_beats()
 	await _until(func() -> bool: return debate.flying.size() == 3)
-	check(debate.flying.size() == 3, "three speak at once")
+	check(debate.flying.size() == 3, "two speakers and noise in multi-lane mode")
 	var heights: Array = debate.flying.map(func(statement: Dictionary) -> float: return statement.text.home.origin.y)
 	check(absf(heights[0] - heights[1]) > 0.5 and absf(heights[1] - heights[2]) > 0.5, "they do not cover each other")
 	var base := _statement(debate, 3)
@@ -284,8 +366,9 @@ func _check_lie_and_absorb() -> void:
 	check(debate.aimed_at().get("target", "") == "a", "the phrase to take is under the reticle")
 	await _action("trial_absorb")
 	check(debate.ammo.size() == 4 and debate.ammo[debate.loaded].clue == "jammed_hands", "a phrase becomes ammo")
-	var loud := _statement(debate, 4)
-	debate.land(loud, "a")
+	await _until(func() -> bool: return not _statement(debate, 4).is_empty())
+	check(_statement(debate, 3).is_empty() and debate.court.speaker == "cass", "normal debate hands off to one speaker")
+	debate.land(_statement(debate, 4), "a")
 	check(debate._over and debate.ammo.size() == 3, "and agrees with the next speaker, once")
 	check(await _until(func() -> bool: return player.runner.segment_id() == "questions", 200) and player.runner.state.look("flag.knew_it_was_jammed", ""), "which takes the sabotage route")
 

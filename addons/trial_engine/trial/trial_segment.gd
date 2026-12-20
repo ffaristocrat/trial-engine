@@ -46,7 +46,7 @@ func begin(of_config: Dictionary, of_ctx: SegmentContext) -> void:
 		court = Courtroom.new()
 		add_child(court)
 		court.build(room, ctx)
-	else:
+	elif wants_backdrop():
 		add_child(Look.backdrop())
 	gauges.most_health = most_health()
 	gauges.health = health()
@@ -83,6 +83,10 @@ func _transition(won: bool) -> void:
 
 
 ## For subclasses: false for those that play somewhere else.
+func wants_backdrop() -> bool:
+	return true
+
+
 func wants_court() -> bool:
 	return true
 
