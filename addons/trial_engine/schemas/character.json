@@ -730,6 +730,11 @@
 				},
 				"right_speaking": {
 					"type": "string"
+				},
+				"shows": {
+					"maximum": 1,
+					"minimum": 0.1,
+					"type": "number"
 				}
 			},
 			"type": "object"

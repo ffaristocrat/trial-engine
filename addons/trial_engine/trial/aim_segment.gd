@@ -52,6 +52,7 @@ func start_aiming() -> void:
 	add_child(_stage)
 	if court != null:
 		_camera = court.camera
+		court.distance = Look.aim_distance
 	else:
 		_camera = Camera3D.new()
 		_camera.fov = Courtroom.FOV

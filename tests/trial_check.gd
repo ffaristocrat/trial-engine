@@ -389,6 +389,17 @@ func _check_losing() -> void:
 	check(player.runner.segment_id() == "time_of_death" and player.screen.health() == 5 and player.screen.mistakes == 0, "trying again starts over in full health")
 	player.screen.time_left = 0.05
 	check(await _until(func() -> bool: return not player.screen.has_method("land"), 200), "running out of time loses too")
+	var close: Control = await _open("time_of_death")
+	var court: Node3D = close.court
+	check(is_equal_approx(court.distance, player.Look.aim_distance), "a debate stands the camera aim_distance from the speaker")
+	court.distance = 1.5
+	court.look("mira", "steady")
+	court.advance(1.0)
+	var at: Vector3 = court.camera.global_position
+	var gap := Vector2(at.x - court._seats.mira.x, at.z - court._seats.mira.z).length()
+	var text: float = court.text_place(0.0).origin.distance_to(at)
+	check(absf(gap - 1.5) < 0.3 and absf(text - court.TEXT_DISTANCE) < 0.4, "a closer camera keeps statements the same size: %.2f m, text %.2f m" % [gap, text])
+	court.distance = court.DISTANCE
 
 
 func _check_court_scene() -> void:

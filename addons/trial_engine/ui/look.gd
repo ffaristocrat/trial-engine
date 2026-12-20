@@ -43,6 +43,7 @@ static var button_size := 20
 static var title_size := 56
 static var dialogue_fov := 17
 static var pick_fov := 42
+static var aim_distance := 4.2
 
 static var _first_font: Font  # Godot's own, before any game changed it
 static var _meshes := {}  # halftone fields already worked out
@@ -59,6 +60,7 @@ static func use(content: RefCounted) -> void:
 	button_size = ui.get("button_size", 20)
 	dialogue_fov = ui.get("dialogue_fov", 17)
 	pick_fov = ui.get("pick_fov", 42)
+	aim_distance = ui.get("aim_distance", 4.2)
 	title_size = ui.get("title_size", 56)
 	var colors := {}
 	for name: String in COLORS:

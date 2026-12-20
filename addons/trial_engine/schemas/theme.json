@@ -628,6 +628,11 @@
 		"interface": {
 			"additionalProperties": false,
 			"properties": {
+				"aim_distance": {
+					"maximum": 8,
+					"minimum": 1,
+					"type": "number"
+				},
 				"button_height": {
 					"maximum": 72,
 					"minimum": 36,

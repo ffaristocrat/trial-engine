@@ -45,7 +45,7 @@ Until the scene exists, the engine builds a plain room with everything in it. No
 
 ## Build a courtroom
 
-The same, with a marker for each `seat` in the character files: `seat_1`, `seat_2` and so on, on the floor. A marker called `centre` sets the middle of the room; otherwise it is the average of the seats. The camera stands about 4 metres in front of whoever speaks, so leave that space clear.
+The same, with a marker for each `seat` in the character files: `seat_1`, `seat_2` and so on, on the floor. A marker called `centre` sets the middle of the room; otherwise it is the average of the seats. Someone without a seat, such as a judge, can have a marker called `stand_` and their name, such as `stand_judge`, anywhere in the room, at any height: they stand there, speak and are framed like everyone else, but a question never asks about them. The camera stands about 4 metres in front of whoever speaks, so leave that space clear.
 
 Everyone's picture is scaled to the `height` in their character file, in metres, or 1.7 without one, in the courtroom and in other rooms alike. The whole picture is scaled, so draw each person from the top of their head to their feet with little empty space around them.
 

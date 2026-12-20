@@ -48,6 +48,7 @@ properties.right = { type = "string", x-file = true }
 properties.right_speaking = { type = "string", x-file = true }
 properties.dead = { type = "string", x-file = true }
 properties.counter = { type = "string", x-file = true }
+properties.shows = { type = "number", minimum = 0.1, maximum = 1 }   # how much of them the pictures show, head down; 0.55 is waist-up
 
 [properties.sprites]
 type = "object"

@@ -40,6 +40,9 @@ const AUTOMATIC := ["right", "tilt_right", "left", "low", "steady", "tilt_left",
 
 ## Only dialogue scenes request a tighter lens. Aiming uses the original FOV.
 var dialogue_fov := 0
+## How far the camera stands from whoever speaks. Aiming games can bring it closer to frame their upper body;
+## the statements stay the same size, because they keep their distance from the camera.
+var distance := DISTANCE
 var _lens_from := FOV
 var _lens_to := FOV
 var camera := Camera3D.new()
@@ -55,7 +58,8 @@ var _room: Node3D
 var _portraits: Portraits
 var _people := {}  # character -> Sprite3D
 var _pictures := {}  # the same, for the dead and missing
-var _seats := {}  # character -> position on the floor
+var _seats := {}  # character -> position on the floor, for everyone with a numbered seat
+var _places := {}  # the same, and for anyone without a seat who has a stand marker in the room
 var _heights := {}  # character -> metres, for everyone standing at a seat
 var _centre := Vector3.ZERO
 var _named_move := false  # whether the data chose the current move
@@ -88,8 +92,16 @@ func build(path: String, ctx: SegmentContext) -> void:
 			push_warning("The courtroom has no marker called 'seat_%d'" % seated[name])
 			continue
 		_seats[name] = marker.global_position
+		_places[name] = marker.global_position
 		sum += marker.global_position
 		_seat(name, marker.global_position)
+	# Someone without a seat, such as a judge, can stand at a marker of their own. They speak and are framed like
+	# everyone else, but are never one of the people a question asks about.
+	for name: String in ctx.content.names("character"):
+		var stand := _room.find_child("stand_" + name, true, false) as Node3D
+		if stand != null and not seated.has(name):
+			_places[name] = stand.global_position
+			_seat(name, stand.global_position)
 	var middle := _room.find_child("centre", true, false) as Node3D
 	_centre = middle.global_position if middle != null else sum / maxf(_seats.size(), 1.0)
 	camera.fov = FOV
@@ -110,7 +122,7 @@ func speak(who: String, pose := "default", move := "", portrait := "") -> void:
 		return
 	_named_move = move != ""
 	if move == "":
-		move = AUTOMATIC[_turn % AUTOMATIC.size()] if _seats.has(who) else "wide"
+		move = AUTOMATIC[_turn % AUTOMATIC.size()] if _places.has(who) else "wide"
 		_turn += 1
 	speaker = who
 	look(who, move)
@@ -131,18 +143,18 @@ func _show_pose(who: String, pose: String, portrait: String, move: String) -> vo
 		# Keep eyes above the text in medium shots, leave headroom on dollies.
 		var tight := move in ["close", "push_in", "pull_out"]
 		flat.pixel_size = (1.48 if tight else 1.8) * ratio / bust.get_height()
-		flat.position.y = _seats[who].y + 0.78 * ratio
+		flat.position.y = _places[who].y + 0.78 * ratio
 	else:
 		flat.texture = _portraits.picture(who, pose, status)
 		flat.pixel_size = height_of(who) / flat.texture.get_height()
-		flat.position.y = _seats[who].y
+		flat.position.y = _places[who].y
 	flat.offset.y = flat.texture.get_height() / 2.0
 
 
 func look(who: String, move: String) -> void:
 	if dialogue_fov > 0:
 		_lens_from = camera.fov
-		_lens_to = FOV if move == "wide" or not _seats.has(who) else float(dialogue_fov)
+		_lens_to = FOV if move == "wide" or not _places.has(who) else float(dialogue_fov)
 		if move in ["close", "push_in", "pull_out"]:
 			# Authored dollies also reduce subject distance. Leave headroom at their nearest point.
 			_lens_to = maxf(_lens_to, 25.0)
@@ -173,7 +185,7 @@ func face(angle: float, who: String) -> void:
 	# Whatever the lens, the head of whoever is in front stays at the same height on the screen, so a smaller
 	# lens makes them larger without pushing the marker over their head into the question.
 	var lens := tan(deg_to_rad(camera.fov) / 2.0) / tan(deg_to_rad(FOV) / 2.0)
-	var aim := height_of(who) - (PERSON_HEIGHT - FACE) * lens
+	var aim := _floor_of(who) + height_of(who) - (PERSON_HEIGHT - FACE) * lens
 	_to = [angle, _to[1], 0.0, 0.15, 0.0, DISTANCE * PAN_DISTANCE, aim]
 	_from = _to
 	_moved_for = 100.0
@@ -187,12 +199,17 @@ func face(angle: float, who: String) -> void:
 
 ## Where the space above someone's head is on the screen.
 func above(who: String) -> Vector2:
-	return camera.unproject_position(_seats[who] + Vector3.UP * (height_of(who) + 0.12))
+	return camera.unproject_position(_places[who] + Vector3.UP * (height_of(who) + 0.12))
 
 
 ## How tall someone stands in court: the `height` in their character file, in metres.
 func height_of(who: String) -> float:
 	return _heights.get(who, PERSON_HEIGHT)
+
+
+## How far above the middle of the room someone stands: a judge's stand may be raised.
+func _floor_of(who: String) -> float:
+	return (_places[who].y if _places.has(who) else _centre.y) - _centre.y
 
 
 ## True once the camera is nearly there, which is when a statement should appear.
@@ -252,7 +269,7 @@ func _hang_picture(name: String, at: Vector3) -> void:
 
 
 func _shot(who: String, move: String) -> Array:
-	var seat: Vector3 = _seats.get(who, _centre + Vector3.BACK * STAND_IN_RADIUS)
+	var seat: Vector3 = _places.get(who, _centre + Vector3.BACK * STAND_IN_RADIUS)
 	var out := seat - _centre
 	var kind: Array = MOVES.get(move, MOVES.steady)
 	if Options.now.calm:
@@ -264,8 +281,10 @@ func _shot(who: String, move: String) -> Array:
 		# Swing the short way round.
 		angle = _from[0] + wrapf(angle - _from[0], -PI, PI)
 	# Taller people are framed higher, so everyone's face sits in the same place.
-	var aim := FACE + height_of(who) - PERSON_HEIGHT
-	return [angle, Vector2(out.x, out.z).length(), kind[0], kind[1], deg_to_rad(kind[2]), DISTANCE * kind[3], aim]
+	var aim := _floor_of(who) + FACE + height_of(who) - PERSON_HEIGHT
+	# A closer camera keeps the same moves, shrunk to match.
+	var near := distance / DISTANCE
+	return [angle, Vector2(out.x, out.z).length(), kind[0] * near, kind[1] * near, deg_to_rad(kind[2]), distance * kind[3], aim]
 
 
 func _progress() -> float:
@@ -288,6 +307,8 @@ func _view(shot: Array) -> Transform3D:
 	var toward := Vector3(sin(shot[0]), 0, cos(shot[0]))
 	var target := _point(shot)
 	var from: Vector3 = target - toward * shot[5] + Vector3.UP.cross(toward) * shot[2] + Vector3.UP * (0.1 + shot[3])
+	# Look down on anyone short from standing height, not up through the front of their stand.
+	from.y = maxf(from.y, _centre.y + FACE + 0.1 + shot[3])
 	var view := Transform3D(Basis.IDENTITY, from).looking_at(target)
 	view.basis = view.basis * Basis(Vector3.BACK, shot[4])
 	return view
@@ -295,7 +316,8 @@ func _view(shot: Array) -> Transform3D:
 
 func _place_camera() -> void:
 	var shot := _now()
-	shot[5] += sin(minf(_moved_for / MOVE_TIME, 1.0) * PI) * PULL_BACK * absf(_to[0] - _from[0]) / PI
+	var near := distance / DISTANCE
+	shot[5] += sin(minf(_moved_for / MOVE_TIME, 1.0) * PI) * PULL_BACK * near * absf(_to[0] - _from[0]) / PI
 	var still := _view(shot).origin
 	shot[5] *= clampf(1.0 + _zoom * _talked_for, 0.55, 1.6)
 	var view := _view(shot)
@@ -314,9 +336,9 @@ func _place_camera() -> void:
 		var drop := deg_to_rad(lens / 2.0) - atan2(head.y, -head.z)
 		view.basis *= Basis(Vector3.RIGHT, -drop * tight)
 		if not Options.now.calm:
-			view.origin += view.basis.x * sin(_talked_for * 0.6) * DRIFT
+			view.origin += view.basis.x * sin(_talked_for * 0.6) * DRIFT * near
 	elif drift_enabled:
-		view.origin += view.basis.x * _talked_for * DRIFT
+		view.origin += view.basis.x * _talked_for * DRIFT * near
 	view.basis = view.basis * Basis.from_euler(Vector3(-lean.y, -lean.x, 0) * deg_to_rad(FOLLOW))
 	if _shake > 0.0:
 		var jolt := _shake * _shake * deg_to_rad(SHAKE)

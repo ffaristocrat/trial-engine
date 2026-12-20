@@ -5,6 +5,9 @@ const Portraits := preload("../../stage/portraits.gd")
 const Markup := preload("../../stage/markup.gd")
 const INTRO := 1.4
 const INK := Color("0b1023")
+const PERSON_HEIGHT := 1.7  # metres, for anyone whose character file gives no height
+const WAIST_UP := 0.55  # how much of someone, head down, a scrum picture shows, unless their [scrum] says
+const VANISH := Vector2(640, 335)  # where the benches and the people behind them meet in the distance
 var game: Control
 var cast := {} # speaking sprites
 var resting := {}
@@ -170,16 +173,30 @@ func caption(words: String, x: float, y: float, width: float, points: int, color
 	draw_string(font,at,words,HORIZONTAL_ALIGNMENT_CENTER,width,px,color)
 
 
-func portrait(who: String, x: float, y: float, height: float, speaking := false) -> void:
+## Draws someone's picture to one scale for everyone: `height` pixels is a waist-up picture of someone PERSON_HEIGHT
+## tall, and anyone else is as much larger or smaller as they are. Their head is at y, or with `standing`, y is
+## where such a person's head would be and theirs is lower or higher. Nothing is drawn below `cut`.
+func portrait(who: String, x: float, y: float, height: float, speaking := false, standing := false, cut := INF) -> void:
 	if who in memorials:
 		var side := height*0.52
 		draw_texture_rect(memorials[who],Rect2(x-side/2,y+height*0.18,side,side),false)
 		return
 	var texture: Texture2D = cast[who] if speaking else resting[who]
-	var extent := texture.get_size() * minf(height/texture.get_height(),height*0.9/texture.get_width())
+	var character: Dictionary = game.ctx.content.get_named("character", who)
+	var tall := float(character.get("height", PERSON_HEIGHT))
+	# A regular portrait shows all of them.
+	var shows := 1.0 if texture == picture(who, "default") else float(character.get("scrum", {}).get("shows", WAIST_UP))
+	var metre := height / (WAIST_UP * PERSON_HEIGHT)
+	var drawn := shows * tall * metre
+	var extent := texture.get_size() * minf(drawn/texture.get_height(),drawn*0.9/texture.get_width())
+	var top := y + (PERSON_HEIGHT - tall) * metre if standing else y
+	var shown := clampf((cut - top) / extent.y, 0.0, 1.0)
+	if shown <= 0.0:
+		return
 	if mirror[who][speaking]:
 		extent.x *= -1
-	draw_texture_rect(texture,Rect2(Vector2(x-absf(extent.x)/2,y),extent),false)
+	var source := Rect2(Vector2.ZERO, texture.get_size() * Vector2(1, shown))
+	draw_texture_rect_region(texture,Rect2(Vector2(x-absf(extent.x)/2,top),Vector2(extent.x,extent.y*shown)),source)
 
 
 func chamber() -> void:
@@ -211,8 +228,10 @@ func chamber() -> void:
 			var k := 1.0/(1+i*0.56)
 			var x: float = 640+side*460*k*k
 			draw_set_transform(Vector2.ZERO)
-			portrait(row[i],x,292-238*k,550*k)
-			draw_set_transform(Vector2(x-side*50*k,335+165*k),0,Vector2(side*k,k))
+			# People and benches shrink towards the same point, so everyone stays behind their bench, and
+			# anything a picture shows below the bench is left out.
+			portrait(row[i],x,VANISH.y-281*k,550*k,false,true,VANISH.y+400*k)
+			draw_set_transform(Vector2(x-side*50*k,VANISH.y+165*k),0,Vector2(side*k,k))
 			poly([-146,0,140,35,110,270,-119,224],INK)
 			poly([-122,17,119,46,98,260,-100,224],color.darkened(0.63))
 			draw_line(Vector2(-146,0),Vector2(140,35),color,12)

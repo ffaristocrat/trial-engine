@@ -66,7 +66,8 @@ void fragment() {
 	float roll = side * (0.025*sin(phase) + lead*0.09 - impact*0.13 - entry*0.17);
 	vec2 local = mat2(vec2(cos(roll),sin(roll)),vec2(-sin(roll),cos(roll))) * p;
 	vec2 uv = local / (scale * vec2(min(1.0, aspect), min(1.0,1.0/aspect))) + vec2(0.5,0.325);
-	if (aspect < 0.70) { uv = local / (scale * vec2(0.82,0.82/aspect)) + vec2(0.5,0.16); }
+	// A full figure is shown from the waist up, at the size of the busts beside it.
+	if (aspect < 0.70) { uv = local / (scale * vec2(2.8*aspect,2.8)) + vec2(0.5,0.2); }
 	if (all(greaterThanEqual(uv,vec2(0.0))) && all(lessThanEqual(uv,vec2(1.0)))) {
 		vec4 art = texture(face,uv);
 		float fade = (1.0 - smoothstep(0.78,1.0,uv.y)) * smoothstep(0.0,0.05,min(uv.x,1.0-uv.x));
