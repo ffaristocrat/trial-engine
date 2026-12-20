@@ -38,10 +38,11 @@ func build(room: Dictionary, path: String, world_room: Dictionary, cast: Diction
 		_add(name, "spots", spots[name], marker(name), Vector3.ZERO)
 	var portraits := Portraits.new(ctx.content)
 	for name: String in cast:
+		var height := float(ctx.content.get_named("character", name).get("height", PERSON_HEIGHT))
 		var person := Sprite3D.new()
 		var picture := portraits.picture(name, cast[name].get("pose", "default"), ctx.state().data.status.get(name, ""))
 		person.texture = picture
-		person.pixel_size = PERSON_HEIGHT / picture.get_height()
+		person.pixel_size = height / picture.get_height()
 		person.offset.y = picture.get_height() / 2.0
 		person.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		person.shaded = true
@@ -52,13 +53,13 @@ func build(room: Dictionary, path: String, world_room: Dictionary, cast: Diction
 		var shape := CollisionShape3D.new()
 		var capsule := CapsuleShape3D.new()
 		capsule.radius = 0.28
-		capsule.height = PERSON_HEIGHT
+		capsule.height = maxf(height, capsule.radius * 2)
 		shape.shape = capsule
-		shape.position.y = PERSON_HEIGHT / 2
+		shape.position.y = capsule.height / 2
 		body.add_child(shape)
 		person.add_child(body)
 		_people[name] = person
-		_add(name, "cast", cast[name], person, Vector3(0, PERSON_HEIGHT * 0.82, 0))
+		_add(name, "cast", cast[name], person, Vector3(0, height * 0.82, 0))
 
 
 ## A named marker in the room's scene. If it is missing, the room's own origin.

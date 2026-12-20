@@ -3,6 +3,7 @@ name = "Cass Rourke"
 title = "Debate captain"
 color = "#5f9e6a"                               # stand-in art uses this
 seat = 9
+height = 1.6
 profile = [
 	{ text = "Never lost an argument. Never admitted to starting one." },
 ]

@@ -640,7 +640,7 @@
 				},
 				"dialogue_fov": {
 					"maximum": 42,
-					"minimum": 16,
+					"minimum": 8,
 					"type": "integer"
 				},
 				"graphics": {

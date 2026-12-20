@@ -8,6 +8,7 @@ name = { "$ref" = "#/definitions/text" }
 title = { "$ref" = "#/definitions/text" }
 color = { type = "string" }                           # used by stand-in art
 seat = { type = "integer" }
+height = { type = "number", minimum = 0.2, maximum = 4 }   # metres; 1.7 if left out
 voice = { type = "string" }
 style = { "$ref" = "#/definitions/use_style" }
 motion = { "$ref" = "#/definitions/use_motion" }

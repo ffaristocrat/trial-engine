@@ -402,6 +402,19 @@ func _check_court_scene() -> void:
 	var ahead: Vector3 = -court.camera.global_basis.z
 	var to: Vector3 = (court._seats.jonas + Vector3.UP * 1.35 - court.camera.global_position).normalized()
 	check(ahead.angle_to(to) < 0.12, "and looks at them")
+	var tall_of := func(who: String) -> float: return court._people[who].pixel_size * court._people[who].texture.get_height()
+	check(is_equal_approx(tall_of.call("jonas"), 1.7), "people stand 1.7 m tall")
+	check(is_equal_approx(tall_of.call("cass"), 1.6) and is_equal_approx(court.height_of("cass"), 1.6), "unless their character file gives a height")
+	var screen: float = court.get_viewport().get_visible_rect().size.y
+	var head_y := func() -> float: return court.camera.unproject_position(court._seats.jonas + Vector3.UP * 1.7).y
+	check(head_y.call() > 0.0 and head_y.call() < screen * 0.2, "a talking shot keeps the speaker's head just inside the top: %d" % head_y.call())
+	var lens: int = court.dialogue_fov
+	court.dialogue_fov = 12
+	court.look("jonas", "steady")
+	court.advance(1.0)
+	var chest_y: float = court.camera.unproject_position(court._seats.jonas + Vector3.UP * 1.2).y
+	check(head_y.call() > 0.0 and head_y.call() < screen * 0.2 and chest_y < screen * 0.75, "and a tight lens frames head and chest above the dialogue box")
+	court.dialogue_fov = lens
 	check(not court._people.has("odell") and court._pictures.has("odell"), "the dead have a picture instead")
 	var face: Image = court._pictures.odell.texture.get_image()
 	var near := func(a: Color, b: Color) -> bool: return Vector3(a.r, a.g, a.b).distance_to(Vector3(b.r, b.g, b.b)) < 0.02

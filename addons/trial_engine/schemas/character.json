@@ -669,6 +669,11 @@
 			},
 			"type": "object"
 		},
+		"height": {
+			"maximum": 4,
+			"minimum": 0.2,
+			"type": "number"
+		},
 		"motion": {
 			"$ref": "#/definitions/use_motion"
 		},

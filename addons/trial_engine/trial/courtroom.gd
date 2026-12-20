@@ -5,9 +5,10 @@ extends Node3D
 const Portraits := preload("../stage/portraits.gd")
 const Options := preload("../ui/options.gd")
 
-const PERSON_HEIGHT := 1.7
+const PERSON_HEIGHT := 1.7  # for anyone whose character file gives no height
 const PICTURE_SIZE := 0.8
-const FACE := 1.35  # height the camera looks at
+const FACE := 1.35  # height the camera looks at, for someone PERSON_HEIGHT tall
+const HEADROOM := 0.13  # metres between the top of a talking shot and the speaker's head
 const MOVE_TIME := 0.4
 const DISTANCE := 4.2
 const PULL_BACK := 1.2  # metres, for half a turn round the room
@@ -55,10 +56,11 @@ var _portraits: Portraits
 var _people := {}  # character -> Sprite3D
 var _pictures := {}  # the same, for the dead and missing
 var _seats := {}  # character -> position on the floor
+var _heights := {}  # character -> metres, for everyone standing at a seat
 var _centre := Vector3.ZERO
 var _named_move := false  # whether the data chose the current move
 var _turn := 0  # counts automatic moves
-var _from := []  # [angle, radius, side, height, roll, distance]
+var _from := []  # [angle, radius, side, height, roll, distance, aim height]
 var _to := []
 var _zoom := 0.0
 var _moved_for := 100.0
@@ -123,15 +125,16 @@ func _show_pose(who: String, pose: String, portrait: String, move: String) -> vo
 	var status: String = _ctx.state().data.status.get(who, "")
 	var flat: Sprite3D = _people[who]
 	var bust := _portraits.picture(who, portrait, status) if portrait != "" else null
+	var ratio := height_of(who) / PERSON_HEIGHT
 	if bust != null and bust != _portraits.picture(who, "default", status):
 		flat.texture = bust
 		# Keep eyes above the text in medium shots, leave headroom on dollies.
 		var tight := move in ["close", "push_in", "pull_out"]
-		flat.pixel_size = (1.48 if tight else 1.8) / bust.get_height()
-		flat.position.y = _seats[who].y + 0.78
+		flat.pixel_size = (1.48 if tight else 1.8) * ratio / bust.get_height()
+		flat.position.y = _seats[who].y + 0.78 * ratio
 	else:
 		flat.texture = _portraits.picture(who, pose, status)
-		flat.pixel_size = PERSON_HEIGHT / flat.texture.get_height()
+		flat.pixel_size = height_of(who) / flat.texture.get_height()
 		flat.position.y = _seats[who].y
 	flat.offset.y = flat.texture.get_height() / 2.0
 
@@ -167,7 +170,7 @@ func angle_of(who: String) -> float:
 ## Faces a direction at once, for looking around by hand. `who` is whoever is nearest to it.
 func face(angle: float, who: String) -> void:
 	_to = _shot(who, "steady")
-	_to = [angle, _to[1], 0.0, 0.15, 0.0, DISTANCE * PAN_DISTANCE]
+	_to = [angle, _to[1], 0.0, 0.15, 0.0, DISTANCE * PAN_DISTANCE, _to[6]]
 	_from = _to
 	_moved_for = 100.0
 	_talked_for = 0.0
@@ -180,7 +183,12 @@ func face(angle: float, who: String) -> void:
 
 ## Where the space above someone's head is on the screen.
 func above(who: String) -> Vector2:
-	return camera.unproject_position(_seats[who] + Vector3.UP * (PERSON_HEIGHT + 0.12))
+	return camera.unproject_position(_seats[who] + Vector3.UP * (height_of(who) + 0.12))
+
+
+## How tall someone stands in court: the `height` in their character file, in metres.
+func height_of(who: String) -> float:
+	return _heights.get(who, PERSON_HEIGHT)
 
 
 ## True once the camera is nearly there, which is when a statement should appear.
@@ -213,10 +221,11 @@ func _seat(name: String, at: Vector3) -> void:
 	if _ctx.state().absence(name) != "":
 		_hang_picture(name, at)
 		return
+	_heights[name] = float(_ctx.content.get_named("character", name).get("height", PERSON_HEIGHT))
 	var person := Sprite3D.new()
 	var picture := _portraits.picture(name, "default", _ctx.state().data.status.get(name, ""))
 	person.texture = picture
-	person.pixel_size = PERSON_HEIGHT / picture.get_height()
+	person.pixel_size = height_of(name) / picture.get_height()
 	person.offset.y = picture.get_height() / 2.0
 	person.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	person.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -250,7 +259,9 @@ func _shot(who: String, move: String) -> Array:
 	if _from.size() > 0:
 		# Swing the short way round.
 		angle = _from[0] + wrapf(angle - _from[0], -PI, PI)
-	return [angle, Vector2(out.x, out.z).length(), kind[0], kind[1], deg_to_rad(kind[2]), DISTANCE * kind[3]]
+	# Taller people are framed higher, so everyone's face sits in the same place.
+	var aim := FACE + height_of(who) - PERSON_HEIGHT
+	return [angle, Vector2(out.x, out.z).length(), kind[0], kind[1], deg_to_rad(kind[2]), DISTANCE * kind[3], aim]
 
 
 func _progress() -> float:
@@ -266,7 +277,7 @@ func _now() -> Array:
 
 
 func _point(shot: Array) -> Vector3:
-	return _centre + Vector3(sin(shot[0]), 0, cos(shot[0])) * shot[1] + Vector3.UP * FACE
+	return _centre + Vector3(sin(shot[0]), 0, cos(shot[0])) * shot[1] + Vector3.UP * shot[6]
 
 
 func _view(shot: Array) -> Transform3D:
@@ -293,7 +304,11 @@ func _place_camera() -> void:
 			lens += sin(t * PI) * (FOV - lens) * 0.45
 		camera.fov = lens
 		var tight := clampf((FOV - lens) / 25.0, 0, 1)
-		view.basis *= Basis(Vector3.RIGHT, -deg_to_rad(2.1) * tight)
+		# Tilt down until the top of the frame is just above the speaker's head. The dialogue box then sits
+		# under their chest, and a smaller lens frames their head and shoulders instead of cutting them off.
+		var head := view.affine_inverse() * (_point(shot) + Vector3.UP * (PERSON_HEIGHT - FACE + HEADROOM))
+		var drop := deg_to_rad(lens / 2.0) - atan2(head.y, -head.z)
+		view.basis *= Basis(Vector3.RIGHT, -drop * tight)
 		if not Options.now.calm:
 			view.origin += view.basis.x * sin(_talked_for * 0.6) * DRIFT
 	elif drift_enabled:

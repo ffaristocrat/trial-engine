@@ -47,6 +47,8 @@ Until the scene exists, the engine builds a plain room with everything in it. No
 
 The same, with a marker for each `seat` in the character files: `seat_1`, `seat_2` and so on, on the floor. A marker called `centre` sets the middle of the room; otherwise it is the average of the seats. The camera stands about 4 metres in front of whoever speaks, so leave that space clear.
 
+Everyone's picture is scaled to the `height` in their character file, in metres, or 1.7 without one, in the courtroom and in other rooms alike. The whole picture is scaled, so draw each person from the top of their head to their feet with little empty space around them.
+
 ## The dead and the missing
 
 Someone whose status is `dead` or `unknown` leaves the rooms, and a marked picture takes their seat in court:
