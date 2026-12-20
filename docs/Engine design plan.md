@@ -10,7 +10,7 @@ This is a plan for a Godot engine that runs mystery games built around trials, f
 - **Segment types are plug-ins.** The core does not know what a debate is. Each type is a folder with a scene, a schema and a list of outcomes, so new minigames need no engine changes.
 - **Everything is named in the data files.** The engine is pointed at one game file and finds everything else from there. Rooms, hallways, the courtroom and menus are built in Godot, saved as scenes and named in the data. Authors never type coordinates, because the data refers to named markers inside those scenes.
 - **Content is checked before anyone plays it.** Errors give a file and line, and a bot walks every route looking for dead ends and missing clues.
-- **Godot 4.8 and GDScript, with no native libraries.** That keeps desktop, mobile and web exports open.
+- **Godot 4.8 and GDScript, with no native libraries.** That keeps desktop and mobile exports open. Web export was dropped as a requirement on 19 December 2026 (section 9).
 - **Structure first, minigames later.** Every segment type starts as a stand-in screen where you click the outcome you want, so a whole game can be played through before any minigame exists.
 
 I tested the data format and the route checks with a throwaway prototype in your installed Godot (4.7.2). Every example in this plan was read by it. Game data is written in TOML, inside the Godot editor. The main decisions are settled and listed in section 9.
@@ -772,12 +772,12 @@ Anyone who prefers VS Code can use it with the engine's schemas.
 | Decision | Choice | Why |
 |---|---|---|
 | Godot version | 4.8 | Latest stable, released 10 December 2026. You have 4.7.2, and nothing here needs a feature only 4.8 has. |
-| Language | Typed GDScript | You want web games to stay possible, and C# games cannot be exported to the web. C# would also add a second toolchain. |
+| Language | Typed GDScript | Chosen when web games had to stay possible, since C# games cannot be exported to the web; that reason lapsed on 19 December 2026. C# would also add a second toolchain. |
 | Text format | TOML 1.0 | Your decision, 16 December 2026. Spacing has no meaning, and Godot already lists and opens `.toml` files. |
 | TOML reader | Our own, in GDScript | See below |
 | Exported games | One checked, packed file instead of TOML | In the test below it loaded in 23 ms where the TOML took 634 ms. It also keeps spoilers out of plain text files. |
 | Schemas | JSON Schema draft-04 | One definition per segment type drives the checks, the story panel's suggestions, and VS Code, whose TOML extension [supports that version](https://taplo.tamasfe.dev/configuration/developing-schemas.html) |
-| Renderer | Compatibility | The only one that works on the web, and it runs on old laptops; the rooms are small and stylised |
+| Renderer | Compatibility | It runs on old laptops, and the rooms are small and stylised. It was also the only one that works on the web, a reason that lapsed on 19 December 2026. |
 | What a game is | A Godot project with the engine as an addon, edited in Godot | Your decision, 16 December 2026. Rooms, art and audio use Godot's own import and export. |
 | Licence | MIT | Your decision, 16 December 2026. It is the same as Godot's, and lets anyone use the engine in any game. |
 | Dialogue addon | None | The main ones have their own file formats, which would put dialogue outside the checks |
@@ -785,9 +785,11 @@ Anyone who prefers VS Code can use it with the engine's schemas.
 
 **Why our own TOML reader.** The checks need the line number of every value, and errors they can show in a panel. [godot-toml](https://github.com/DarthPapalo/godot-toml) is a good ready-made reader, but it prints its errors instead of returning them, and it does not keep line numbers. Its file loader would also open `.toml` files in the Inspector instead of as text. Our prototype is 187 lines. It read every sample file exactly as Python's parser did, and took 0.63 seconds for 58,000 lines of script on your M4.
 
-### Keeping web games possible
+### Keeping web games possible (dropped)
 
-You decided on 16 December 2026 that web games are not promised but must stay possible. GDScript, the Compatibility renderer and having no native libraries cover most of that. These rules cover the rest:
+**Dropped on 19 December 2026.** Web export is no longer required: it was a nice-to-have, not a hard ask. The rules below no longer bind. They stay here as a record, and as a starting point if a game ever wants a web build.
+
+You decided on 16 December 2026 that web games are not promised but must stay possible. GDScript, the Compatibility renderer and having no native libraries cover most of that. These rules covered the rest:
 
 - **Loading may pause the game.** Web games have no background threads by default, so a background load freezes the game until it finishes. Without threads, the engine loads one item at a time behind a loading screen.
 - **Music uses ordinary players.** A crossfade fades between two normal players. Godot's interactive music streams fall back to a slower mode on the web. Nothing in gameplay may depend on audio effects, which the web's default mode does not support.

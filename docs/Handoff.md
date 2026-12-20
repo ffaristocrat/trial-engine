@@ -23,7 +23,7 @@ Start with `addons/trial_engine/README.md`, which says where everything is.
 
 1. **Never name a commercial game in this repository.** That includes its characters, its invented terms and fan projects based on it, and it applies to code, file names, docs, sample content and commit messages. Section 2 of the plan has the names to use. The owner keeps the research and the original names privately, so ask them if you need either.
 2. **Everything comes from the data files.** The engine is given one game file and finds the rest from there. Rooms, hallways, the courtroom and menus are Godot scenes named in that data, and each is loaded only when it is needed.
-3. **Web games must stay possible.** That means GDScript only, the Compatibility renderer, no native libraries, and the rules at the end of section 9.
+3. **Web export is not required.** The owner dropped it on 19 December 2026; it was a nice-to-have, not a hard ask. The engine still uses GDScript and the Compatibility renderer, and the web build worked when last tried, but nothing has to keep it working. The web rules at the end of section 9 of the plan are marked as dropped.
 4. **Try things in the real editor before recommending them.** Three choices that looked right on paper failed there or in the source code: YAML, opening a text file at a given line, and the ready-made TOML reader.
 
 ## Decisions already made
@@ -34,7 +34,7 @@ The owner settled these. Do not reopen them without a new reason.
 |---|---|---|
 | Where do authors work? | Inside the Godot editor | A standalone player, which would lose Godot's asset import and baked lighting |
 | Data format | TOML 1.0 | YAML, because Godot's text editor turns its indentation into tabs on save and breaks the file. KDL needs less punctuation, but the owner chose TOML. |
-| Web games | Not promised, but must stay possible | |
+| Web games | Not required (19 December 2026) | Keeping them possible, the decision of 16 December, because it limited rendering and art choices for something the owner only wanted as a nice-to-have |
 | Bonus modes and platformer sections | After phase 5 | |
 | Licence of the sample's pictures and sound | CC0 (17 December 2026) | MIT, which is written for code |
 | Licence | MIT | A licence like the GPL, which could extend to the games people make |
@@ -168,5 +168,4 @@ python3 tests/check_names_test.py
 
 ## Still open
 
-- The web version has been tried only in the Claude app's built-in browser, not in Safari, Firefox or on a phone.
 - The legal position needs a proper check before a public release. The owner has the notes.
