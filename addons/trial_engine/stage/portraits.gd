@@ -35,7 +35,21 @@ func picture(character: String, pose: String, status := "") -> Texture2D:
 	return _drawn[character]
 
 
-## Each scrum slot can be supplied relative to character.toml, or as a status pose.
+## The picture drawn for exactly this pose, from the status's set or a set it falls back to, or null. Unlike
+## `picture`, a set's default does not stand in for it.
+func own(character: String, pose: String, status := "") -> Texture2D:
+	var path: String = _content.find("character", character, _content.root + "/game.toml")
+	var sprites: Dictionary = _content.data(path).get("sprites", {})
+	for folder: String in _folders(sprites, status if sprites.has(status) else "default"):
+		for kind: String in KINDS:
+			var file := "%s/%s/%s.%s" % [path.get_base_dir(), folder, pose, kind]
+			if ResourceLoader.exists(file):
+				return load(file)
+	return null
+
+
+## Each scrum slot can be supplied relative to character.toml, or as a pose. A status set without that pose uses
+## the set it falls back to, so an injured set with only a full figure keeps the regular scrum profiles.
 func scrum_art(character: String, slot: String, status := "") -> Texture2D:
 	var home: String = _content.find("character", character, _content.root + "/game.toml")
 	var file: String = _content.asset(_content.data(home).get("scrum", {}).get(slot, ""), home)
@@ -43,8 +57,7 @@ func scrum_art(character: String, slot: String, status := "") -> Texture2D:
 		return load(file)
 	if slot in ["dead", "unknown"]:
 		return marked(character, slot)
-	var art := picture(character, "counter" if slot == "counter" else "scrum_" + slot, status)
-	return null if art == picture(character, "default", status) else art
+	return own(character, "counter" if slot == "counter" else "scrum_" + slot, status)
 
 
 ## The picture that stands in for someone who is "dead" or "unknown". A character's own [picture] is used

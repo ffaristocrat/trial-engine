@@ -20,6 +20,7 @@ var landed := 0
 const SLAM := 0.18
 const STAGGER := 0.32
 var fallback := []
+var _shows := {}  # for each person, how much of them each of their scrum profiles shows
 var rivals := []
 var allies := []
 var speaker := ""
@@ -58,8 +59,11 @@ func setup(owner_game: Control) -> void:
 		var idle := profile(who, facing, false)
 		var talking := profile(who, facing, true)
 		if not talking:
-			talking = picture(who, "scrum")
-			if talking == picture(who, "default"):
+			talking = portraits.own(who, "scrum", _status(who))
+			if talking:
+				_note(who, talking, "")
+			else:
+				talking = picture(who, "default")
 				fallback.append(who)
 				if idle:
 					talking = idle
@@ -74,7 +78,7 @@ func setup(owner_game: Control) -> void:
 		order.erase(lead)
 		order.append(lead)
 	for who: String in order:
-		var art := portraits.scrum_art(who, "counter", game.ctx.state().data.status.get(who, ""))
+		var art := portraits.scrum_art(who, "counter", _status(who))
 		counters[who] = art if art else cast[who]
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.scroll_active = false
@@ -88,21 +92,43 @@ func setup(owner_game: Control) -> void:
 
 func profile(who: String, facing: String, speaking: bool) -> Texture2D:
 	var suffix := "_speaking" if speaking else ""
-	var status: String = game.ctx.state().data.status.get(who, "")
-	var art := portraits.scrum_art(who, facing+suffix, status)
+	var side := facing
+	var art := portraits.scrum_art(who, side+suffix, _status(who))
 	if not mirror.has(who):
 		mirror[who] = {}
 	mirror[who][speaking] = not art
 	if not art:
-		var opposite := "right" if facing == "left" else "left"
-		art = portraits.scrum_art(who, opposite+suffix, status)
-	if not art:
+		side = "right" if facing == "left" else "left"
+		art = portraits.scrum_art(who, side+suffix, _status(who))
+	if art:
+		_note(who, art, side)
+	else:
 		mirror[who][speaking] = false
 	return art
 
 
+## Remembers how much of someone a profile shows: their [scrum] `shows`, which can differ for the pictures facing
+## `left` and `right`.
+func _note(who: String, art: Texture2D, side: String) -> void:
+	var given: Variant = game.ctx.content.get_named("character", who).get("scrum", {}).get("shows", WAIST_UP)
+	if given is Dictionary:
+		given = given.get(side, WAIST_UP)
+	if not _shows.has(who):
+		_shows[who] = {}
+	_shows[who][art] = float(given)
+
+
+## How much of someone, head down, the picture they are shown with shows. A regular portrait shows all of them.
+func shows(who: String, speaking := false) -> float:
+	return _shows.get(who, {}).get(cast[who] if speaking else resting[who], 1.0)
+
+
 func picture(who: String, pose: String) -> Texture2D:
-	return portraits.picture(who, pose, game.ctx.state().data.status.get(who, ""))
+	return portraits.picture(who, pose, _status(who))
+
+
+func _status(who: String) -> String:
+	return game.ctx.state().data.status.get(who, "")
 
 
 func speak(who: String, pose: String, source: String, reply: bool) -> void:
@@ -175,21 +201,21 @@ func caption(words: String, x: float, y: float, width: float, points: int, color
 
 ## Draws someone's picture to one scale for everyone: `height` pixels is a waist-up picture of someone PERSON_HEIGHT
 ## tall, and anyone else is as much larger or smaller as they are. Their head is at y, or with `standing`, y is
-## where such a person's head would be and theirs is lower or higher. Nothing is drawn below `cut`.
+## where such a person's head would be and theirs is lower or higher. Nothing is drawn below `cut`, and a picture
+## that stops short of it sits lower, so its edge stays hidden.
 func portrait(who: String, x: float, y: float, height: float, speaking := false, standing := false, cut := INF) -> void:
 	if who in memorials:
 		var side := height*0.52
 		draw_texture_rect(memorials[who],Rect2(x-side/2,y+height*0.18,side,side),false)
 		return
 	var texture: Texture2D = cast[who] if speaking else resting[who]
-	var character: Dictionary = game.ctx.content.get_named("character", who)
-	var tall := float(character.get("height", PERSON_HEIGHT))
-	# A regular portrait shows all of them.
-	var shows := 1.0 if texture == picture(who, "default") else float(character.get("scrum", {}).get("shows", WAIST_UP))
+	var tall := float(game.ctx.content.get_named("character", who).get("height", PERSON_HEIGHT))
 	var metre := height / (WAIST_UP * PERSON_HEIGHT)
-	var drawn := shows * tall * metre
+	var drawn := shows(who, speaking) * tall * metre
 	var extent := texture.get_size() * minf(drawn/texture.get_height(),drawn*0.9/texture.get_width())
 	var top := y + (PERSON_HEIGHT - tall) * metre if standing else y
+	if cut < INF:
+		top = maxf(top, cut - extent.y)
 	var shown := clampf((cut - top) / extent.y, 0.0, 1.0)
 	if shown <= 0.0:
 		return

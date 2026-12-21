@@ -732,9 +732,29 @@
 					"type": "string"
 				},
 				"shows": {
-					"maximum": 1,
-					"minimum": 0.1,
-					"type": "number"
+					"anyOf": [
+						{
+							"maximum": 1,
+							"minimum": 0.1,
+							"type": "number"
+						},
+						{
+							"additionalProperties": false,
+							"properties": {
+								"left": {
+									"maximum": 1,
+									"minimum": 0.1,
+									"type": "number"
+								},
+								"right": {
+									"maximum": 1,
+									"minimum": 0.1,
+									"type": "number"
+								}
+							},
+							"type": "object"
+						}
+					]
 				}
 			},
 			"type": "object"

@@ -30,6 +30,7 @@ func _run() -> void:
 	for stage: Dictionary in player.content.get_named("rhythm", "eight_strokes").stage:
 		stage.erase("song")
 	await _check_team_debate()
+	await _check_scrum_scale()
 	await _check_team_voices()
 	await _check_rhythm()
 	await _check_calibration()
@@ -76,6 +77,32 @@ func _open(segment: String) -> Control:
 	check(player.play_from(TRIAL + "/" + segment), "%s opens" % segment)
 	await _frames(3)
 	return player.screen
+
+
+
+## How much of someone a scrum picture shows sets how large it is drawn, and can differ for each direction. A
+## status set without scrum pictures keeps the regular ones.
+func _check_scrum_scale() -> void:
+	var mira: Dictionary = player.content.get_named("character", "mira")
+	var jonas: Dictionary = player.content.get_named("character", "jonas")
+	var scrum: Array[Dictionary] = [mira.scrum, jonas.scrum]
+	mira.scrum = scrum[0].merged({ shows = { left = 0.4, right = 0.7 } })
+	jonas.scrum = scrum[1].merged({ shows = { left = 0.3, right = 0.6 } })
+	var game: Control = await _open("sides")
+	check(is_equal_approx(game.stage.shows("mira"), 0.4) and is_equal_approx(game.stage.shows("mira", true), 0.4), "pictures facing left show what the left value says")
+	check(is_equal_approx(game.stage.shows("jonas"), 0.6) and is_equal_approx(game.stage.shows("jonas", true), 0.6), "and those facing right the right one")
+	mira.scrum = scrum[0].merged({ shows = 0.8 })
+	game = await _open("sides")
+	check(is_equal_approx(game.stage.shows("mira"), 0.8) and is_equal_approx(game.stage.shows("mira", true), 0.8), "one value is for every picture")
+	jonas.scrum = scrum[1]
+	mira.scrum = {}  # found by pose name
+	player.play_from(TRIAL + "/sides", { status = { mira = "injured" } })
+	await _frames(3)
+	game = player.screen
+	check(game.stage.picture("mira", "default").resource_path.ends_with("/injured/default.svg"), "the injured set has its own full figure")
+	check(game.stage.resting.mira.resource_path.ends_with("/default/scrum_left.png") and "mira" not in game.stage.fallback, "but keeps the regular scrum profile")
+	check(game.stage.shows("wren") == game.stage.WAIST_UP, "and anyone else is waist-up")
+	mira.scrum = scrum[0]
 
 
 ## Each side is heard for as long as its voice lasts, once the opening is over.
