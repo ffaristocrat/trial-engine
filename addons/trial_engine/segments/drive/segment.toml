@@ -6,7 +6,7 @@ required = ["answers"]
 value = { "$ref" = "#/definitions/text" }             # the question
 
 [keys]
-checkpoints = { type = "array", maxItems = 2, items = { type = "object", required = ["question","correct","decoys"], properties = { question = { type = "string", x-text = true }, correct = { type = "string", x-text = true }, decoys = { type = "array", minItems = 1, maxItems = 3, items = { type = "string", x-text = true } } } } }
+checkpoints = { type = "array", maxItems = 4, items = { type = "object", required = ["question","correct","decoys"], properties = { question = { type = "string", x-text = true }, correct = { type = "string", x-text = true }, decoys = { type = "array", minItems = 1, maxItems = 3, items = { type = "string", x-text = true } } } } }
 answers = { type = "object", x-key-text = true, additionalProperties = { "$ref" = "#/definitions/answer" } }
 decoys = { type = "array", items = { type = "string", x-text = true } }    # wrong answers
 hint = { "$ref" = "#/definitions/hint" }

@@ -96,8 +96,17 @@
 					},
 					"type": "object"
 				},
+				"clear": {
+					"$ref": "#/definitions/names"
+				},
 				"coins": {
 					"type": "integer"
+				},
+				"count": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
 				},
 				"give": {
 					"$ref": "#/definitions/items"
@@ -107,6 +116,12 @@
 				},
 				"set": {
 					"$ref": "#/definitions/names"
+				},
+				"set_count": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
 				},
 				"status": {
 					"additionalProperties": {
@@ -172,8 +187,17 @@
 					},
 					"type": "array"
 				},
+				"clear": {
+					"$ref": "#/definitions/names"
+				},
 				"coins": {
 					"type": "integer"
+				},
+				"count": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
 				},
 				"give": {
 					"$ref": "#/definitions/items"
@@ -189,6 +213,12 @@
 				},
 				"set": {
 					"$ref": "#/definitions/names"
+				},
+				"set_count": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
 				},
 				"sound": {
 					"type": "string"
@@ -367,8 +397,17 @@
 					},
 					"type": "object"
 				},
+				"clear": {
+					"$ref": "#/definitions/names"
+				},
 				"coins": {
 					"type": "integer"
+				},
+				"count": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
 				},
 				"give": {
 					"$ref": "#/definitions/items"
@@ -378,6 +417,12 @@
 				},
 				"set": {
 					"$ref": "#/definitions/names"
+				},
+				"set_count": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
 				},
 				"status": {
 					"additionalProperties": {
@@ -505,8 +550,17 @@
 					},
 					"type": "object"
 				},
+				"clear": {
+					"$ref": "#/definitions/names"
+				},
 				"coins": {
 					"type": "integer"
+				},
+				"count": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
 				},
 				"give": {
 					"$ref": "#/definitions/items"
@@ -516,6 +570,12 @@
 				},
 				"set": {
 					"$ref": "#/definitions/names"
+				},
+				"set_count": {
+					"additionalProperties": {
+						"type": "integer"
+					},
+					"type": "object"
 				},
 				"status": {
 					"additionalProperties": {

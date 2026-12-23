@@ -382,11 +382,11 @@ The types:
 | `word = "Question?"` | `answers.HAIRPIN`: the player shoots its letters | Named per answer |
 | `drive = "Question?"` | `answers` and `decoys`, two to four together | Named per answer |
 | `blocks = "What is under here?"` | `picture`, optional `decoys` and `found`, the success caption | `solved` |
-| `duel = "name"` | A duel file | `won` |
+| `duel = "name"` | A duel file | `won`, or named per answer to its last phrase |
 | `team_debate = "name"` | A team debate file | `won` |
 | `rhythm = "name"` | A rhythm file | `won` |
 | `reconstruct = "name"` | A comic file | `done` |
-| `vote = "Question?"` | `answers.<character>` | Named per answer |
+| `vote = "Question?"` | `answers.<character>`, or only `otherwise` for a vote that any answer settles | Named per answer |
 
 In questions, anything you do not list is a mistake, unless `otherwise = "outcome"` gives it somewhere to go. `present`, `person`, `choice`, `spot`, `word`, `drive` and `blocks` take a `hint`, shown after a few mistakes.
 
@@ -396,7 +396,7 @@ Losing offers another try. To make losing part of the story, write `on.failed = 
 
 Move the pointer horizontally or click to steer. The quarter points and midpoint of the window align with the three pickup lanes. During decisions, point at an answer sign and keep the car in its lane until the gate. Stick and left and right controls also work. Set `relative_steering = true` for captured mouse movement. Each floating cube reveals part of the question. Pass slower cars in another lane. The lane under the car’s center when its front bumper reaches a row determines the pickup or crash. On Palm Coast the cubes slide across lanes and settle just before contact. After the last pickup the road clears for the answer gates.
 
-Add up to two optional `checkpoints` before the final `drive` question. Each checkpoint has one correct answer and one to three distinct decoys. After a correct checkpoint, the road leaves the Strip and enters the next area before four overhead “NEXT QUESTION” signs appear. The timer pauses through the transition and the signs. Override the sign text with `drive_next`. The final gate uses the usual answer outcomes. The recap lists each solved question and its selected answer in order. Click or confirm to resume the trial.
+Add up to four optional `checkpoints` before the final `drive` question. Each checkpoint has one correct answer and one to three distinct decoys. After a correct checkpoint, the road leaves the Strip and enters the next area before four overhead “NEXT QUESTION” signs appear. The timer pauses through the transition and the signs. Override the sign text with `drive_next`. The final gate uses the usual answer outcomes. The recap lists each solved question and its selected answer in order. Click or confirm to resume the trial.
 
 ```toml
 drive = "Where was the page cut out?"
@@ -408,7 +408,7 @@ answers.greenhouse = "solved"
 decoys = ["library", "ferry"]
 ```
 
-With two checkpoints the three questions take place in the city, desert and on the coast respectively. With fewer checkpoints, the opening question spans the extra scenery as cubes are collected.
+With two checkpoints the three questions take place in the city, desert and on the coast respectively. With fewer checkpoints, the opening question spans the extra scenery as cubes are collected. With more, the road goes between the city and the desert until the last question, which is always on the coast.
 
 Set `collection_seconds` in the drive settings to pace each question. The default is 20 seconds of cube collection, excluding the answer gates and intermission. The `letters` setting fixes the cube count for every question regardless of text length. Gentle, normal and harsh require 15, 21 and 27 respectively. Mirrored lane patterns include same-lane bursts and full-width crossings. The engine reserves more steering time for wider crossings, even if that extends a short custom duration. Scraping a rail caps speed at 68% until you steer away. Hitting traffic cuts speed to 48% for 0.46 seconds before acceleration resumes. Boosts shorten a clean run slightly. Misses and crashes extend it. The last pickup turns remaining traffic and cubes into vertical light bolts. Each answer takes place on the Neon Strip. The phase number stays with the current question until the correct gate, and a wrong gate keeps the player on the Strip.
 
@@ -497,6 +497,9 @@ These work in a segment's `do`, in a route, and in any line of a scene.
 |---|---|
 | `give = "clue"`, `take = "clue"` | A clue or gift, or a list of them |
 | `set = "name"` | Remembers something |
+| `clear = "name"` | Forgets it again |
+| `count.hours = 1` | Adds to a number the story keeps, such as a clock or a score. It starts at 0, and can go down. |
+| `set_count.hours = 21` | Makes it exactly this |
 | `bond.mira = 1` | How close the player and Mira are |
 | `coins = 3` | Pocket money; it can be negative |
 | `status.mira = "injured"` | Uses the `injured` pictures. `"dead"` and `"unknown"` take someone out of the story; see the [README](README.md#the-dead-and-the-missing). |
@@ -513,6 +516,8 @@ These work in a segment's `do`, in a route, and in any line of a scene.
 | `flag.name` | `set` has remembered it |
 | `has.torn_ticket` | The player has that clue or gift |
 | `bond.mira >= 2` | They are close enough |
+| `count.hours >= 23` | A number the story keeps has got that far |
+| `skill.steady_hands` | The player has learned that skill |
 | `chapter >= 2` | The story has come that far |
 | `visited.reason` | That segment, in this file, has been played |
 | `time.night` | It is night |
@@ -689,6 +694,19 @@ jonas.think = "It's [a]bad luck[/a]."         # what the other side says
 answer.mira = "[a]Luck[/a] didn't stop it."   # who can answer, and how
 voice = "bad_luck"                            # voices, if you have them
 answer_voice.mira = "luck_didnt"
+```
+
+A duel can leave `[final]` out. It is then won by cutting down every phrase, and needs no clue.
+
+In a team debate, somebody can be on the player's side only some of the time, and a clash can depend on the story. A clash whose `when` fails is left out. So is one spoken by somebody who is on the player's side today, and one that nobody on it can answer.
+
+```toml
+ours = ["wren", { who = "jonas", when = "flag.jonas_came_round" }]
+
+[[clash]]
+when = "not flag.jonas_came_round"
+jonas.think = "It's [a]bad luck[/a]."
+answer.wren = "[a]Luck[/a] didn't stop it."
 ```
 
 In a trial the default scrum stages the two teams across an aisle. Each character can provide six optional images in their own `character.toml`. Left and right describe the direction the character looks. The player's team faces left.

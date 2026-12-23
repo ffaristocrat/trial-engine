@@ -16,7 +16,7 @@ const AUDIO := ["ogg", "wav", "mp3"]
 const PICTURES := ["png", "webp", "svg", "jpg"]
 const NO_FONT := "no font here has the character '%s'; on the web it shows as an empty box"
 const ABOVE := "; settings for the whole file go above the first [section]"
-const READABLE := ["flag", "has", "bond", "visited", "chapter", "time"]
+const READABLE := ["flag", "has", "bond", "count", "skill", "visited", "chapter", "time"]
 
 var content: Content
 ## { file, line, column, message, warning }. A warning does not stop the game from working.
@@ -28,6 +28,8 @@ var bot: RouteBot
 
 var _flags_read := {}  # flag -> [file, key]
 var _flags_set := {}
+var _counts_kept := {}
+var _counts_read := {}  # name -> [path, at] of the first condition that reads it
 var _fonts: Array = []
 var _room_nodes := {}
 
@@ -48,6 +50,10 @@ func run() -> void:
 		if not _flags_set.has(flag):
 			_report(_flags_read[flag][0], _flags_read[flag][1], "reads 'flag.%s', which nothing ever sets%s"
 					% [flag, Schema.suggest(flag, _flags_set.keys())])
+	for name: String in _counts_read:
+		if not _counts_kept.has(name):
+			_report(_counts_read[name][0], _counts_read[name][1], "reads 'count.%s', which nothing ever counts%s"
+					% [name, Schema.suggest(name, _counts_kept.keys())])
 	_check_translations()
 	if errors().is_empty():
 		bot = RouteBot.new(content)
@@ -249,6 +255,11 @@ func _check_condition(path: String, at: String, condition: String) -> void:
 			"visited":
 				if content.files[path].kind == "graph":
 					_check_name(path, at, of, "segment")
+			"count":
+				if not _counts_read.has(of):
+					_counts_read[of] = [path, at]
+			"skill":
+				_check_name(path, at, of, "skill")
 			"chapter", "time":
 				pass
 			_:
@@ -263,6 +274,9 @@ func _find_set_flags(value: Variant) -> void:
 			if key == "set":
 				for flag: Variant in (value.set if value.set is Array else [value.set]):
 					_flags_set[str(flag)] = true
+			if key in ["count", "set_count"] and value[key] is Dictionary:
+				for name: String in value[key]:
+					_counts_kept[name] = true
 			_find_set_flags(value[key])
 
 

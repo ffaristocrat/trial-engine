@@ -7,7 +7,7 @@ const PER_VOTE := 0.14
 func choose(who: String) -> void:
 	if _over:
 		return
-	var to: Variant = config.answers.get(who)
+	var to: Variant = config.get("answers", {}).get(who)
 	if to is Dictionary:
 		to = to.outcome if ctx.is_open(to) else null
 	if to == null:

@@ -8,6 +8,7 @@ const Reader := preload(ENGINE + "content/toml_reader.gd")
 const Conditions := preload(ENGINE + "content/conditions.gd")
 const Content := preload(ENGINE + "content/content.gd")
 const Checks := preload(ENGINE + "content/checks.gd")
+const State := preload(ENGINE + "state/story_state.gd")
 const Runner := preload(ENGINE + "flow/runner.gd")
 const RouteBot := preload(ENGINE + "flow/route_bot.gd")
 const Saves := preload(ENGINE + "state/saves.gd")
@@ -82,6 +83,8 @@ func _run() -> void:
 	_check_sample()
 	_check_mistakes()
 	_check_runner()
+	_check_kept_state()
+	_check_looser_forms()
 	_check_names()
 	_check_bot_speed()
 	_check_pack()
@@ -260,6 +263,48 @@ func _check_runner() -> void:
 	check(state.look("bond.mira", "") == 0 and state.has_item("ships_log"), "bonds belong to one protagonist, gifts are shared")
 	state.apply({ protagonist = "wren", take = "ships_log" })
 	check(state.look("bond.mira", "") == 2 and not state.has_item("ships_log"), "bonds return, and things can be taken")
+
+
+## Flags that are cleared, numbers the story keeps, and skills in conditions.
+func _check_kept_state() -> void:
+	var state: State = State.new(_open())
+	state.apply({ set = ["a", "b"], count = { clock = 60 } })
+	state.apply({ clear = "a", count = { clock = 30 } })
+	check(not state.look("flag.a", "") and state.look("flag.b", ""), "a flag can be cleared")
+	check(state.look("count.clock", "") == 90 and state.look("count.other", "") == 0, "a count adds up, and starts at nothing")
+	state.apply({ set_count = { clock = 1260 } })
+	check(state.holds("count.clock >= 1260 and count.clock < 1380", ""), "a count can be set and compared")
+	check(not state.look("skill.steady_hands", ""), "a skill nobody has learned is not held")
+	state.belongings("skills")["steady_hands"] = true
+	check(state.look("skill.steady_hands", ""), "a learned skill can be read")
+	var trial := FileAccess.get_file_as_string(GAME + TRIAL)
+	var counted := Checks.new(_open({ GAME + TRIAL: trial.replace("not flag.knew_it_was_jammed", "count.nothing >= 1") }))
+	counted.run()
+	check(counted.errors().any(func(problem: Dictionary) -> bool: return problem.message.contains("nothing ever counts")), "caught: a count nothing counts")
+
+
+## A duel with no last phrase, a vote any answer settles, a longer drive and a team debate whose sides
+## depend on the story are all in order.
+func _check_looser_forms() -> void:
+	var duel := GAME + "chapters/ch1/duels/cass_presses.toml"
+	var mock := GAME + "chapters/ch2_quiet/mock_trial.toml"
+	var team := GAME + "chapters/ch2_quiet/wind_the_clock.toml"
+	var trial := FileAccess.get_file_as_string(GAME + TRIAL)
+	var edits := {
+		duel: FileAccess.get_file_as_string(duel).get_slice("[final]", 0),
+		GAME + TRIAL: trial.replace("answers.cass = \"right\"\notherwise = \"wrong\"", "otherwise = \"right\""),
+		mock: FileAccess.get_file_as_string(mock).replace("decoys = [\"Summer\", \"Spring\"] },",
+				"decoys = [\"Summer\", \"Spring\"] },\n  { question = \"Who kept it?\", correct = \"Odell\", decoys = [\"Cass\"] },\n  { question = \"Until when?\", correct = \"Nine\", decoys = [\"Ten\"] },"),
+		team: FileAccess.get_file_as_string(team).replace("ours = [\"wren\", \"mira\"]", "ours = [\"wren\", { who = \"mira\", when = \"not flag.mira_left\" }]")
+				.replace("[[clash]]", "[[clash]]\nwhen = \"chapter >= 1\"") + "\n",
+	}
+	var content := _open(edits)
+	var checks := Checks.new(content)
+	checks.run()
+	var about := checks.errors().filter(func(problem: Dictionary) -> bool:
+		return not problem.message.contains("mira_left") and not problem.message.contains("wrong"))
+	check(about.is_empty(), "the looser forms are in order. Instead: " + "\n    ".join(about.map(Checks.describe)))
+	check(content.types.duel.rules.outcomes({ duel = "cass_presses" }, content, GAME + TRIAL) == ["won"], "a duel with no last phrase is won by its rounds")
 
 
 func _check_names() -> void:

@@ -25,6 +25,9 @@ additionalProperties = false
 give = { "$ref" = "#/definitions/items" }
 take = { "$ref" = "#/definitions/items" }
 set = { "$ref" = "#/definitions/names" }
+clear = { "$ref" = "#/definitions/names" }                 # forgets what `set` remembered
+count = { type = "object", additionalProperties = { type = "integer" } }        # adds to a number the story keeps
+set_count = { type = "object", additionalProperties = { type = "integer" } }    # makes it exactly this
 bond = { type = "object", x-key-names = "character", additionalProperties = { type = "integer" } }
 coins = { type = "integer" }
 status = { type = "object", x-key-names = "character", additionalProperties = { type = "string" } }

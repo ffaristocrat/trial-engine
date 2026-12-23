@@ -1,5 +1,5 @@
 type = "object"
-required = ["duel", "opponent", "rounds", "final"]
+required = ["duel", "opponent", "rounds"]
 additionalProperties = false
 
 [properties]

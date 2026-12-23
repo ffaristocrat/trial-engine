@@ -18,7 +18,24 @@ var _answered := false
 
 
 func start() -> void:
-	_data = ctx.find("team_debate", config.team_debate)
+	_data = ctx.find("team_debate", config.team_debate).duplicate(true)
+	# Who is on the player's side now, and which clashes belong to this telling of the story. Somebody
+	# who is on the player's side today cannot also speak for the other one.
+	var ours := []
+	for member: Variant in _data.ours:
+		if member is String:
+			ours.append(member)
+		elif ctx.is_open(member):
+			ours.append(member.who)
+	_data.ours = ours
+	_data.clash = _data.clash.filter(func(row: Dictionary) -> bool:
+		return ctx.is_open(row) and not ours.any(func(who: String) -> bool: return row.has(who)))
+	for row: Dictionary in _data.clash:
+		for who: String in row.answer.keys():
+			if not who in ours:
+				row.answer.erase(who)
+	# A clash that nobody here can answer is left out too.
+	_data.clash = _data.clash.filter(func(row: Dictionary) -> bool: return not row.answer.is_empty())
 	super()
 	if court != null and _data.get("scrum", true):
 		stage = TeamStage.new()

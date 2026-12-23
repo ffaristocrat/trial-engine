@@ -7,7 +7,8 @@ additionalProperties = false
 team_debate = { type = "string" }
 question = { "$ref" = "#/definitions/text" }
 hint = { "$ref" = "#/definitions/hint" }
-ours = { type = "array", items = { type = "string", x-names = "character" } }
+# Someone on the player's side: their name, or { who, when } for somebody who is only sometimes on it.
+ours = { type = "array", items = { anyOf = [{ type = "string", x-names = "character" }, { type = "object", required = ["who", "when"], additionalProperties = false, properties = { who = { type = "string", x-names = "character" }, when = { "$ref" = "#/definitions/condition" } } }] } }
 scrum = { type = "boolean" }
 
 [properties.clash]
@@ -24,3 +25,4 @@ answer = { type = "object", x-key-names = "character", additionalProperties = { 
 voice = { type = "string" }                                           # what the other side says
 answer_voice = { type = "object", x-key-names = "character", additionalProperties = { type = "string" } }
 camera = { "$ref" = "#/definitions/camera" }
+when = { "$ref" = "#/definitions/condition" }          # the clash is left out unless this holds

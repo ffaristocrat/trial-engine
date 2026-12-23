@@ -225,6 +225,11 @@ func _next_round() -> void:
 	if court != null:
 		court.speak(_data.opponent, "default", VIEWS[round_now % VIEWS.size()])
 	if round_now >= _data.rounds.size():
+		if not _data.has("final"):
+			# A duel with no last phrase is won by cutting down every one.
+			_over = true
+			finish("won", 0.4 if _can_transition() else 1.3)
+			return
 		_split.opening = true
 		_blade.intro = CLOSING
 		if court != null:

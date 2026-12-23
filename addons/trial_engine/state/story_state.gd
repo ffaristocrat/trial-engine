@@ -5,7 +5,7 @@ extends RefCounted
 
 const Conditions := preload("../content/conditions.gd")
 
-const EFFECTS := ["give", "take", "set", "bond", "coins", "status", "unlock", "protagonist", "time"]
+const EFFECTS := ["give", "take", "set", "clear", "bond", "coins", "count", "set_count", "status", "unlock", "protagonist", "time"]
 const ABSENT := ["dead", "unknown"]
 const SHARED_BY_DEFAULT := ["clues", "gifts", "coins"]
 
@@ -22,6 +22,7 @@ func _init(content: RefCounted) -> void:
 		chapter = 0,
 		night = false,
 		flags = {}, visited = {}, status = {}, unlocked = {},
+		counts = {},  # numbers the story keeps, such as a clock
 		difficulty = "normal",
 		health = -1,  # -1 is full; only trials use it
 		music = "",  # in audio/; what plays until something else is named
@@ -109,6 +110,14 @@ func apply(effects: Dictionary) -> void:
 				belongings("gifts").erase(name)
 	for name: String in _list(effects.get("set", [])):
 		data.flags[name] = true
+	for name: String in _list(effects.get("clear", [])):
+		data.flags.erase(name)
+	# A save from before counts existed has none yet.
+	var counts: Dictionary = data.get_or_add("counts", {})
+	for name: String in effects.get("count", {}):
+		counts[name] = counts.get(name, 0) + effects.count[name]
+	for name: String in effects.get("set_count", {}):
+		counts[name] = effects.set_count[name]
 	for name: String in effects.get("bond", {}):
 		belongings("bonds")[name] = belongings("bonds").get(name, 0) + effects.bond[name]
 	if effects.has("coins"):
@@ -135,6 +144,8 @@ func look(name: String, graph: String) -> Variant:
 		"flag": return data.flags.has(of)
 		"has": return has_item(of)
 		"bond": return belongings("bonds").get(of, 0)
+		"count": return data.get("counts", {}).get(of, 0)
+		"skill": return belongings("skills").has(of)
 		"visited": return data.visited.has(graph + "/" + of)
 		"chapter": return data.chapter
 		"time": return data.night if of == "night" else not data.night

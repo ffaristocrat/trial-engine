@@ -122,7 +122,8 @@ func _begin_leg() -> void:
 	_order = range(plain.length()).filter(func(i: int) -> bool: return plain[i] != " ")
 	_order.shuffle()
 	_show_question()
-	var destination := 2 if checkpoints and history.size() == checkpoints.size() else history.size()
+	# The last question is on the coast. Before it the road goes between the city and the desert.
+	var destination := 2 if checkpoints and history.size() == checkpoints.size() else history.size() % 2
 	_set_stage(destination)
 	_plan_route()
 	_next_row = _driven + _gaps[0]
