@@ -6,6 +6,8 @@ extends RefCounted
 ## open until a condition asks about it, and only then is tried both ways. Routes that meet at the same
 ## segment are walked on as one, and told apart again only when a condition asks about a difference between
 ## them. And a number that only grows counts as the same once it is past everything it is compared with.
+## Situations are worked out in the story's order, so that all the routes to a segment are there to be
+## walked on as one before any goes on.
 ##
 ## What can still be asked is worked out from the files before the walk. The walk checks it as it goes: if
 ## something else is asked after all, that name is kept in mind everywhere and the walk begins again.
@@ -15,10 +17,22 @@ const State := preload("../state/story_state.gd")
 const Conditions := preload("../content/conditions.gd")
 
 const MAX_SITUATIONS := 100000
+## The orders in which situations can be worked out. In the story's order, every route to a segment has
+## arrived there, and can be walked on as one with the others, before any of them goes on. Breadth first,
+## the first route to anything is the shortest. Furthest first plays on as far as the story goes before it
+## tries anything else, which soon comes to a segment late in a long story.
+enum { STORY_ORDER, BREADTH_FIRST, FURTHEST_FIRST }
+## How many situations `find` looks at for the shortest route, then for any route, before it walks every
+## route the way `walk` does.
+const FIND_SHORTEST := 3000
+const FIND_ANY := 30000
 ## After this many new beginnings, everything that any condition reads is kept in mind everywhere.
 const MAX_RESTARTS := 5
 ## Beyond this many ways to differ, two situations at the same segment are walked separately after all.
 const MAX_CHOICE := 64
+## With how many of the others that wait at its segment a situation is compared, to be walked on as one with
+## them, before it is worked out. Those that came up next to it are the likeliest to fit.
+const MAX_GATHERED := 64
 
 var content: RefCounted
 ## "graph/segment" -> how many different situations it was entered in
@@ -27,6 +41,9 @@ var reached := {}
 var endings := {}
 var situations := 0
 var gave_up := false
+## True if the walk was given a time limit and stopped at it. Nothing it found until then is reported,
+## because a route it had no time for could have shown otherwise.
+var ran_out := false
 ## How often the walk began again because something was asked that the files did not lead it to expect.
 var restarts := 0
 ## Whether routes that meet at the same segment are walked on as one. Without it the walk finds the same
@@ -55,8 +72,15 @@ var _plan := {}  # the one in use
 var _checked := {}  # steps from one plan to another that have been found in order
 var _strays := {}  # names asked that the plan in use does not have
 var _kept := {}  # id of an open change -> what it can ask about, of the names in _asked
-var _next := 0  # the first situation that has not been worked out yet
-var _waiting := {}  # what two situations must share to be walked as one -> the latest such situation
+var _order := {}  # place -> its number in the order in which the story comes to places
+var _todo := {}  # where in that order -> { list: situations there still to be worked out, at: the next of them }
+var _wheres: Array = []  # the keys of that, earliest first
+var _order_by := STORY_ORDER
+var _drop_every := 2000  # situations worked out between two looks for choices that are no longer held
+var _most := MAX_SITUATIONS  # situations after which the walk gives up
+## Situations that have not been worked out yet, and so can still be walked as one with others, in two ways:
+var _waiting := {}  # what they must share for that, see `_shared` -> their indexes
+var _alike := {}  # that, and the choices they already hold, see `_choices_held` -> their indexes
 var _stands_for := {}  # key of a situation that is walked as part of another -> that other
 var _fits := {}  # pairs of plans, the first of which asks nothing that the second does not
 var _blocked := []  # [id, name] if making an open change asked about a difference between routes
@@ -66,35 +90,62 @@ var _wanted := ""  # the place that `find` is looking for
 var _found := -1  # the first situation that came through it
 var _numbers := {}  # id of an open change -> a number that stands for it in keys
 var _numbered: PackedStringArray = []  # and back
+var _until := INF  # on the clock in milliseconds: when to stop
 
 
-func _init(of: RefCounted) -> void:
+## `seconds` is the longest that reading the story and walking it may take together. Where nobody should be
+## kept waiting, as when a game starts, a walk that is not over by then is better left to the check.
+func _init(of: RefCounted, seconds := INF) -> void:
 	content = of
 	_probe = State.new(of)
+	if seconds < INF:
+		_until = Time.get_ticks_msec() + seconds * 1000.0
 	_find_ceilings()
 	for path: String in content.files:
 		if content.files[path].kind == "graph":
 			var segments: Dictionary = content.data(path).get("segment", {})
 			for id: String in segments:
 				_study(path, id, segments[id])
+			if _is_late():
+				return
+			_find_order(path)
 	_solve()
+
+
+func _is_late() -> bool:
+	if Time.get_ticks_msec() > _until:
+		ran_out = true
+	return ran_out
 
 
 ## Calls `report` with (graph path, segment, message) for each problem found.
 func walk(report: Callable) -> void:
-	_explore("")
+	if not ran_out:
+		_explore("")
+	if ran_out:
+		return
 	for told: Array in _told:
 		report.call(told[0], told[1], told[2])
 	_find_traps(report)
 
 
-## A route to a segment: { snapshot, route }. Empty if no route reaches it.
+## A route to a segment: { snapshot, route }. Empty if no route reaches it. It is the shortest route if that
+## is soon found, and otherwise the first that is.
 func find(place: String) -> Dictionary:
-	# Routes walked as one are told by the first of them, which need not be the shortest.
+	if ran_out:
+		return {}
 	var joined := join_routes
-	join_routes = false
-	_explore(place)
+	# Routes walked as one are told by the first of them, which need not be the shortest.
+	for way: Array in [[BREADTH_FIRST, false, FIND_SHORTEST], [FURTHEST_FIRST, false, FIND_ANY], [STORY_ORDER, joined, MAX_SITUATIONS]]:
+		_order_by = way[0]
+		join_routes = way[1]
+		_most = way[2]
+		_explore(place)
+		if _found >= 0 or not gave_up:
+			break
+	_order_by = STORY_ORDER
 	join_routes = joined
+	_most = MAX_SITUATIONS
 	if _found >= 0:
 		var snapshot: Dictionary = _nodes[_found].snapshot.duplicate(true)
 		# Whatever was still open then has not been done.
@@ -108,6 +159,8 @@ func _explore(until: String) -> void:
 	while not _walk(until):
 		# Something was asked that the files did not lead to expect, so situations may have been taken
 		# for one that are not. With that kept in mind, everything is walked again.
+		if ran_out:
+			break
 		restarts += 1
 		_always.merge(_strays)
 		if restarts > MAX_RESTARTS:
@@ -121,7 +174,49 @@ func _explore(until: String) -> void:
 	_numbered = []
 
 
-## Breadth first, so the first route to anything is also the shortest. False if it has to begin again.
+## Numbers the segments of a graph in an order in which each comes after those that lead to it, as far as
+## routes that turn back allow.
+func _find_order(graph: String) -> void:
+	var done := {}
+	var last := []
+	# Each step is a place and how many of its routes have been followed.
+	var steps := [[graph + "/" + str(content.data(graph).get("start", "")), 0]]
+	done[steps[0][0]] = true
+	while not steps.is_empty():
+		var step: Array = steps[-1]
+		var leads: Array = _leads.get(step[0], []) + _hubs.get(step[0], []).map(func(pick: Array) -> String: return pick[1])
+		if step[1] == leads.size():
+			last.append(steps.pop_back()[0])
+			continue
+		step[1] += 1
+		var next: String = leads[step[1] - 1]
+		if not done.has(next) and _hard.has(next):
+			done[next] = true
+			steps.append([next, 0])
+	last.reverse()
+	for place: String in last:
+		_order[place] = _order.size()
+
+
+## Where a situation is in the story, for the order in which they are worked out. Earlier sorts first.
+func _where_of(frames: Array) -> String:
+	if _order_by == BREADTH_FIRST:
+		return ""
+	var out := ""
+	for frame: Dictionary in frames:
+		out += "%06d." % _order.get(frame.graph + "/" + frame.segment, 999999)
+	return out
+
+
+func _put_off(index: int, where: String) -> void:
+	_nodes[index].where = where
+	if not _todo.has(where):
+		_todo[where] = { list = [], at = 0 }
+		_wheres.insert(_wheres.bsearch(where), where)
+	_todo[where].list.append(index)
+
+
+## False if it has to begin again.
 func _walk(until: String) -> bool:
 	_nodes = []
 	_told = []
@@ -130,25 +225,45 @@ func _walk(until: String) -> bool:
 	endings = {}
 	gave_up = false
 	_waiting = {}
+	_alike = {}
 	_stands_for = {}
 	_wanted = until
 	_found = -1
 	var runner := Runner.new(content)
 	var seen := {}
 	runner.start()
+	_todo = {}
+	_wheres = []
 	_arrive(runner, -1, seen)
-	_next = 0
-	while _next < _nodes.size():
+	var worked := 0
+	while not _wheres.is_empty():
 		if _found >= 0:
 			return true
-		if _nodes.size() > MAX_SITUATIONS:
+		if _nodes.size() > _most:
 			gave_up = true
 			break
-		var node := _nodes[_next]
-		var index := _next
-		_next += 1
-		if node.ends:
+		worked += 1
+		if worked % 16 == 0 and _is_late():
+			return false
+		if worked % _drop_every == 0:
+			_drop_choices()
+		var here: Dictionary = _todo[_wheres[-1 if _order_by == FURTHEST_FIRST else 0]]
+		if here.at == here.list.size():
+			_todo.erase(_wheres.pop_back() if _order_by == FURTHEST_FIRST else _wheres.pop_front())
 			continue
+		var index: int
+		if _order_by == FURTHEST_FIRST:
+			index = here.list.pop_back()
+		else:
+			index = here.list[here.at]
+			here.at += 1
+		var node := _nodes[index]
+		if node.done:
+			continue  # walked on as part of another by now
+		if node.has("shared"):
+			_gather(index, seen)
+			_stop_waiting(index)
+		node.done = true
 		for result: Dictionary in _results(node, runner, index):
 			if result.has("open"):
 				_split(node, index, result.open, result.name, runner, seen)
@@ -156,9 +271,13 @@ func _walk(until: String) -> bool:
 				_step(node, index, result, result.state.data if result.has("state") else node.held.state, runner, seen)
 			if _found >= 0:
 				return true
+		# What it held is not needed again, and a long story has a great many situations.
+		node.held = { frames = node.held.frames }
+		if until == "":
+			node.erase("snapshot")
 		if not _strays.is_empty():
 			return false
-	situations = _nodes.size()
+	situations = _nodes.reduce(func(count: int, node: Dictionary) -> int: return count + int(not node.has("into")), 0)
 	return true
 
 
@@ -177,11 +296,12 @@ func _arrive(runner: Runner, from: int, seen: Dictionary) -> void:
 		_check_step(before, _plan)
 	_forget(runner.state.data)
 	var key := "end " + runner.ending if runner.ending != "" else _key(runner)
-	if join_routes and not seen.has(key) and not _stands_for.has(key) and runner.ending == "" and from >= 0:
-		_join(runner, key, seen)
-	if seen.has(key) or _stands_for.has(key):
+	var known: int = seen.get(key, _stands_for.get(key, -1))
+	if known < 0 and join_routes and runner.ending == "" and from >= 0:
+		known = _join(runner, key, seen)
+	if known >= 0:
 		if from >= 0:
-			_nodes[from].leads.append(seen[key] if seen.has(key) else _stands_for[key])
+			_nodes[from].leads.append(_now(known))
 		return
 	seen[key] = _nodes.size()
 	_add(runner, from, runner.ending != "")
@@ -190,39 +310,187 @@ func _arrive(runner: Runner, from: int, seen: Dictionary) -> void:
 	if runner.ending != "":
 		if not endings.has(runner.ending):
 			endings[runner.ending] = _route_to(_nodes.size() - 1)
-	else:
-		_waiting[_shared(runner.frames, runner.state.data)] = _nodes.size() - 1
+	elif join_routes:
+		_nodes[-1].at = key.get_slice("|", 0) + "|"
+		_nodes[-1].shared = _shared(runner.frames, runner.state.data)
+		_wait(_nodes.size() - 1)
+
+
+## Lets go of the choices that no situation still to be worked out holds. A long story makes a great many.
+func _drop_choices() -> void:
+	var held := {}
+	for here: Dictionary in _todo.values():
+		for i in range(here.at, here.list.size()):
+			var node := _nodes[here.list[i]]
+			if not node.done:
+				held.merge(node.held.state.get("maybe", {}))
+	var kept: PackedStringArray = []
+	for id in _made_up:
+		if held.has(id):
+			kept.append(id)
+		else:
+			State.keep_open(id, {})
+	_made_up = kept
+
+
+## The situation that another is walked as part of by now, or that one itself.
+func _now(index: int) -> int:
+	while _nodes[index].has("into"):
+		index = _nodes[index].into
+	return index
 
 
 ## Lets a situation that has just come up be walked on together with one that is at the same segment and
 ## has not been worked out yet. The older one then stands for both: what the newer one has differently is
-## kept with it as one more thing that it may be instead.
-func _join(runner: Runner, key: String, seen: Dictionary) -> void:
-	var into: int = _waiting.get(_shared(runner.frames, runner.state.data), -1)
-	if into < _next:
-		return
+## kept with it as one more thing that it may be instead. Gives the older one, or -1 if there is none.
+##
+## Only one that holds the same choices already is taken here, because the two then differ in one thing
+## and stay easy to tell apart. Two halves of what was told apart earlier come back together like that, and
+## so do the halves of those. The others have their turn when the segment is worked out, in `_gather`.
+func _join(runner: Runner, key: String, seen: Dictionary) -> int:
+	var alike: String = _shared(runner.frames, runner.state.data) + _plan.where + _choices_held(runner.state.data)
+	for into: int in _alike.get(alike, []):
+		var held: Dictionary = _nodes[into].held
+		_probe.data = held.state
+		var before: String = _nodes[into].at + _state_key(_probe)
+		var both := _with(held.state, runner.state.data)
+		if both.is_empty():
+			continue
+		held.state = both
+		_nodes[into].erase("sizes")
+		_probe.data = both
+		# The older one is now known by what it stands for. Its key from before, like the newer one's, only
+		# leads to it: a situation that is split off again later may have either.
+		seen.erase(before)
+		_stands_for[before] = into
+		_stands_for[key] = into
+		seen[_nodes[into].at + _state_key(_probe)] = into
+		_stop_waiting(into)
+		return _wait(into, seen)
+	return -1
+
+
+## Puts a situation with those that can still be walked as one with others. If one of them holds the same
+## choices, the two are made one at once, and so on with the choices which that one then holds. Gives the
+## situation that it ends up in.
+func _wait(index: int, seen := {}) -> int:
+	while true:
+		var node := _nodes[index]
+		var sizes := _choice_sizes(index).keys()
+		sizes.sort()
+		_plan = _plan_for(node.held.frames, node.held.state.visited)
+		var alike: String = node.shared + _plan.where + ("|" + "\n".join(sizes).md5_text() if not sizes.is_empty() else "|")
+		var others: Array = _alike.get_or_add(alike, [])
+		var into := -1
+		for other: int in others:
+			if _taken_in(other, index, seen):
+				into = other
+				break
+		if into < 0:
+			node.alike = alike
+			others.append(index)
+			_waiting.get_or_add(node.shared, []).append(index)
+			return index
+		_stop_waiting(into)
+		index = into
+	return index
+
+
+func _stop_waiting(index: int) -> void:
+	var node := _nodes[index]
+	if node.has("alike"):
+		_alike[node.alike].erase(index)
+		_waiting[node.shared].erase(index)
+		node.erase("alike")
+
+
+## Lets one situation that has not been worked out yet be walked on as part of another. False if too much
+## differs between them.
+func _taken_in(into: int, index: int, seen: Dictionary) -> bool:
 	var held: Dictionary = _nodes[into].held
-	var plan := _plan_for(held.frames, held.state.visited)
-	var pair: String = _plan.where + "|" + plan.where
-	if not _fits.has(pair):
-		_fits[pair] = plan.live.has_all(_plan.live.keys())
-	if not _fits[pair]:
-		return  # more can be asked from here than from there
-	_plan = plan
-	var where := key.get_slice("|", 0) + "|"
-	_probe.data = held.state
-	var before := where + _state_key(_probe)
-	var both := _with(held.state, runner.state.data)
+	var gone: Dictionary = _nodes[index].held
+	_plan = _plan_for(held.frames, held.state.visited)
+	var both := _with(held.state, gone.state)
 	if both.is_empty():
-		return  # too much differs between them
+		return false
+	for old: Array in [[into, held.state], [index, gone.state]]:
+		_probe.data = old[1]
+		var before: String = _nodes[old[0]].at + _state_key(_probe)
+		seen.erase(before)
+		_stands_for[before] = into
 	held.state = both
-	_probe.data = held.state
-	# The older one is now known by what it stands for. Its key from before, like the newer one's, only
-	# leads to it: a situation that is split off again later may have either.
-	seen.erase(before)
-	_stands_for[before] = into
-	_stands_for[key] = into
-	seen[where + _state_key(_probe)] = into
+	_nodes[into].erase("sizes")
+	_probe.data = both
+	seen[_nodes[into].at + _state_key(_probe)] = into
+	_stop_waiting(index)
+	_nodes[index].done = true
+	_nodes[index].into = into
+	_nodes[index].leads.append(into)
+	_nodes[index].held = { frames = gone.frames }
+	return true
+
+
+## Before a situation is worked out, the others that wait at the same segment are taken into it as far as
+## that goes, whatever choices they hold. No more routes come to this segment, unless the story turns back.
+func _gather(index: int, seen: Dictionary) -> void:
+	var node := _nodes[index]
+	var plan := _plan_for(node.held.frames, node.held.state.visited)
+	for other: int in _waiting.get(node.shared, []).slice(0, MAX_GATHERED + 1):
+		if other == index or _nodes[other].done:
+			continue
+		var theirs := _plan_for(_nodes[other].held.frames, _nodes[other].held.state.visited)
+		var pair: String = theirs.where + "|" + plan.where
+		if not _fits.has(pair):
+			_fits[pair] = plan.live.has_all(theirs.live.keys())
+		if not _fits[pair]:
+			continue  # more can be asked from there than from here
+		if _is_too_much(_choice_sizes(index, plan), _choice_sizes(other, plan)):
+			continue
+		_taken_in(index, other, seen)
+	_plan = plan
+
+
+## For each choice that a waiting situation holds, in how many ways it can go, as seen from where a plan is:
+## its own, if none is given. Kept until the situation changes, because every other one that waits at the
+## segment is compared with it.
+func _choice_sizes(index: int, plan := {}) -> Dictionary:
+	var node := _nodes[index]
+	_plan = plan if not plan.is_empty() else _plan_for(node.held.frames, node.held.state.visited)
+	var sizes: Dictionary = node.get_or_add("sizes", {})
+	if not sizes.has(_plan.where):
+		sizes[_plan.where] = _sizes_in(node.held.state)
+	return sizes[_plan.where]
+
+
+func _sizes_in(data: Dictionary) -> Dictionary:
+	var out := {}
+	var ids := _choices_of(data)
+	if not ids.is_empty():
+		var told := _told_with_open(data)
+		for id: String in ids:
+			out[_same_choice(id, told)] = State.open_change(id).others.size() + 1
+	return out
+
+
+## Whether two situations differ in more ways than one choice may have. `_with` finds the same, slowly.
+func _is_too_much(mine: Dictionary, theirs: Dictionary) -> bool:
+	var here := 1
+	var there := 1
+	for choice: String in mine:
+		if not theirs.has(choice):
+			here *= mine[choice]
+	for choice: String in theirs:
+		if not mine.has(choice):
+			there *= theirs[choice]
+	return here + there > MAX_CHOICE
+
+
+## The choices that some data holds, whichever way round: two situations that hold the same differ in
+## nothing that those choices are about.
+func _choices_held(data: Dictionary) -> String:
+	var all := _sizes_in(data).keys()
+	all.sort()
+	return "|" + "\n".join(all).md5_text() if not all.is_empty() else "|"
 
 
 ## What two situations must have in common to be walked on as one: where they are, and who is played.
@@ -257,11 +525,16 @@ func _same_choice(id: String, told: Dictionary) -> String:
 	var held := {}
 	for key: String in choice.told:
 		held[key] = told.get(key)
-	var all := [JSON.stringify(held, "", true)]
-	for value: Dictionary in choice.values:
-		all.append(JSON.stringify(held.merged(value, true), "", true))
-	all.sort()
-	return "|".join(all)
+	var first := JSON.stringify(held, "", true)
+	# Asked again and again for the same choice while situations wait to be walked as one.
+	var known: Dictionary = choice.get_or_add("same", {})
+	if not known.has(first):
+		var all := [first]
+		for value: Dictionary in choice.values:
+			all.append(JSON.stringify(held.merged(value, true), "", true))
+		all.sort()
+		known[first] = "|".join(all).md5_text()
+	return known[first]
 
 
 ## Data that stands for all the states that `data` and `more` stand for, or {} if that would take too many
@@ -544,7 +817,9 @@ func _add(runner: Runner, from: int, ends: bool) -> void:
 	if from >= 0:
 		_nodes[from].leads.append(_nodes.size())
 	_nodes.append({ held = runner.hold() if not ends else {}, before = from, passed = runner.passed.duplicate(),
-			snapshot = runner.snapshot, leads = [], ends = ends })
+			snapshot = runner.snapshot, leads = [], ends = ends, done = ends })
+	if not ends:
+		_put_off(_nodes.size() - 1, _where_of(runner.frames))
 
 
 ## Every way on from a situation: { pick } or { outcome, state }. If working that out asked about a change
@@ -572,10 +847,15 @@ func _results(node: Dictionary, runner: Runner, index: int) -> Array:
 			if not runner.state.has_item(clue):
 				said.append("needs clue '%s', which the player may not have" % clue)
 		out = rules.results(segment, content, graph, runner.state, _state_key)
-		if out.is_empty():
-			said.append("cannot be finished: the player has nothing that answers it")
 		if runner.can_fail_forward():
 			out.append({ outcome = "failed", state = runner.state.copy() })
+		if out.is_empty():
+			var answers := {}
+			for way: Dictionary in rules.ways(segment, content, graph):
+				if way.has("clue"):
+					answers["'%s'" % way.clue] = true
+			said.append("cannot be finished: the player has nothing that answers it"
+					+ ("; it takes %s" % " or ".join(answers.keys()) if answers.size() > 0 else ""))
 	runner.state.watch = null
 	if watch.hit != "":
 		return [{ open = watch.hit, name = watch.hit_name }]
@@ -621,8 +901,9 @@ func _split(node: Dictionary, index: int, id: String, name: String, runner: Runn
 		if not seen.has(key):
 			seen[key] = _nodes.size()
 			_nodes.append({ held = runner.hold(), before = index, passed = PackedStringArray(),
-					snapshot = node.snapshot, leads = [], ends = false })
-		node.leads.append(seen[key])
+					snapshot = node.snapshot, leads = [], ends = false, done = false, at = key.get_slice("|", 0) + "|" })
+			_put_off(_nodes.size() - 1, node.where)
+		node.leads.append(_now(seen[key]))
 
 
 ## The data of each state to go on with once something has asked about an open change: the change not made,
@@ -666,6 +947,8 @@ func _made(from: Dictionary, id: String, shield: Dictionary) -> Array:
 		if change.chapter >= 0:
 			state.data.chapter = change.chapter  # and in that chapter
 		var watch := _watch(state.data, item[1])
+		# What it reads itself has been told apart for as long as it was open.
+		watch.also.merge(_kept_of(id))
 		state.watch = watch
 		var after: Array = [state]
 		if change.has("effects"):

@@ -270,6 +270,12 @@ func _read_engine_file(path: String) -> Dictionary:
 	return read.data if not read.is_empty() else {}
 
 
+## Settings that the game's own kind of scene adds to a line of dialogue, as name -> schema. They are the
+## [line] table of its segment.toml, and its scene script acts on them in `_command`.
+func line_settings() -> Dictionary:
+	return types.get("scene", {}).get("definition", {}).get("line", {})
+
+
 func _read_types(folder: String, edits: Dictionary) -> void:
 	if not DirAccess.dir_exists_absolute(folder):
 		return

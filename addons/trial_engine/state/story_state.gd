@@ -167,6 +167,29 @@ func holds_unseen(condition: String, graph: String) -> bool:
 	return Conditions.holds(condition, peek.bind(graph))
 
 
+## For rules: whether the condition holds on which some changes may be made that are about to be given to
+## `offer_change`. Each of `offered` is what that takes: [id, changes, reads]. If the condition asks about
+## what those changes do, they count as not made yet. That suits a scene that can be played until it has
+## been played: once it has, playing it again or not comes to the same, so the route bot need not try both.
+func holds_before(condition: String, graph: String, offered: Array) -> bool:
+	if watch == null:
+		return holds(condition, graph)
+	var shielded := []
+	for change: Array in offered:
+		var id: String = change[0]
+		if "chapter" in change[2]:
+			id += "#%d" % data.chapter
+		if _is_own(change[1] + change[2]):
+			id += "@" + player()
+		if not watch.shield.has(id):
+			watch.shield[id] = true
+			shielded.append(id)
+	var out := holds(condition, graph)
+	for id: String in shielded:
+		watch.shield.erase(id)
+	return out
+
+
 ## The value of a name in a condition, such as "flag.lied" or "bond.mira".
 func look(name: String, graph: String) -> Variant:
 	if name.begins_with("has."):
@@ -326,7 +349,6 @@ func visit(key: String, topic := false) -> void:
 
 
 func _know(id: String, change: Dictionary, changes: Array, reads: Array) -> String:
-	var shared: Array = _content.game.get("progress", {}).get("shared", SHARED_BY_DEFAULT)
 	change.changes = {}
 	change.reads = {}
 	change.own = {}
@@ -335,13 +357,22 @@ func _know(id: String, change: Dictionary, changes: Array, reads: Array) -> Stri
 	for name: String in reads:
 		change.reads[name] = true
 	for name: String in changes + reads:
-		if (name.begins_with("bond.") and not "bonds" in shared) or (name.begins_with("has.") and not ("clues" in shared and "gifts" in shared)):
+		if _is_own([name]):
 			change.own[name] = true
 	change.whose = "" if change.own.is_empty() else player()
 	if change.whose != "":
 		id += "@" + change.whose
 	_open[id] = change
 	return id
+
+
+## Whether any of some names is kept by each protagonist for themselves.
+func _is_own(names: Array) -> bool:
+	var shared: Array = _content.game.get("progress", {}).get("shared", SHARED_BY_DEFAULT)
+	for name: String in names:
+		if (name.begins_with("bond.") and not "bonds" in shared) or (name.begins_with("has.") and not ("clues" in shared and "gifts" in shared)):
+			return true
+	return false
 
 
 func _watched(names: Array) -> bool:

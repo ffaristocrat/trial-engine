@@ -147,12 +147,24 @@ func _next() -> void:
 			_court.look(line.get("target", _court.speaker), line.camera)
 		if line.has("choice") and _offer(line.choice):
 			return
+		for name: String in _ctx.content.line_settings():
+			if line.has(name):
+				_box.visible = false
+				_over = true
+				await _command(name, line[name])
+				_over = false
 		if line.has("wait"):
 			_box.visible = false
 			_over = true
 			await get_tree().create_timer(line.wait).timeout
 			_over = false
 	_finish("done")
+
+
+## Acts on a setting that the game's own kind of scene adds to a line: one listed under [line] in its
+## segment.toml. The scene waits, with its text box hidden, until this returns.
+func _command(_name: String, _value: Variant) -> void:
+	pass
 
 
 ## A picture behind everyone. "" goes back to none.

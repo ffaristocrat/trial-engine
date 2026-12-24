@@ -63,12 +63,14 @@ func finds(segment: Dictionary) -> Dictionary:
 func results(segment: Dictionary, content: RefCounted, from: String, state: State, _same: Callable) -> Array:
 	var out := []
 	for way: Dictionary in ways(segment, content, from):
+		# One way to an outcome is enough, and the less is asked, the fewer situations there are to tell apart.
+		if out.any(func(result: Dictionary) -> bool: return result.outcome == way.outcome):
+			continue
 		if way.has("clue") and not state.has_item(way.clue):
 			continue
 		if way.has("when") and not state.holds(way.when, from):
 			continue
-		if not out.any(func(result: Dictionary) -> bool: return result.outcome == way.outcome):
-			out.append({ outcome = way.outcome, state = state.copy() })
+		out.append({ outcome = way.outcome, state = state.copy() })
 	return out
 
 

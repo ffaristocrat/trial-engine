@@ -39,6 +39,19 @@ static func segment(type: String, definition: Dictionary) -> Dictionary:
 	return out
 
 
+## The schema for a scene whose lines can also have `line_settings`, as name -> schema.
+static func scene(line_settings: Dictionary) -> Dictionary:
+	var out: Dictionary = format("scene")
+	if line_settings.is_empty():
+		return out
+	out = out.duplicate(true)
+	var line: Dictionary = definitions().line.duplicate(true)
+	line.properties.merge(expand(line_settings))
+	out.properties.lines.items = line
+	out.properties.branch.additionalProperties.properties.lines.items = line
+	return out
+
+
 static func expand(schema: Variant) -> Variant:
 	if schema is Array:
 		return schema.map(expand)

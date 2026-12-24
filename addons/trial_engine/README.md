@@ -12,11 +12,13 @@ From the engine's repository, `tools/new_game.sh ../my-game` makes a project wit
 |---|---|
 | **Story Editor**, at the top of the editor | A text editor that suggests names and settings, marks mistakes on their line, and maps the graph below. Click a box to jump to it; double-click a `graph` box to open that file. |
 | **Story Checks**, at the bottom of the editor | Lists mistakes about a second after any file is saved, and every picture, sound and scene still missing. Double-click one to open it at its line. |
-| **Play from here**, in that panel | Starts at the selected segment, as if you had taken the shortest route there. You can add clues and flags. |
+| **Play from here**, in that panel | Starts at the selected segment, as if you had taken the shortest route there, or in a long story the first route found. You can add clues and flags. |
 | **F2** while playing | Swaps a segment for its stand-in, where you pick how it ends. Anything the segment would have given is skipped too. |
 | **Saving a file** while playing | Restarts the current part with the change, in the same room. A mistake is shown instead, and the old version keeps running. |
 | **Tab** or the top face button while playing | The handbook: map, clues, people and gifts |
 | **Esc**, P or Start while playing | Save, load, start the part again, or leave |
+
+Part of the checks is a walk along every route through the story. In a long story that can take minutes, so a game that starts and the editor give it a second or a few. If that is not enough they go on without it, and Story Checks says so. The command line always walks every route.
 
 From the command line:
 
@@ -81,7 +83,9 @@ Players whose sound arrives late, as with wireless headphones, can set **Sound t
 
 ## Add a segment type
 
-Make a folder in `segments/` inside your game folder, named after the type, with a `segment.toml`. Copy one from `addons/trial_engine/segments/` to start. It lists the settings the type takes and the outcomes it can have, and that alone is enough for the checks, the route bot and a stand-in. To make it playable, add a scene whose script extends `Segment`, and name it in `scene`. Mark every text the player sees with `"$ref" = "#/definitions/text"`, so that it can be translated. If its outcomes depend on other files, add a `rules.gd` that extends `segments/segment_rules.gd`. Rules should read the story through the state's `holds`, `look` and `has_item`, and change it through `apply`: the route bot watches those to learn what a segment asks about. A change the player may or may not make, whatever else they do, can be handed to the state with `offer`, which keeps a story with many such changes quick to check.
+Make a folder in `segments/` inside your game folder, named after the type, with a `segment.toml`. Copy one from `addons/trial_engine/segments/` to start. It lists the settings the type takes and the outcomes it can have, and that alone is enough for the checks, the route bot and a stand-in. To make it playable, add a scene whose script extends `Segment`, and name it in `scene`. Mark every text the player sees with `"$ref" = "#/definitions/text"`, so that it can be translated. If its outcomes depend on other files, add a `rules.gd` that extends `segments/segment_rules.gd`. Rules should read the story through the state's `holds`, `look` and `has_item`, and change it through `apply`: the route bot watches those to learn what a segment asks about. A change the player may or may not make, whatever else they do, can be handed to the state with `offer`, which keeps a story with many such changes quick to check. If such a change has a condition that asks whether the change itself has been made, as for a scene that plays once, ask it with `holds_before`.
+
+A game's own `scene` type can give lines of dialogue settings of its own. List them under `[line]` in its `segment.toml`, each with a schema, as in `film = { type = "string" }`, and act on them in its scene script, which extends the engine's, by overriding `_command(name, value)`. The scene hides its text box and waits until that returns. A line that has only such a setting changes nothing in the story, so the checks pass over it.
 
 For VS Code, run this after adding a type, so that its suggestions stay up to date:
 

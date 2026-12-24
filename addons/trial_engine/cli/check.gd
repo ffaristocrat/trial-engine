@@ -24,6 +24,6 @@ func _initialize() -> void:
 			print("missing  %s  (uses: %d, first in %s:%d)" % [path, need.uses, need.file.trim_prefix(content.root + "/"), need.line])
 	var errors := checks.errors().size()
 	print("%d files, mistakes: %d, missing pictures, sounds or scenes: %d" % [content.files.size(), errors, checks.missing.size()])
-	if checks.bot != null:
+	if checks.bot != null and not checks.bot.ran_out:
 		print("%d situations, endings: %s" % [checks.bot.situations, ", ".join(checks.bot.endings.keys())])
 	quit(1 if errors > 0 else 0)

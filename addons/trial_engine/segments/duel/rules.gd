@@ -9,11 +9,11 @@ func ways(segment: Dictionary, content: RefCounted, from: String) -> Array:
 	var data: Dictionary = content.get_named("duel", str(segment.duel), from)
 	if not data.has("final"):
 		return [{ label = "", outcome = "won" }]  # won by cutting down every phrase
-	return answer_ways(data.final.get("answers", {}))
-
-
-func needs(segment: Dictionary, content: RefCounted, from: String) -> Array:
-	return content.get_named("duel", str(segment.duel), from).get("ammo", [])
+	# Ammo that the player does not have is left out of the duel, so only an answer is needed.
+	var out := answer_ways(data.final.get("answers", {}))
+	for way: Dictionary in out:
+		way.clue = way.label
+	return out
 
 
 func check(segment: Dictionary, _at: String, content: RefCounted, from: String, report: Callable) -> void:

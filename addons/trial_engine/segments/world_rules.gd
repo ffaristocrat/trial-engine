@@ -61,7 +61,7 @@ func results(segment: Dictionary, content: RefCounted, from: String, state: Stat
 			return []
 		var after := {}
 		for now: State in states.values():
-			if change is Array and change[2] != "" and not now.holds(change[2], from):
+			if change is Array and change[2] != "" and not _can_play(now, change, content, from):
 				after[same.call(now)] = now
 				continue  # a scene that cannot be played now
 			# Whatever need not be tried here and now is offered to the state, to stay open until asked about.
@@ -85,16 +85,34 @@ func results(segment: Dictionary, content: RefCounted, from: String, state: Stat
 	return out
 
 
+## Whether the condition holds on which a part of a scene may be played.
+func _can_play(now: State, change: Array, content: RefCounted, from: String) -> bool:
+	var part: Dictionary = change[0]
+	if part.open and (part.once or change[3]):
+		# Often the condition is that the scene has not been played yet, and nothing need be told apart for that.
+		var offered := []
+		for file: String in change[5]:
+			for other: Dictionary in _parts[file]:
+				if other.open:
+					offered.append([other.id, _kept(other, content), other.reads])
+		return now.holds_before(change[2], from, offered)
+	return now.holds(change[2], from)
+
+
 ## A part of a scene in a world may be played or not. Usually that can stay open too.
 func _offer_part(now: State, change: Array, content: RefCounted, from: String) -> bool:
 	var part: Dictionary = change[0]
 	if not part.open:
 		return false
+	return now.offer_change(part.id, _play.bind(part, change[1], from), _kept(part, content), part.reads, part.once or change[3])
+
+
+## What a part of a scene changes, by name. Clues that it gives are taken back afterwards, so they are no change.
+func _kept(part: Dictionary, content: RefCounted) -> Array:
 	if not part.has("kept"):
-		# Clues that a scene gives are taken back afterwards, so they are no change.
 		part.kept = part.changes.filter(func(name: String) -> bool:
 			return not name.begins_with("has.") or content.get_named("clue", name.trim_prefix("has.")).is_empty())
-	return now.offer_change(part.id, _play.bind(part, change[1], from), part.kept, part.reads, part.once or change[3])
+	return part.kept
 
 
 ## Every state that playing a part of a scene in a world can lead to.
@@ -134,9 +152,10 @@ func _changes(segment: Dictionary, content: RefCounted, from: String, seen := {}
 	for place: String in rooms(segment, world):
 		all.append_array(fixtures(content.get_named("room", place, path), place))
 	for thing: Dictionary in all:
+		var scenes := []
 		for key: String in ["talk", "scene"]:
 			if thing.has(key):
-				_add_scene(changes, content, thing[key], path, thing.get("when", ""), false, seen)
+				_add_scene(changes, content, thing[key], path, thing.get("when", ""), false, seen, scenes)
 		if thing.has("knock"):
 			changes.append(thing.knock)
 		if thing.has("play"):
@@ -147,20 +166,23 @@ func _changes(segment: Dictionary, content: RefCounted, from: String, seen := {}
 			var file: String = content.find("character", thing.name, path)
 			seen[file] = []
 			for event: Dictionary in content.data(file).get("bond", {}).get("event", []):
+				var together := []
 				for scene: String in (event.scene.values() if event.scene is Dictionary else [event.scene]):
-					_add_scene(changes, content, scene, file, event.get("when", ""), true, seen)
+					_add_scene(changes, content, scene, file, event.get("when", ""), true, seen, together)
 			changes.append({ bond = { thing.name: segment.get("slots", 1) * BOND_PER_SLOT } })
 	return changes
 
 
-## Most scenes in a world only show their lines. Those change nothing, so they are not tried.
-func _add_scene(changes: Array, content: RefCounted, name: String, beside: String, condition: String, once: bool, seen: Dictionary) -> void:
+## Most scenes in a world only show their lines. Those change nothing, so they are not tried. `together`
+## collects the files of the scenes that one condition allows.
+func _add_scene(changes: Array, content: RefCounted, name: String, beside: String, condition: String, once: bool, seen: Dictionary, together: Array) -> void:
 	var file: String = content.find("scene", name, beside)
 	seen[file] = []
+	together.append(file)
 	if not _parts.has(file):
 		_parts[file] = SceneRules.parts(content.data(file), "", file) if SceneRules.acts(content.data(file)) else []
 	for part: Dictionary in _parts[file]:
-		changes.append([part, content.data(file), condition, once, file])
+		changes.append([part, content.data(file), condition, once, file, together])
 
 
 ## Graphs that this segment can play on the way, for telling which segments can be reached.

@@ -14,7 +14,8 @@ func _initialize() -> void:
 	var content := Content.new()
 	content.open()
 	DirAccess.make_dir_recursive_absolute(FOLDER)
-	var definitions := Schema.definitions()
+	var definitions := Schema.definitions().duplicate(true)
+	definitions.line.properties.merge(Schema.expand(content.line_settings()))
 	for kind: String in KINDS:
 		var schema := Schema.format(kind).duplicate(true)
 		if kind == "graph":
