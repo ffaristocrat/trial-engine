@@ -87,6 +87,7 @@ func _run() -> void:
 	_check_looser_forms()
 	_check_names()
 	_check_bot_speed()
+	_check_bot_free_time()
 	_check_pack()
 	await _check_playing()
 	# A script error ends a check without failing it, so the last one says when it got to the end.
@@ -331,6 +332,40 @@ func _check_bot_speed() -> void:
 	var took := Time.get_ticks_msec() - started
 	print("a trial with a million routes: %d situations in %d ms" % [bot.situations, took])
 	check(not bot.gave_up and found.is_empty() and took < 10000, "long trials stay quick to check: %s" % [found.slice(0, 3)])
+
+
+## Many free times in a row, each of which can move every bond, and one question about a bond at the end.
+func _check_bot_free_time() -> void:
+	var text := "trial = \"long\"\nstart = \"free_0\"\n"
+	for i in 16:
+		text += "[segment.free_%d]\nfree_time = \"daily\"\nrooms = [\"hall_2f\", \"library\", \"greenhouse\"]\nnext = \"%s\"\n" % [i, ("free_%d" % (i + 1)) if i < 15 else "ask"]
+	text += "[segment.ask]\nscene = \"opening\"\nnext = [{ to = \"close\", when = \"bond.mira >= 3\" }, \"far\"]\n"
+	text += "[segment.close]\nend = \"case_closed\"\n[segment.far]\nend = \"wrong_verdict\"\n[segment.over]\nend = \"accomplice_spared\"\nwhen = \"bond.jonas >= 1\"\n"
+	var content := _open({ GAME + TRIAL: text })
+	var started := Time.get_ticks_msec()
+	var bot := RouteBot.new(content)
+	var found := []
+	bot.walk(func(_graph: String, id: String, message: String) -> void: found.append(id + " " + message))
+	var took := Time.get_ticks_msec() - started
+	print("sixteen free times: %d situations in %d ms" % [bot.situations, took])
+	check(not bot.gave_up and took < 10000 and bot.situations < 2000, "many free times in a row stay quick to check")
+	check(bot.reached.has(GAME + TRIAL + "/close") and bot.reached.has(GAME + TRIAL + "/far"), "and is then tried both ways")
+	check(bot.restarts == 0, "the walk knew beforehand what would be asked: %s" % [bot._always.keys()])
+	# Walking routes that meet as one must find nothing else than walking each on its own.
+	for edits: Dictionary in [{}, { GAME + TRIAL: text }]:
+		var all := []
+		for join: bool in [true, false]:
+			var each := RouteBot.new(_open(edits))
+			each.join_routes = join
+			var said := {}
+			each.walk(func(graph: String, id: String, message: String) -> void: said["%s/%s %s" % [graph, id, message.get_slice(" (route", 0)]] = true)
+			var places := each.reached.keys()
+			places.sort()
+			all.append([said.keys(), places, each.endings.keys()])
+			check(each.restarts == 0 and not each.gave_up, "the walk ends without beginning again")
+		all[0][0].sort()
+		all[1][0].sort()
+		check(all[0] == all[1], "routes walked as one find the same as routes walked apart")
 
 
 func _check_pack() -> void:

@@ -81,7 +81,7 @@ Players whose sound arrives late, as with wireless headphones, can set **Sound t
 
 ## Add a segment type
 
-Make a folder in `segments/` inside your game folder, named after the type, with a `segment.toml`. Copy one from `addons/trial_engine/segments/` to start. It lists the settings the type takes and the outcomes it can have, and that alone is enough for the checks, the route bot and a stand-in. To make it playable, add a scene whose script extends `Segment`, and name it in `scene`. Mark every text the player sees with `"$ref" = "#/definitions/text"`, so that it can be translated. If its outcomes depend on other files, add a `rules.gd` that extends `segments/segment_rules.gd`.
+Make a folder in `segments/` inside your game folder, named after the type, with a `segment.toml`. Copy one from `addons/trial_engine/segments/` to start. It lists the settings the type takes and the outcomes it can have, and that alone is enough for the checks, the route bot and a stand-in. To make it playable, add a scene whose script extends `Segment`, and name it in `scene`. Mark every text the player sees with `"$ref" = "#/definitions/text"`, so that it can be translated. If its outcomes depend on other files, add a `rules.gd` that extends `segments/segment_rules.gd`. Rules should read the story through the state's `holds`, `look` and `has_item`, and change it through `apply`: the route bot watches those to learn what a segment asks about. A change the player may or may not make, whatever else they do, can be handed to the state with `offer`, which keeps a story with many such changes quick to check.
 
 For VS Code, run this after adding a type, so that its suggestions stay up to date:
 

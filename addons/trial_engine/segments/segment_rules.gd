@@ -72,6 +72,15 @@ func results(segment: Dictionary, content: RefCounted, from: String, state: Stat
 	return out
 
 
+## For the route bot, which tells two situations apart only while a condition can still ask about the
+## difference. It takes every condition in a file this segment reads to be one that can be asked. A type that
+## knows better says so here, as path of a file -> [{ when, does }], which then stands for that whole file.
+## `does` holds the effects that are all that depends on the condition; leave it out if more does. Conditions
+## must be asked through the state's `holds`, `look` and `has_item` for the bot to see them.
+func asks(_segment: Dictionary, _content: RefCounted, _from: String) -> Dictionary:
+	return {}
+
+
 ## Paths of graphs that can be played in the middle of this segment.
 func plays(_segment: Dictionary, _content: RefCounted, _from: String) -> Array:
 	return []
