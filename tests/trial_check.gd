@@ -823,7 +823,7 @@ func _check_comic() -> void:
 	click.pressed = true
 	comic._input(click)
 	await _frames(60)
-	check(comic._panel_now == 1 and comic._view.get_center().y > close_up.get_center().y, "click pans down to the next panel")
+	check(comic._line.first == 1 and comic._view.get_center().y > close_up.get_center().y, "click pans down to the next panel")
 	var calm: bool = Options.now.calm
 	Options.now.calm = true
 	await _frames(2)
@@ -833,6 +833,82 @@ func _check_comic() -> void:
 		comic._skip = true
 		await _frames(2)
 	check(await _until(func() -> bool: return player.runner.segment_id() == "ballot", 1500), "and then the trial goes on")
+	await _check_comic_pages()
+
+
+## A page with a layout: wordless panels cut to shape, and a retelling said a few panels to a line.
+const PAGES := """reconstruct = "the_night"
+
+[piece.library_key]
+name = "Signing for the key"
+
+[piece.hairpin]
+name = "Jamming the gears"
+
+[piece.coins]
+name = "Paying the witness"
+
+[[page]]
+act = "Act 1 · The key"
+layout = "hero_stack"
+mirrored = true
+panels = [
+	{ shows = "Coins change hands under a table.", hint = "Someone was paid.", gap = "coins" },
+	{ shows = "A pen signs a ledger.", shot = "close-up", sound = "SKRT" },
+	{ shows = "A key leaves its hook.", hint = "How did they get in?", gap = "library_key", image = "pictures/comic/key.tres" },
+	{ shows = "The clock tower at night.", image = "pictures/comic/winding.tres" },
+]
+told = [
+	{ who = "mira", text = "In the afternoon, somebody was paid.", upto = 2 },
+	{ who = "cass", text = "Said by somebody else, on another route.", upto = 2, when = "flag.cass_tells_it" },
+	{ who = "mira", text = "At half past eight the spare key was signed for.", upto = 3 },
+	{ who = "mira", text = "It was the only one.", upto = 3 },
+]
+
+[[page]]
+shapes = [[[0, 0], [0.6, 0], [0.4, 1], [0, 1]], [[0.6, 0], [1, 0], [1, 1], [0.4, 1]]]
+panels = [
+	{ text = "Odell was winding his clock, as he always did." },
+	{ shows = "The gears, and something small and bent between two of them." },
+]
+"""
+
+
+func _check_comic_pages() -> void:
+	var comic: Control = await _open("reconstruction", {}, { GAME + "chapters/ch1/comics/the_night.toml": PAGES })
+	check(comic.laid_out(0) and comic._shapes[0].size() == 4, "a page with a layout has a shape for every panel")
+	var hero: Rect2 = comic.bounds(comic._shapes[0][3])
+	var first: Rect2 = comic.bounds(comic._shapes[0][0])
+	check(hero.position.x > first.end.x and hero.size.y > first.size.y * 2, "a mirrored layout is read from the left, and ends on its biggest panel")
+	check(not first.grow(1).intersects(comic.bounds(comic._shapes[0][1])), "panels are a gutter apart")
+	var card: Control = comic._panels.get_child(0)
+	check(card.slot == 0 and card.caption == "" and not card.shape.is_empty(), "a gap on such a page carries no words")
+	check(comic._gap_hint() == "Someone was paid.", "its hint is shown under the page")
+	check(card.holds(card.get_global_rect().get_center()) and not card.holds(card.get_global_rect().position - Vector2(4, 4)), "a panel is as wide as its shape")
+	comic.pick_up("hairpin")
+	comic.put(0)
+	check(comic.mistakes == 1 and comic.placed.is_empty(), "a wrong piece is still refused")
+	comic.pick_up("coins")
+	comic.put(0)
+	comic.pick_up("library_key")
+	comic.put(2)
+	check(comic.placed.size() == 2 and comic._solved.has(0), "and the right ones fill the page")
+	var slanted: Rect2 = comic.bounds(comic._shapes[1][0])
+	check(comic.laid_out(1) and slanted.size.x > comic.bounds(comic._shapes[1][1]).size.x * 0.9, "a page can bring shapes of its own")
+	var story: Array = comic._lines()
+	check(story.size() == 5, "the retelling has a line for each thing said, and for each caption on a page with none")
+	check(story[0].who == "mira" and story[0].first == 0 and story[0].last == 2, "a line is said over the panels up to its own")
+	check(story[2].first == story[1].first and story[2].last == 4, "a second line stays on the same panels, and the last reaches the end of the page")
+	check(story[3].text.begins_with("Odell") and story[4].text == "", "a page with nothing to say reads its captions")
+	await _frames(50)
+	check(comic._telling and comic._act == "Act 1 · The key", "the finished comic is presented, act by act")
+	for i in 12:
+		comic._skip = true
+		await _frames(2)
+	check(await _until(func() -> bool: return player.runner.segment_id() == "ballot", 1500), "and then the trial goes on")
+	var content: RefCounted = player.content.get_script().new()
+	content.open(GAME + "game.toml")
+	player.content = content
 
 
 func _check_loadout() -> void:

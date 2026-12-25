@@ -777,7 +777,45 @@ Give each missing scene a unique gap ID and a landscape panel image. The tray, d
 
 Drag a panel into a gap or click the panel and then the gap. Right-click cancels a selection. Each correct placement locks immediately and reveals the caption. A wrong placement costs one health and returns the panel to the tray. Browse with the page thumbnails, the wheel outside the tray, Q/E or the shoulder buttons. Completing a page automatically turns to the next unfinished page.
 
-The `reconstruct` settings are `time_limit` in seconds for the entire puzzle (540 gentle, 420 normal, 300 harsh, 0 unlimited) and `panel_time` for each recap image (3.2 seconds by default). The recap pans and zooms across the completed pages in story order, with captions fixed below the artwork. The camera movement is included in `panel_time`. Reduced motion keeps the entire page in view and highlights the current panel. Click or press confirm to advance.
+#### Laid-out pages
+
+A page with a `layout` is a wordless comic page: black, with its panels cut to the layout's shapes and a soft gutter between them. Its panels have no caption. Each says what its picture `shows`, which stands in for the picture until there is an `image`, and the hint of the gap the player is on appears under the page. What is said in the retelling is written in `told`:
+
+```toml
+[[page]]
+act = "Act 1 · The key"                       # shown under the retelling from this page on
+layout = "columns_2_1_2"
+mirrored = true                               # the layout flipped left to right
+panels = [
+	{ shows = "The gallery at night. One case is lit.", shot = "wide, from above" },
+	{ shows = "A gloved hand turns a key.", sound = "KLIK", hint = "What opened it?", gap = "key" },
+	{ shows = "The case stands open, and empty." },
+	{ shows = "A clock: 01:13." },
+	{ shows = "Wet footprints lead away down the hall." },
+]
+told = [
+	{ who = "mira", text = "A little after one, somebody opened a case that was never locked.", upto = 3 },
+	{ who = "mira", text = "The clock had it at 01:13.", upto = 5 },
+	{ who = "cass", text = "one thirteen. i checked", upto = 5, when = "flag.cass_leads" },
+]
+```
+
+| Layout | Panels, in reading order |
+| --- | --- |
+| `columns_2_1_2` | 5: two on the left, one tall in the middle, two on the right |
+| `slant_2_2_2` | 6: three columns of two, with slanted gutters |
+| `pair_strip_tall` | 4: two on top, a wide strip under them, one tall on the right |
+| `hero_stack` | 4: one over the left half, two small at the top right, one wide below them |
+| `sliver_beat` | 6: two on the left, a tall slanted one, a sliver, two on the right |
+| `shatter` | 5: no straight gutters |
+| `wide_and_multiples` | 6: one wide, three small ones under it, two on the right |
+| `map_cut_ins` | 5: one that fills the page, and four slanted insets on top of it |
+
+`mirrored` flips a layout, and its panels are still listed in reading order: the left block from top to bottom, then the next. For a layout of your own, give the page `shapes` in place of `layout`: one list of `[x, y]` corners a panel, from `[0, 0]` at the top left of the page to `[1, 1]`. Panels share edges, and the page draws the gutters. A panel picture is cropped to cover its shape, so keep faces and hands away from its edges.
+
+Each `told` line is said over the panels after the last line's, up to panel `upto` (counting from 1). Those panels are lit while it is said, and the ones the telling hasn't reached stay dark. `who` puts the speaker's name over the words. A line with a `when` is said only while that holds, so two tellers can share a page. Leave `told` out and each panel's `text` is read out in turn, as on a page without a layout. `shot` and `sound` are for whoever draws the panel, and a stand-in shows the sound.
+
+The `reconstruct` settings are `time_limit` in seconds for the entire puzzle (540 gentle, 420 normal, 300 harsh, 0 unlimited) and `panel_time` for each recap image (3.2 seconds by default). The recap pans and zooms across the completed pages in story order, with the words fixed below the artwork. A `told` line stays up for at least `panel_time`, and longer if it takes longer to read. The camera movement is included. Reduced motion keeps the entire page in view and highlights the current panel. Click or press confirm to advance.
 
 ### Rooms and worlds
 

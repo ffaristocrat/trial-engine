@@ -16,6 +16,8 @@ required = ["name"]
 additionalProperties = false
 properties.name = { "$ref" = "#/definitions/text" }
 properties.image = { type = "string", x-file = true }
+properties.shows = { type = "string" }                # what a decoy's picture shows, until it has one
+properties.shot = { type = "string" }
 
 [properties.page]
 type = "array"
@@ -24,15 +26,35 @@ type = "array"
 type = "object"
 required = ["panels"]
 additionalProperties = false
+properties.act = { "$ref" = "#/definitions/text" }    # the act that starts on this page
+properties.layout = { type = "string", enum = ["columns_2_1_2", "slant_2_2_2", "pair_strip_tall", "hero_stack", "sliver_beat", "shatter", "wide_and_multiples", "map_cut_ins"] }
+properties.mirrored = { type = "boolean" }            # the layout flipped left to right
+# A layout of the page's own: each panel as a list of [x, y] corners, from 0,0 at the top left to 1,1.
+properties.shapes = { type = "array", items = { type = "array", minItems = 3, items = { type = "array", minItems = 2, maxItems = 2, items = { type = "number" } } } }
 
 [properties.page.items.properties.panels]
 type = "array"
 
 [properties.page.items.properties.panels.items]
 type = "object"
-required = ["text"]
 additionalProperties = false
-properties.text = { "$ref" = "#/definitions/text" }   # shown once the panel is right, and in the retelling
+properties.text = { "$ref" = "#/definitions/text" }   # a caption: shown once the panel is right, and in the retelling
+properties.shows = { type = "string" }                # what the picture shows: stands in for it until it is drawn
+properties.shot = { type = "string" }                 # how it is framed, for whoever draws it
+properties.sound = { type = "string" }                # its lettered sound effect
 properties.hint = { "$ref" = "#/definitions/text" }   # shown while the gap is empty
 properties.gap = { type = "string" }                  # the piece that belongs here
 properties.image = { type = "string", x-file = true }
+
+# What is said as the page is presented in the retelling. Without it, each panel's caption is read out.
+[properties.page.items.properties.told]
+type = "array"
+
+[properties.page.items.properties.told.items]
+type = "object"
+required = ["text"]
+additionalProperties = false
+properties.who = { type = "string", x-names = "character" }
+properties.text = { "$ref" = "#/definitions/text" }
+properties.upto = { type = "integer", minimum = 0 }  # the last panel this line is said over, counting from 1
+properties.when = { "$ref" = "#/definitions/condition" }

@@ -635,6 +635,25 @@
 			"items": {
 				"additionalProperties": false,
 				"properties": {
+					"act": {
+						"$ref": "#/definitions/text"
+					},
+					"layout": {
+						"enum": [
+							"columns_2_1_2",
+							"slant_2_2_2",
+							"pair_strip_tall",
+							"hero_stack",
+							"sliver_beat",
+							"shatter",
+							"wide_and_multiples",
+							"map_cut_ins"
+						],
+						"type": "string"
+					},
+					"mirrored": {
+						"type": "boolean"
+					},
 					"panels": {
 						"items": {
 							"additionalProperties": false,
@@ -648,8 +667,54 @@
 								"image": {
 									"type": "string"
 								},
+								"shot": {
+									"type": "string"
+								},
+								"shows": {
+									"type": "string"
+								},
+								"sound": {
+									"type": "string"
+								},
 								"text": {
 									"$ref": "#/definitions/text"
+								}
+							},
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"shapes": {
+						"items": {
+							"items": {
+								"items": {
+									"type": "number"
+								},
+								"maxItems": 2,
+								"minItems": 2,
+								"type": "array"
+							},
+							"minItems": 3,
+							"type": "array"
+						},
+						"type": "array"
+					},
+					"told": {
+						"items": {
+							"additionalProperties": false,
+							"properties": {
+								"text": {
+									"$ref": "#/definitions/text"
+								},
+								"upto": {
+									"minimum": 0,
+									"type": "integer"
+								},
+								"when": {
+									"$ref": "#/definitions/condition"
+								},
+								"who": {
+									"type": "string"
 								}
 							},
 							"required": [
@@ -676,6 +741,12 @@
 					},
 					"name": {
 						"$ref": "#/definitions/text"
+					},
+					"shot": {
+						"type": "string"
+					},
+					"shows": {
+						"type": "string"
 					}
 				},
 				"required": [
