@@ -875,7 +875,13 @@ panels = [
 
 
 func _check_comic_pages() -> void:
+	var manga: Control = await _open("reconstruction", {}, { GAME + "chapters/ch1/comics/the_night.toml": PAGES.replace('reconstruct = "the_night"', 'reconstruct = "the_night"\nreading = "rtl"') })
+	check(manga.right_to_left() and manga.laid_out(0), "a comic can be read from the right")
+	check(manga.bounds(manga._shapes[0][0]).position.x > manga.bounds(manga._shapes[0][3]).end.x, "its pages are shown as their mirror image, first panel at the top right")
+	check(manga.bounds(manga._shapes[1][0]).position.x < manga.bounds(manga._shapes[1][1]).position.x, "shapes a page brings are left as they are")
+	check(manga._page_origin(0).x > manga._page_origin(1).x, "and its retelling lays the pages out from the right")
 	var comic: Control = await _open("reconstruction", {}, { GAME + "chapters/ch1/comics/the_night.toml": PAGES })
+	check(not comic.right_to_left() and comic._page_origin(0).x < comic._page_origin(1).x, "a comic is read from the left unless it says so")
 	check(comic.laid_out(0) and comic._shapes[0].size() == 4, "a page with a layout has a shape for every panel")
 	var hero: Rect2 = comic.bounds(comic._shapes[0][3])
 	var first: Rect2 = comic.bounds(comic._shapes[0][0])

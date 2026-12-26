@@ -64,7 +64,7 @@ const NAMES := {
 	],
 }
 
-## Which panel is read first, second and so on once a layout is flipped left to right.
+## Which panel is read first, second and so on once a layout is flipped left to right, for a comic read from the left.
 const MIRRORED := {
 	columns_2_1_2 = [3,4,2,0,1],
 	slant_2_2_2 = [4,5,2,3,0,1],
@@ -81,15 +81,18 @@ const INSETS := ["map_cut_ins"]
 
 
 ## A page's panel outlines in reading order, or [] if it names no layout and gives no shapes of its own.
-static func outlines(page: Dictionary) -> Array:
+## A comic read right to left shows every layout as its mirror image, so that its first panel is at the top right.
+static func outlines(page: Dictionary, right_to_left := false) -> Array:
 	if page.has("shapes"):
 		return page.shapes
 	var name: String = page.get("layout", "")
 	if not NAMES.has(name):
 		return []
-	if not page.get("mirrored", false):
-		return NAMES[name]
+	var mirrored: bool = page.get("mirrored", false)
+	var order: Array = MIRRORED[name] if mirrored else range(NAMES[name].size())
+	if mirrored == right_to_left:
+		return order.map(func(i: int) -> Array: return NAMES[name][i])
 	var flipped := []
-	for i: int in MIRRORED[name]:
+	for i: int in order:
 		flipped.append(NAMES[name][i].map(func(point: Array) -> Array: return [1.0 - point[0], point[1]]))
 	return flipped

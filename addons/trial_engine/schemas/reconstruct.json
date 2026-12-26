@@ -756,6 +756,13 @@
 			},
 			"type": "object"
 		},
+		"reading": {
+			"enum": [
+				"ltr",
+				"rtl"
+			],
+			"type": "string"
+		},
 		"reconstruct": {
 			"type": "string"
 		}

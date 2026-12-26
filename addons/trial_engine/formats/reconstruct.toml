@@ -5,6 +5,7 @@ additionalProperties = false
 
 [properties]
 reconstruct = { type = "string" }
+reading = { type = "string", enum = ["ltr", "rtl"] }  # rtl: read like manga, each page from its top right panel
 hint = { "$ref" = "#/definitions/hint" }
 
 [properties.piece]

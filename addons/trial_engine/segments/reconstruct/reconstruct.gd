@@ -444,12 +444,17 @@ func _layout(i: int, count: int) -> Rect2:
 ## True for a page with a layout: black, wordless, its panels cut to their shapes.
 func laid_out(index: int) -> bool:
 	var spread: Dictionary = _data.page[index]
-	return Layouts.outlines(spread).size() >= spread.panels.size() and not spread.panels.is_empty()
+	return Layouts.outlines(spread,right_to_left()).size() >= spread.panels.size() and not spread.panels.is_empty()
+
+
+## True for a comic read like manga: each page from its top right panel, and the pages from right to left.
+func right_to_left() -> bool:
+	return _data.get("reading","ltr") == "rtl"
 
 
 func _page_shapes(spread: Dictionary) -> Array:
 	var count: int = spread.panels.size()
-	var outlines := Layouts.outlines(spread)
+	var outlines := Layouts.outlines(spread,right_to_left())
 	var shapes := []
 	if outlines.size() < count or count == 0:  # no layout: an even grid
 		for i in count:
@@ -574,8 +579,13 @@ func _gap_hint() -> String:
 	return "" if open.is_empty() else Markup.parse(panels()[open[0]].get("hint","")).text
 
 
+## Where a page lies in the row of pages the retelling travels along, counting from the left.
+func _slot(index: int) -> int:
+	return _data.page.size() - 1 - index if right_to_left() else index
+
+
 func _page_origin(index: int) -> Vector2:
-	return Vector2(index * (_panels.size.x + PAGE_GUTTER),0)
+	return Vector2(_slot(index) * (_panels.size.x + PAGE_GUTTER),0)
 
 
 func _wide(index: int) -> Rect2:
@@ -609,7 +619,7 @@ func _camera(origin: Rect2, t: float, duration: float, turned: bool) -> Rect2:
 	var center := _page_origin(page) + subject.get_center()
 	center.x = lerpf(center.x,wide.get_center().x,0.16)
 	# Avoid panning off the ends of the book, especially on a tall last panel.
-	var book_end := _page_origin(_data.page.size()-1).x + _panels.size.x
+	var book_end: float = _data.page.size() * (_panels.size.x + PAGE_GUTTER) - PAGE_GUTTER
 	var inset := minf(book_end/2,extent.x*0.41)
 	center.x = clampf(center.x,inset,book_end-inset)
 	var target := Rect2(center-extent/2,extent)
@@ -674,8 +684,8 @@ func _recap() -> void:
 	_book.draw_rect(Rect2(Vector2.ZERO,DESIGN),Color.BLACK if laid_out(page) else ink)
 	var scale_by := STAGE.size.x / _view.size.x
 	var stride := _panels.size.x + PAGE_GUTTER
-	for index in range(maxi(0,floori((_view.position.x-14)/stride)),mini(_data.page.size(),ceili((_view.end.x+14)/stride))):
-		_draw_spread(index,scale_by)
+	for slot in range(maxi(0,floori((_view.position.x-14)/stride)),mini(_data.page.size(),ceili((_view.end.x+14)/stride))):
+		_draw_spread(_slot(slot),scale_by)
 
 	# The words stay at reading size while the paper travels beneath them.
 	_book.draw_rect(Rect2(0,574,1280,146),ink)
