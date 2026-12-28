@@ -104,7 +104,7 @@ seat = 10
 
 ### 4. Clues and scenes
 
-Clues are what the player collects, reads in the handbook and argues with.
+Clues are what the player collects, reads in the handbook and argues with. A card too long for the handbook's panel scrolls with the mouse wheel, the up and down keys (which move to the next clue at the end) or the right stick.
 
 ```toml
 # game/clues.toml

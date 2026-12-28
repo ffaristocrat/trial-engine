@@ -13,6 +13,7 @@ const Runner := preload(ENGINE + "flow/runner.gd")
 const RouteBot := preload(ENGINE + "flow/route_bot.gd")
 const Saves := preload(ENGINE + "state/saves.gd")
 const Markup := preload(ENGINE + "stage/markup.gd")
+const SegmentContext := preload(ENGINE + "segments/segment_context.gd")
 
 const TRIAL := "chapters/ch1/trial.toml"
 const CHAPTER := "chapters/ch1/chapter.toml"
@@ -87,6 +88,11 @@ func _run() -> void:
 	_check_looser_forms()
 	_check_names()
 	_check_bot_speed()
+	_check_bot_free_time()
+	_check_ammo()
+	_check_walk_time()
+	_check_orders()
+	await _check_line_settings()
 	_check_pack()
 	await _check_playing()
 	# A script error ends a check without failing it, so the last one says when it got to the end.
@@ -331,6 +337,151 @@ func _check_bot_speed() -> void:
 	var took := Time.get_ticks_msec() - started
 	print("a trial with a million routes: %d situations in %d ms" % [bot.situations, took])
 	check(not bot.gave_up and found.is_empty() and took < 10000, "long trials stay quick to check: %s" % [found.slice(0, 3)])
+
+
+## Many free times in a row, each of which can move every bond, and one question about a bond at the end.
+func _check_bot_free_time() -> void:
+	var text := "trial = \"long\"\nstart = \"free_0\"\n"
+	for i in 16:
+		text += "[segment.free_%d]\nfree_time = \"daily\"\nrooms = [\"hall_2f\", \"library\", \"greenhouse\"]\nnext = \"%s\"\n" % [i, ("free_%d" % (i + 1)) if i < 15 else "ask"]
+	text += "[segment.ask]\nscene = \"opening\"\nnext = [{ to = \"close\", when = \"bond.mira >= 3\" }, \"far\"]\n"
+	text += "[segment.close]\nend = \"case_closed\"\n[segment.far]\nend = \"wrong_verdict\"\n[segment.over]\nend = \"accomplice_spared\"\nwhen = \"bond.jonas >= 1\"\n"
+	var content := _open({ GAME + TRIAL: text })
+	var started := Time.get_ticks_msec()
+	var bot := RouteBot.new(content)
+	var found := []
+	bot.walk(func(_graph: String, id: String, message: String) -> void: found.append(id + " " + message))
+	var took := Time.get_ticks_msec() - started
+	print("sixteen free times: %d situations in %d ms" % [bot.situations, took])
+	check(not bot.gave_up and took < 10000 and bot.situations < 2000, "many free times in a row stay quick to check")
+	check(bot.reached.has(GAME + TRIAL + "/close") and bot.reached.has(GAME + TRIAL + "/far"), "and is then tried both ways")
+	check(bot.restarts == 0, "the walk knew beforehand what would be asked: %s" % [bot._always.keys()])
+	# Walking routes that meet as one must find nothing else than walking each on its own.
+	for edits: Dictionary in [{}, { GAME + TRIAL: text }]:
+		var all := []
+		for join: int in [1, 0, 2]:
+			var each := RouteBot.new(_open(edits))
+			each.join_routes = join > 0
+			if join == 2:
+				each._drop_every = 3  # and letting go of choices early must change nothing
+			var said := {}
+			each.walk(func(graph: String, id: String, message: String) -> void: said["%s/%s %s" % [graph, id, message.get_slice(" (route", 0)]] = true)
+			var places := each.reached.keys()
+			places.sort()
+			all.append([said.keys(), places, each.endings.keys()])
+			check(each.restarts == 0 and not each.gave_up, "the walk ends without beginning again")
+		for each_found: Array in all:
+			each_found[0].sort()
+		check(all[0] == all[1], "routes walked as one find the same as routes walked apart")
+		check(all[0] == all[2], "and the same when choices that are no longer held are let go of early")
+
+
+## What the checks say about the story with `edits`, as text.
+func _mistakes(edits: Dictionary) -> String:
+	var checks := Checks.new(_open(edits))
+	checks.run()
+	return "\n".join(checks.errors().map(Checks.describe))
+
+
+## Ammo that the player does not have is left out of a debate or a duel, so only an answer is needed.
+func _check_ammo() -> void:
+	var chapter := FileAccess.get_file_as_string(GAME + CHAPTER)
+	var trial := FileAccess.get_file_as_string(GAME + TRIAL)
+	var path := GAME + "chapters/ch1/debates/jonas_objects.toml"
+	var debate := FileAccess.get_file_as_string(path)
+	# A clue that only may be found, and that answers nothing in the debate.
+	var decoy := { path: debate.replace("ammo = [", "ammo = [\"wet_umbrella\", ") }
+	check(debate.contains("ammo = [") and _mistakes(decoy) == "", "ammo that may be missing and answers nothing is no mistake: " + _mistakes(decoy))
+	# The same clue as the only answer: the debate cannot be won without it.
+	decoy[path] = decoy[path].replace("weak.a = { library_key = \"solved\" }", "weak.a = { wet_umbrella = \"solved\" }") \
+			.replace("weak.a = { chime_log = \"solved\" }", "weak.a = { wet_umbrella = \"solved\" }")
+	check(_mistakes(decoy).contains("'wrong_person' cannot be finished") and _mistakes(decoy).contains("it takes 'wet_umbrella'"),
+			"a debate whose only answer may be missing cannot be finished: " + _mistakes(decoy))
+	# A duel's last phrase too, unless losing leads on.
+	var lost := { GAME + CHAPTER: chapter.replace("\"chime_log\", \"library_key\"]", "\"chime_log\"]").replace("may_find = [", "may_find = [\"library_key\", ") }
+	check(_mistakes(lost).contains("'who_had_key'") and not _mistakes(lost).contains("'cover_duel'"), "a duel that can be lost and go on needs no answer: " + _mistakes(lost))
+	lost[GAME + TRIAL] = trial.replace("on.failed = \"lie_exposed\"", "")
+	check(trial.contains("on.failed = \"lie_exposed\"") and _mistakes(lost).contains("'cover_duel' cannot be finished"),
+			"a duel with nothing to answer its last phrase cannot be finished: " + _mistakes(lost))
+
+
+## A walk with a time limit stops at it and says nothing, so a game need not wait for a long story.
+func _check_walk_time() -> void:
+	var text := FileAccess.get_file_as_string(GAME + TRIAL)
+	var broken := { GAME + TRIAL: text.replace("answers.library_key = \"solved\"", "answers.mira_statement = \"solved\"") }
+	var whole := Checks.new(_open(broken))
+	whole.run()
+	check(whole.errors().size() > 0 and not whole.bot.ran_out, "a walk without a time limit finds a mistake on a route")
+	var none := Checks.new(_open(broken))
+	none.run(0.0)
+	check(none.errors().is_empty() and none.bot == null, "no time for the walk leaves it out")
+	var bot := RouteBot.new(_open(broken), 0.0)
+	var found := []
+	bot.walk(func(_graph: String, _id: String, message: String) -> void: found.append(message))
+	check(bot.ran_out and found.is_empty() and bot.find(GAME + TRIAL + "/opening").is_empty(), "a walk that runs out of time reports nothing")
+	var short := Checks.new(_open(broken))
+	short.run(0.001)
+	check(short.bot.ran_out and short.errors().is_empty(), "nor do the checks then say that segments cannot be reached")
+	var long := Checks.new(_open(broken))
+	long.run(60.0)
+	check(not long.bot.ran_out and long.errors().size() == whole.errors().size(), "with time enough, it finds the same")
+
+
+## A route is found whichever order the situations are worked out in, and a scene that can be played until it
+## has been played needs no trying both ways.
+func _check_orders() -> void:
+	var content := _open()
+	var place := GAME + TRIAL + "/ballot"
+	var shortest: Array = RouteBot.new(content).find(place).get("route", [])
+	check(shortest.size() > 0 and shortest[-1] == place, "a route to a segment is found")
+	for order: int in [RouteBot.BREADTH_FIRST, RouteBot.FURTHEST_FIRST, RouteBot.STORY_ORDER]:
+		var bot := RouteBot.new(content)
+		bot._order_by = order
+		bot.join_routes = order == RouteBot.STORY_ORDER
+		bot._explore(place)
+		var route: Array = bot._route_to(bot._found) if bot._found >= 0 else []
+		check(route.size() > 0 and route[-1] == place, "and in each order of working things out: %d" % order)
+		if order == RouteBot.BREADTH_FIRST:
+			check(route == shortest, "breadth first, it is the shortest")
+	var state := State.new(content)
+	state.watch = { names = { "flag.played": true }, also = {}, shield = {}, hit = "", hit_name = "", strays = {} }
+	var play := func(now: State, _same: Callable) -> Array:
+		now.apply({ set = "played" })
+		return [now]
+	check(state.offer_change("a scene", play, ["flag.played"], [], true), "a change can be left open")
+	check(state.holds_before("not flag.played", "", [["a scene", ["flag.played"], []]]) and not state.interrupted(),
+			"asking whether it may be made does not ask whether it has been")
+	check(state.holds("not flag.played", "") and state.interrupted(), "but asking for anything else does")
+
+
+## A game's own kind of scene can add settings to a line of dialogue, and acts on them itself.
+func _check_line_settings() -> void:
+	var path := GAME + "chapters/ch1/scenes/cover_story.toml"
+	var text := FileAccess.get_file_as_string(path).replace("lines = [\n", "lines = [\n\t{ film = \"rain\" },\n")
+	var opened := func(value: String, known: bool) -> Content:
+		var content := _open({ path: text.replace("film = \"rain\"", "film = \"%s\"" % value) })
+		if known:
+			# As [line] in the segment.toml of a scene type in the game's own segments folder would.
+			content.types.scene.definition.line = { film = { "type": "string", "enum": ["rain", "snow"] } }
+		return content
+	var mistakes := func(content: Content) -> String:
+		var checks := Checks.new(content)
+		checks.run()
+		return "\n".join(checks.errors().map(Checks.describe))
+	check(mistakes.call(opened.call("rain", false)).contains("no character called 'film'"), "a line setting that nothing adds is a mistake")
+	check(mistakes.call(opened.call("rain", true)) == "", "a game's kind of scene can add a setting to lines: " + mistakes.call(opened.call("rain", true)))
+	check(mistakes.call(opened.call("hail", true)).contains("'hail' is not one of"), "and its value is checked")
+	var script := GDScript.new()
+	script.source_code = "extends \"%ssegments/scene/scene.gd\"\nvar got := []\nfunc _command(name: String, value: Variant) -> void:\n\tgot.append([name, value, _box.visible])\n" % ENGINE
+	script.reload()
+	var scene: Control = script.new()
+	root.add_child(scene)
+	var runner := _play(opened.call("rain", true), {}, "time_of_death")
+	scene.begin({ scene = "cover_story" }, SegmentContext.new(runner))
+	await process_frame
+	check(scene.got == [["film", "rain", false]], "the scene hands the setting to its script, with the text box out of the way: %s" % [scene.got])
+	check(scene._text.get_parsed_text().contains("The log shows a chime at nine"), "and then goes on with the next line: " + scene._text.get_parsed_text())
+	scene.free()
 
 
 func _check_pack() -> void:

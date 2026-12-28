@@ -11,6 +11,7 @@ const GraphView := preload("graph_view.gd")
 const Suggest := preload("suggest.gd")
 
 const CHECK_AFTER := 0.5  # seconds without typing
+const WALK_SECONDS := 1.0  # that walking every route may take then; a longer story is left to the check
 const ERROR_BACK := Color(0.8, 0.2, 0.2, 0.25)
 const WARNING_BACK := Color(0.8, 0.65, 0.2, 0.18)
 
@@ -160,7 +161,7 @@ func check() -> void:
 	var now := Content.new()
 	now.open("", { path: code.text })
 	var checks := Checks.new(now)
-	checks.run()
+	checks.run(WALK_SECONDS)
 	for line: int in _marked:
 		if line < code.get_line_count():
 			code.set_line_background_color(line, Color.TRANSPARENT)

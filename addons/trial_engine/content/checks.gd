@@ -32,14 +32,16 @@ var _counts_kept := {}
 var _counts_read := {}  # name -> [path, at] of the first condition that reads it
 var _fonts: Array = []
 var _room_nodes := {}
+var _scene_format := {}
 
 
 func _init(of: Content) -> void:
 	content = of
 
 
-## Runs every check. Routes are walked only when the files themselves are in order.
-func run() -> void:
+## Runs every check. Routes are walked only when the files themselves are in order, and for no longer than
+## `walk_seconds`: 0 leaves the walk out, and a walk that runs out of time reports nothing.
+func run(walk_seconds := INF) -> void:
 	problems = content.problems.duplicate()
 	if content.files.is_empty() or not content.problems.is_empty():
 		# While a file cannot be read, everything in it would look missing, and that would hide the cause.
@@ -55,8 +57,8 @@ func run() -> void:
 			_report(_counts_read[name][0], _counts_read[name][1], "reads 'count.%s', which nothing ever counts%s"
 					% [name, Schema.suggest(name, _counts_kept.keys())])
 	_check_translations()
-	if errors().is_empty():
-		bot = RouteBot.new(content)
+	if errors().is_empty() and walk_seconds > 0.0:
+		bot = RouteBot.new(content, walk_seconds)
 		bot.walk(func(graph: String, id: String, message: String) -> void:
 			_report(graph, "/segment/" + id, "segment '%s' %s" % [id, message] if id != "" else message))
 		_check_reached()
@@ -113,7 +115,9 @@ func _need(path: String, file: String, key: String) -> void:
 
 func _check_file(path: String) -> void:
 	var file: Dictionary = content.files[path]
-	_check_value(file.data, Schema.format(file.kind), path, "")
+	if file.kind == "scene" and _scene_format.is_empty():
+		_scene_format = Schema.scene(content.line_settings())
+	_check_value(file.data, _scene_format if file.kind == "scene" else Schema.format(file.kind), path, "")
 	_find_set_flags(file.data)
 	var same: Array = content.candidates(file.kind, file.name, path)
 	if same.size() > 1 and same[0] != path:
@@ -531,7 +535,7 @@ func _check_seats(path: String, data: Dictionary) -> void:
 
 
 func _check_reached() -> void:
-	if bot.gave_up:
+	if bot.gave_up or bot.ran_out:
 		return
 	for path: String in content.files:
 		if content.files[path].kind != "graph":

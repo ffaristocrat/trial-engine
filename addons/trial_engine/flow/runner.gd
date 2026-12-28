@@ -110,7 +110,7 @@ func open_picks() -> Array:
 	var routes: Array = segment().get(key, []) if key != "" else []
 	for i in routes.size():
 		var route: Dictionary = routes[i] if routes[i] is Dictionary else { to = routes[i] }
-		if not state.data.visited.has("%s/%d" % [place(), i]) and _route_open(route):
+		if not state.has_visited("%s/%d" % [place(), i], true) and _route_open(route):
 			out.append({ index = i, route = route })
 	return out
 
@@ -119,7 +119,7 @@ func pick(index: int) -> void:
 	for open: Dictionary in open_picks():
 		if open.index == index:
 			passed = []
-			state.data.visited["%s/%d" % [place(), index]] = true
+			state.visit("%s/%d" % [place(), index], true)
 			state.apply(open.route)
 			_enter(open.route.to)
 			return
@@ -236,7 +236,7 @@ func _enter(id: String) -> void:
 			id = content.data(path).start
 		elif now.has("end"):
 			var outcome: String = now.end
-			state.data.visited[place()] = true
+			state.visit(place())
 			if content.data(graph()).has("trial"):
 				state.belongings("level").amount = state.belongings("level").get("amount", 0) + 1
 			frames.pop_back()
@@ -267,7 +267,7 @@ func _enter(id: String) -> void:
 
 ## Marks the current segment as done and gives the next one, or "" if nothing handles the outcome.
 func _leave(outcome: String) -> String:
-	state.data.visited[place()] = true
+	state.visit(place())
 	state.data.pov = frames[-1].pov
 	return _route(outcome, false)
 

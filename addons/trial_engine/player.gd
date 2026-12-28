@@ -20,6 +20,10 @@ const Music := preload("stage/music.gd")
 const Watcher := preload("content/watcher.gd")
 const StandIn := preload("segments/stand_in.gd")
 
+## Seconds that walking every route may take when the game starts, or when its files change during play.
+## A longer story starts without it: the check and the editor's story panel walk it instead.
+const WALK_SECONDS := 0.5
+
 ## The editor writes this file to say where to start.
 const REQUEST := "user://trial_engine_play_from.json"
 
@@ -57,7 +61,7 @@ func _ready() -> void:
 	var request := _play_request()
 	if OS.is_debug_build() and not content.files.is_empty() and content.files.values()[0].has("lines"):
 		var checks := Checks.new(content)
-		checks.run()
+		checks.run(WALK_SECONDS)
 		if checks.errors().size() > 0:
 			_show_problems(checks.errors(), request)
 			return
@@ -208,7 +212,7 @@ func reload() -> void:
 	var fresh := Content.new()
 	fresh.open(game_file)
 	var checks := Checks.new(fresh)
-	checks.run()
+	checks.run(WALK_SECONDS)
 	if checks.errors().size() > 0:
 		# Keep playing the old version until the mistake is mended.
 		notice(Checks.describe(checks.errors()[0]))

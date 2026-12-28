@@ -30,6 +30,9 @@ var licence := ""  # the engine's own, for the credits
 var language := ""
 ## Mistakes that stopped a file from being read: { file, line, column, message }
 var problems: Array[Dictionary] = []
+## While this is a dictionary, the path of every file that is read from is noted in it. The route bot uses
+## it to learn which files a segment looks at.
+var used: Variant = null
 
 var _first_name := ""  # what the original language calls itself, once translated
 var _by_name := {}  # kind -> name -> [paths]
@@ -84,6 +87,8 @@ func candidates(kind: String, name: String, from: String) -> Array:
 
 
 func data(path: String) -> Dictionary:
+	if used != null and files.has(path):
+		used[path] = true
 	return files[path].data if files.has(path) else {}
 
 
@@ -263,6 +268,12 @@ func _read(path: String, edits: Dictionary) -> Dictionary:
 func _read_engine_file(path: String) -> Dictionary:
 	var read := _read(path, {})
 	return read.data if not read.is_empty() else {}
+
+
+## Settings that the game's own kind of scene adds to a line of dialogue, as name -> schema. They are the
+## [line] table of its segment.toml, and its scene script acts on them in `_command`.
+func line_settings() -> Dictionary:
+	return types.get("scene", {}).get("definition", {}).get("line", {})
 
 
 func _read_types(folder: String, edits: Dictionary) -> void:

@@ -5,13 +5,23 @@ const Markup := preload("../../stage/markup.gd")
 const TARGETS := ["weak", "support", "absorb", "bonus"]
 
 
-## Every shot that does something: { label, outcome, clue, lie }.
+## Every shot that does something: { label, outcome, clue, lie }. `clue` is what the player must have to
+## make it. A shot with a phrase taken from the debate itself has none. Ammo that the player does not have
+## is left out of the debate, so the rest of the ammo is not needed.
 func ways(segment: Dictionary, content: RefCounted, from: String) -> Array:
+	var statements: Array = content.get_named("debate", str(segment.debate), from).get("statement", [])
+	var taken := []
+	for statement: Dictionary in statements:
+		taken.append_array(statement.get("absorb", {}).values())
 	var out := []
-	for statement: Dictionary in content.get_named("debate", str(segment.debate), from).get("statement", []):
+	for statement: Dictionary in statements:
 		for kind: String in ["weak", "support"]:
 			for answers: Variant in statement.get(kind, {}).values():
-				out.append_array(_shots(answers, kind))
+				for shot: Dictionary in _shots(answers, kind):
+					var with: String = shot.get("lie", shot.label.get_slice(" with ", 1))
+					if not with in taken:
+						shot.clue = with
+					out.append(shot)
 	return out
 
 
@@ -24,10 +34,6 @@ func _shots(answers: Dictionary, kind: String) -> Array:
 		else:
 			out.append({ label = "%s with %s" % ["contradict" if kind == "weak" else "support", clue], outcome = str(answers[clue]) })
 	return out
-
-
-func needs(segment: Dictionary, content: RefCounted, from: String) -> Array:
-	return content.get_named("debate", str(segment.debate), from).get("ammo", [])
 
 
 func check(segment: Dictionary, _at: String, content: RefCounted, from: String, report: Callable) -> void:

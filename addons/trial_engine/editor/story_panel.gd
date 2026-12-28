@@ -11,6 +11,8 @@ const Player := preload("../player.gd")
 const Watcher := preload("../content/watcher.gd")
 
 const PLAYER_SCENE := "res://addons/trial_engine/player.tscn"
+## Seconds that walking every route may take each time the files change.
+const WALK_SECONDS := 3.0
 
 var content: Content
 var checks: Checks
@@ -83,7 +85,7 @@ func refresh() -> void:
 	content = Content.new()
 	content.open()
 	checks = Checks.new(content)
-	checks.run()
+	checks.run(WALK_SECONDS)
 	_list_problems()
 	_list_segments()
 
@@ -127,6 +129,8 @@ func _list_problems() -> void:
 	var errors := checks.errors().size()
 	_status.text = "%d files, %s, %d missing pictures, sounds or scenes" % [content.files.size(),
 			"no mistakes" if errors == 0 else "1 mistake" if errors == 1 else "%d mistakes" % errors, checks.missing.size()]
+	if checks.bot != null and checks.bot.ran_out:
+		_status.text += ". The story is too long to walk every route here: cli/check.gd does"
 
 
 func _list_segments() -> void:
