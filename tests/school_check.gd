@@ -214,6 +214,7 @@ func _check_investigation() -> void:
 	check(stamped.call() == 4 and player.runner.state.data.read.size() == 1, "clues not looked at are stamped new, and showing the first reads it")
 	book.show_page("clues")
 	check(stamped.call() == 3, "a clue that has been looked at is new no longer")
+	await _check_long_card(book)
 	book.show_page("people")
 	check(book._list.get_child_count() >= 1, "people are listed once met")
 	book.travel.emit("library")
@@ -221,6 +222,55 @@ func _check_investigation() -> void:
 	walk.extra_action()[1].call()
 	await _frames(4)
 	check(player.runner.segment_id() == "prepare", "finishing moves the story on")
+
+
+## A card too long for its panel is read with the keys that move along the list, or with the right stick.
+func _check_long_card(book: Handbook) -> void:
+	var first: Button = book._list.get_child(0)
+	var focused := func() -> Control: return root.gui_get_focus_owner()
+	await _frames(2)
+	await _tap(KEY_DOWN)
+	check(focused.call() == book._list.get_child(1), "Down moves to the next clue when the card fits")
+	await _tap(KEY_UP)
+	check(focused.call() == first, "and Up moves back")
+	book._show_detail("Long", ["Words to read. ".repeat(130)], null)
+	await _frames(3)
+	var bar := book._card.get_v_scroll_bar()
+	var end := bar.max_value - bar.page
+	await _tap(KEY_DOWN)
+	check(end > Handbook.SCROLL_STEP and book._card.scroll_vertical == int(Handbook.SCROLL_STEP) and focused.call() == first, "Down scrolls a long card and stays on its clue")
+	await _tap(KEY_UP)
+	check(book._card.scroll_vertical == 0 and focused.call() == first, "Up scrolls it back")
+	for tap in ceili(end / Handbook.SCROLL_STEP):
+		await _tap(KEY_DOWN)
+	check(book._card.scroll_vertical == roundi(end) and focused.call() == first, "Down reaches the end of a long card")
+	await _tap(KEY_DOWN)
+	check(focused.call() == book._list.get_child(1) and book._card.scroll_vertical == 0, "then moves on, and the next card starts at its top")
+	book._show_detail("Long", ["Words to read. ".repeat(130)], null)
+	await _frames(3)
+	await _push_stick(1.0)
+	check(book._card.scroll_vertical == roundi(end) and focused.call() == book._list.get_child(1), "the right stick scrolls a long card and stays on its clue")
+	await _push_stick(-1.0)
+	check(book._card.scroll_vertical == 0, "and scrolls it back")
+
+
+func _tap(keycode: Key) -> void:
+	for pressed: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = keycode
+		key.physical_keycode = keycode
+		key.pressed = pressed
+		Input.parse_input_event(key)
+		await _frames(2)
+
+
+func _push_stick(way: float) -> void:
+	for amount: float in [way, 0.0]:
+		var push := InputEventJoypadMotion.new()
+		push.axis = JOY_AXIS_RIGHT_Y
+		push.axis_value = amount
+		Input.parse_input_event(push)
+		await _frames(120 if amount != 0.0 else 2)
 
 
 func _check_free_time() -> void:

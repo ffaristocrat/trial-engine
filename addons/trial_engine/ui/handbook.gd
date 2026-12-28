@@ -5,10 +5,14 @@ signal closed
 signal travel(room: String)
 
 const Look := preload("look.gd")
+const Controls := preload("controls.gd")
 const Markup := preload("../stage/markup.gd")
 const Portraits := preload("../stage/portraits.gd")
 
 const PAGES := ["map", "clues", "people", "gifts"]
+## How far a card too long for its panel moves for one press of a key, and in a second with the stick right over.
+const SCROLL_STEP := 90.0
+const SCROLL_SPEED := 700.0
 
 var page := ""
 
@@ -18,6 +22,8 @@ var _segment: Control
 var _tabs := HBoxContainer.new()
 var _list := Look.column(8)
 var _detail := Look.column(12)
+var _card: ScrollContainer
+var _scrolled := 0.0
 
 
 func setup(content: RefCounted, runner: RefCounted, segment: Control) -> void:
@@ -60,6 +66,7 @@ func _ready() -> void:
 		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(side)
 		if side == _detail:
+			_card = scroll
 			var card := Look.panel()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			card.add_child(scroll)
@@ -86,6 +93,37 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("trial_handbook") or event.is_action_pressed("trial_pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		closed.emit()
+	elif event is InputEventKey and _reading():
+		# The keys that move along the list read to the end of a long card first.
+		var way := int(event.is_action_pressed("ui_down", true)) - int(event.is_action_pressed("ui_up", true))
+		if way != 0 and _scroll_card(way * SCROLL_STEP):
+			get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	var push := Controls.stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y).y
+	if push != 0.0:
+		_scroll_card(push * SCROLL_SPEED * delta)
+
+
+## Whether the list has the focus. On the tabs, the same keys only move the focus.
+func _reading() -> bool:
+	var focused := get_viewport().gui_get_focus_owner()
+	return focused != null and _list.is_ancestor_of(focused)
+
+
+## Moves the open card's words, and says whether there were any more that way.
+func _scroll_card(by: float) -> bool:
+	var bar := _card.get_v_scroll_bar()
+	# The bar holds whole pixels. What is left over from a slow push is kept, unless the mouse has moved the card since.
+	if roundi(_scrolled) != _card.scroll_vertical:
+		_scrolled = _card.scroll_vertical
+	var place := clampf(_scrolled + by, 0.0, maxf(bar.max_value - bar.page, 0.0))
+	if is_equal_approx(place, _scrolled):
+		return false
+	_scrolled = place
+	_card.scroll_vertical = roundi(place)
+	return true
 
 
 func _show_map() -> void:
@@ -158,6 +196,7 @@ func _show_gifts() -> void:
 
 func _show_detail(title: String, lines: Array, picture: Texture2D, label := false) -> void:
 	_clear(_detail)
+	_card.scroll_vertical = 0
 	var heading := Look.title(title, 30)
 	if label:
 		Look.paper_label(heading)
