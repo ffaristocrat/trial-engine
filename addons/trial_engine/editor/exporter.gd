@@ -5,6 +5,7 @@ extends EditorExportPlugin
 
 const Content := preload("../content/content.gd")
 const Checks := preload("../content/checks.gd")
+const WALK_SECONDS := 10.0  # that walking every route may take then; a longer story is left to the check
 
 
 func _get_name() -> String:
@@ -15,7 +16,9 @@ func _export_begin(_features: PackedStringArray, _is_debug: bool, _path: String,
 	var content := Content.new()
 	content.open()
 	var checks := Checks.new(content)
-	checks.run()
+	checks.run(WALK_SECONDS)
+	if checks.bot != null and checks.bot.ran_out:
+		print("Story: too long to walk every route while exporting. cli/check.gd walks them all.")
 	for problem: Dictionary in checks.errors():
 		push_error("Story: " + Checks.describe(problem))
 	add_file(Content.PACK, content.pack(), false)
