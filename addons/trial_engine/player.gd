@@ -3,7 +3,8 @@ extends Control
 ##
 ## To start part way through, from the command line:
 ##   godot --path . -- --from=chapters/ch1/trial.toml:ballot --give=wet_umbrella --set=knew_it_was_jammed
-## F2 swaps the current segment for its stand-in, so that any part can be skipped while testing.
+## While testing, F2 swaps the current segment for its stand-in, so that any part can be skipped, F3 takes a
+## screenshot and asks for a note about it, and F4 jumps to any scene.
 
 const Content := preload("content/content.gd")
 const Checks := preload("content/checks.gd")
@@ -19,6 +20,11 @@ const Options := preload("ui/options.gd")
 const Music := preload("stage/music.gd")
 const Watcher := preload("content/watcher.gd")
 const StandIn := preload("segments/stand_in.gd")
+const ToolKeys := preload("debug/tool_keys.gd")
+const ToolWindow := preload("debug/tool_window.gd")
+const FeedbackWindow := preload("debug/feedback_window.gd")
+const SceneList := preload("debug/scene_list.gd")
+const SceneMenu := preload("debug/scene_menu.gd")
 
 ## Seconds that walking every route may take when the game starts, or when its files change during play.
 ## A longer story starts without it: the check and the editor's story panel walk it instead.
@@ -42,6 +48,10 @@ var _handbook: Handbook
 var _stamp := 0  # when the game's files last changed
 var _notice: Label
 var _languages := {}
+var _tool: ToolWindow
+var _halted := {}  # what a tool holds still -> its process mode before
+var _mouse_before := Input.MOUSE_MODE_VISIBLE
+var _scenes: SceneList  # made when first asked for, and again once the files change
 var _testing := false  # started part way through, so the player's own saves are left alone
 
 
@@ -58,6 +68,14 @@ func _ready() -> void:
 	_languages = content.languages()
 	add_child(music)
 	music.use(content)
+	if OS.is_debug_build():
+		var keys := ToolKeys.new()
+		add_child(keys)
+		keys.pressed.connect(func(action: String) -> void:
+			if action == "trial_feedback":
+				open_feedback(_screenshot())
+			else:
+				open_scenes())
 	var request := _play_request()
 	if OS.is_debug_build() and not content.files.is_empty() and content.files.values()[0].has("lines"):
 		var checks := Checks.new(content)
@@ -191,6 +209,89 @@ func _close_handbook() -> void:
 	_handbook.queue_free()
 	_handbook = null
 	screen.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## What is on the screen now, or null where nothing is drawn.
+func _screenshot() -> Image:
+	return get_viewport().get_texture().get_image() if DisplayServer.get_name() != "headless" else null
+
+
+## Asks for a note about a screenshot. Both are kept in user://feedback/<game>.
+func open_feedback(picture: Image) -> void:
+	if _tool != null or screen == null:
+		return
+	var window := FeedbackWindow.new()
+	window.setup(content, picture, _whereabouts())
+	window.saved.connect(func(file: String) -> void:
+		_close_tool()
+		notice("Feedback saved in " + file))
+	_open_tool(window)
+
+
+## Everything about this moment that helps to find it again.
+func _whereabouts() -> Dictionary:
+	var out := { version = str(ProjectSettings.get_setting("application/config/version", "")) }
+	if runner == null or runner.is_over():
+		return out
+	var data: Dictionary = runner.state.data
+	var graph := runner.graph()
+	out.merge({ place = "%s:%s" % [graph.trim_prefix(content.root + "/"), runner.segment_id()], segment = runner.segment_id(),
+			type = runner.type(), title = content.data(graph).get("title", ""), chapter = data.chapter, protagonist = runner.state.player(),
+			difficulty = data.difficulty, flags = data.flags.keys(), clues = runner.state.belongings("clues").keys(), counts = data.counts,
+			inside = runner.snapshot.get("inside", {}) }, true)
+	return out
+
+
+## Lists every scene of the story, to jump to.
+func open_scenes() -> void:
+	if _tool != null or screen == null or content.game.is_empty():
+		return
+	if _scenes == null or _scenes.content != content:
+		_scenes = SceneList.new(content)
+	var window := SceneMenu.new()
+	window.setup(_scenes, runner if runner != null and not runner.is_over() else null)
+	window.chosen.connect(jump)
+	_open_tool(window)
+
+
+## Goes straight to a scene. `start` is { frames, state }, as SceneList gives it.
+func jump(start: Dictionary) -> void:
+	_close_tool()
+	if _pause != null:
+		_pause.queue_free()
+		_pause = null
+	var to: Dictionary = start.frames[-1]
+	_testing = true
+	runner = Runner.new(content)
+	runner.resume(start)
+	_arrive()
+	if not runner.is_over() and runner.place() != to.graph + "/" + to.segment:
+		notice("'%s' is skipped as things stand, so this is what comes next" % to.segment)
+
+
+func _open_tool(window: ToolWindow) -> void:
+	_tool = window
+	window.closed.connect(_close_tool)
+	_mouse_before = Input.mouse_mode  # first, because a screen that is held still lets go of the mouse
+	for part: Node in [screen, _pause, _handbook]:
+		if part != null:
+			_halted[part] = part.process_mode
+			part.process_mode = Node.PROCESS_MODE_DISABLED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	window.open_over(self)
+
+
+func _close_tool() -> void:
+	if _tool == null:
+		return
+	_tool.hide()
+	_tool.queue_free()
+	_tool = null
+	for part: Variant in _halted:
+		if is_instance_valid(part):
+			part.process_mode = _halted[part]
+	_halted.clear()
+	Input.mouse_mode = _mouse_before
 
 
 ## While testing, saving a file restarts the current segment with the change.
@@ -350,6 +451,7 @@ func _show(next: Control) -> void:
 		_shutter.hide()
 		_shutter.queue_free()
 		_shutter = null
+	_close_tool()
 	_close_handbook()
 	if screen != null:
 		# Out at once, because a screen lets go of the mouse as it leaves, and the next one may want it.

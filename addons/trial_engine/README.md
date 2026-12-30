@@ -14,6 +14,8 @@ From the engine's repository, `tools/new_game.sh ../my-game` makes a project wit
 | **Story Checks**, at the bottom of the editor | Lists mistakes about a second after any file is saved, and every picture, sound and scene still missing. Double-click one to open it at its line. |
 | **Play from here**, in that panel | Starts at the selected segment, as if you had taken the shortest route there, or in a long story the first route found. You can add clues and flags. |
 | **F2** while playing | Swaps a segment for its stand-in, where you pick how it ends. Anything the segment would have given is skipped too. |
+| **F3** while playing | Takes a screenshot and asks for a note about it: a category and your words. See [Notes and jumps](#notes-and-jumps). |
+| **F4** while playing | Lists every scene by chapter, to jump to with the flags, clues and people you choose |
 | **Saving a file** while playing | Restarts the current part with the change, in the same room. A mistake is shown instead, and the old version keeps running. |
 | **Tab** or the top face button while playing | The handbook: map, clues, people and gifts |
 | **Esc**, P or Start while playing | Save, load, start the part again, or leave |
@@ -33,6 +35,14 @@ godot --path . -- --from=chapters/ch1/trial.toml:ballot --give=wet_umbrella --se
 A debug web build takes the same in its address: `index.html?from=chapters/ch1/trial.toml:ballot`.
 
 Two more commands: `cli/translate.gd -- fr` makes or updates a translation, and `cli/release.gd` lists what is left to do before a release. Both run like `check.gd`.
+
+## Notes and jumps
+
+F2, F3 and F4 work in the editor and in games exported with **Export With Debug** on, never in a release. To use other keys, add actions called `trial_stand_in`, `trial_feedback` and `trial_scenes` to the project's input map.
+
+**F3** keeps each note as one line of JSON in `user://feedback/<game>/feedback.jsonl`, with its screenshot beside it. **Open folder** in the window shows where that is. A line has the time, the category, the words (`feedback`), the file name of the `screenshot`, and where the game was: the scene as `--from` takes it (`place`), the flags, clues and counts. Cancelling keeps nothing.
+
+**F4** starts a scene the way one plausible player comes to it, who took what was offered on the way. That is quick even in a long story, where **Play from here** has to look for a route. Tick flags, clues and gifts on or off, or change who is dead, before you jump. If a scene has a condition that does not hold, what it needs is changed for you and marked "needed". Flags are not checked against each other, so you can make a situation that no player could reach. Your own saves are left alone.
 
 ## Build a room
 
@@ -105,4 +115,5 @@ godot --headless --path . -s addons/trial_engine/cli/write_schemas.gd
 | `trial/` | The courtroom, statements and their motions, health, settings, and what trial segments share |
 | `world/` | Rooms, walking, and what every walking segment shares |
 | `stage/`, `ui/` | Characters, sound, music, text marks; title, pause, options, credits and handbook screens; the look they share |
+| `debug/` | The notes and the scene list for whoever is testing |
 | `editor/`, `cli/` | The Godot plugin, export step and command-line tools |

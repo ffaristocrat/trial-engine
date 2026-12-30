@@ -42,6 +42,8 @@ static func setup() -> void:
 	_add("trial_beat_right", [_key(KEY_RIGHT), _key(KEY_D), _pad(JOY_BUTTON_B), _pad(JOY_BUTTON_DPAD_RIGHT)])
 	_add("trial_fever", [_key(KEY_SPACE), _pad(JOY_BUTTON_LEFT_SHOULDER), _pad(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add("trial_stand_in", [_key(KEY_F2)])
+	_add("trial_feedback", [_key(KEY_F3)])
+	_add("trial_scenes", [_key(KEY_F4)])
 
 
 ## Puts the player's own buttons in place. `keys` is action -> { key, pad }, where each is [kind, number].
